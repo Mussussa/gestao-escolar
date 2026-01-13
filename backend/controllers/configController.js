@@ -41,6 +41,13 @@ exports.salvarConfiguracao = async (req, res) => {
             defaults: { ...cursoData, configuracaoId: config.id },
             transaction: t
           });
+          const [curso, criado] = await Curso.findOrCreate({
+  where: { nome: cursoData.nome, configuracaoId: config.id },
+  defaults: { ...cursoData, configuracaoId: config.id },
+  transaction: t
+});
+
+console.log(`O curso ${curso.nome} foi criado agora? ${criado}`);
         }
       }
 

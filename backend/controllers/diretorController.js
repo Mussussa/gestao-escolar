@@ -43,6 +43,28 @@ exports.obtercurso = async (req, res) => {
   }
 };
 
+
+// turmas
+exports.obterturmas = async (req, res) => {
+  try {
+    // Busca todas as turmas cadastradas no banco
+    const turmas = await Turma.findAll({
+      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
+      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+    });
+
+    // Se não houver turmas, retorna array vazio para evitar erro no Frontend
+    if (!turmas || turmas.length === 0) {
+      return res.status(200).json([]);
+    }
+
+    res.json(turmas);
+  } catch (e) {
+    console.error("Erro ao buscar turmas:", e);
+    res.status(400).json({ erro: e.message });
+  }
+};
+
 // Buscar apenas os Professores para o Select
 exports.obterProfessores = async (req, res) => {
   try {

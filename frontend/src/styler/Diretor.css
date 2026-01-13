@@ -1,112 +1,296 @@
-/* Diretor.css */
+/* styler/Diretor.css */
 
-/* Container Principal */
+/* ===== RESET E BASE ===== */
 .diretor-container {
-  max-width: 800px;
-  margin: 40px auto;
-  padding: 30px;
-  background-color: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #333;
+  background: #f8fafc;
+  min-height: 100vh;
 }
 
-/* Título */
+/* ===== HEADERS ===== */
 .diretor-container h2 {
-  color: #2c3e50;
-  font-size: 1.8rem;
-  margin-bottom: 25px;
-  border-bottom: 2px solid #f1f3f5;
-  padding-bottom: 10px;
+  color: #1e293b;
+  font-size: 1.5rem;
+  margin: 2rem 0 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #e2e8f0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.5rem;
 }
 
-/* Estrutura do Formulário */
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.diretor-container h2:first-of-type {
+  margin-top: 0;
 }
 
-/* Grupos de Input */
+/* ===== FORMULÁRIOS ===== */
+.diretor-container form {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e2e8f0;
+}
+
+/* ===== GRUPO DE FORMULÁRIO ===== */
 .form-group {
+  margin-bottom: 1.5rem;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .form-group label {
   font-weight: 600;
-  color: #495057;
+  color: #475569;
+  margin-bottom: 0.5rem;
   font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
 }
 
-/* Inputs e Selects */
-.form-group input,
+/* ===== INPUTS, SELECTS E FILE ===== */
+.form-group input[type="text"],
+.form-group input[type="email"],
+.form-group input[type="tel"],
 .form-group select {
-  padding: 12px 15px;
-  border: 1px solid #dee2e6;
+  padding: 0.75rem 1rem;
+  border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 1rem;
-  transition: all 0.3s ease;
-  background-color: #f8f9fa;
+  transition: all 0.2s;
+  background: white;
 }
 
+.form-group input[type="file"] {
+  padding: 0.75rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+/* ===== ESTADOS DE FOCUS/HOVER ===== */
 .form-group input:focus,
 .form-group select:focus {
   outline: none;
-  border-color: #4a90e2;
-  background-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-/* Botão de Submissão */
-button[type="submit"] {
-  margin-top: 10px;
-  padding: 15px;
-  background-color: #2ecc71;
+.form-group input:hover,
+.form-group select:hover {
+  border-color: #94a3b8;
+}
+
+/* ===== BOTÕES ===== */
+.diretor-container button[type="submit"] {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
   color: white;
   border: none;
+  padding: 0.875rem 2rem;
   border-radius: 8px;
-  font-size: 1.1rem;
-  font-weight: bold;
+  font-weight: 600;
+  font-size: 1rem;
   cursor: pointer;
-  transition: background 0.3s ease, transform 0.1s ease;
+  transition: all 0.2s;
+  margin-top: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
-button[type="submit"]:hover {
-  background-color: #27ae60;
+.diretor-container button[type="submit"]:hover {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
 }
 
-button[type="submit"]:active {
-  transform: scale(0.98);
+.diretor-container button[type="submit"]:active {
+  transform: translateY(0);
 }
 
-/* Mensagens de Status */
-.status-msg {
-  margin-top: 20px;
-  padding: 15px;
+/* ===== LISTA DE PROFESSORES ===== */
+.lista-professores {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  margin-top: 2rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.lista-professores h3 {
+  color: #1e293b;
+  margin-bottom: 1.5rem;
+  font-size: 1.25rem;
+}
+
+/* ===== ITEM DA LISTA ===== */
+.professor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.2s;
+}
+
+.professor-item:hover {
+  background: #f8fafc;
+}
+
+.professor-item:last-child {
+  border-bottom: none;
+}
+
+.professor-info {
+  flex: 1;
+}
+
+.professor-nome {
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.25rem;
+}
+
+.professor-detalhes {
+  font-size: 0.875rem;
+  color: #64748b;
+  display: flex;
+  gap: 1rem;
+}
+
+.professor-detalhes span {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* ===== BOTÃO DELETE ===== */
+.btn-delete {
+  background: none;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.btn-delete:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+}
+
+/* ===== MENSAGEM DE ALERTA ===== */
+.alerta {
+  padding: 1rem 1.5rem;
   border-radius: 8px;
-  text-align: center;
+  margin: 1.5rem 0;
   font-weight: 500;
-  background-color: #e8f5e9;
-  color: #2e7d32;
-  border: 1px solid #c8e6c9;
-  animation: fadeIn 0.4s ease;
+  animation: slideIn 0.3s ease-out;
 }
 
-/* Animação simples para a mensagem */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-10px); }
-  to { opacity: 1; transform: translateY(0); }
+.alerta[style*="color: red"] {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
-/* Responsividade */
-@media (max-width: 600px) {
+.alerta[style*="color: green"] {
+  background: #f0fdf4;
+  color: #16a34a;
+  border: 1px solid #bbf7d0;
+}
+
+.alerta[style*="color: orange"] {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #fed7aa;
+}
+
+/* ===== HR ===== */
+.diretor-container hr {
+  margin: 3rem 0;
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #e2e8f0, transparent);
+}
+
+/* ===== RESPONSIVO ===== */
+@media (max-width: 768px) {
   .diretor-container {
-    margin: 10px;
-    padding: 20px;
+    padding: 1rem;
   }
+  
+  .diretor-container form {
+    padding: 1.5rem;
+  }
+  
+  .professor-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+  
+  .professor-detalhes {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}
+
+/* ===== ANIMAÇÕES ===== */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== ESTADO DE CARREGAMENTO ===== */
+.loading {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #f3f3f3;
+  border-top: 2px solid #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ===== ICONES (usando emoji ou font icon) ===== */
+.form-group label::before {
+  margin-right: 0.5rem;
+  opacity: 0.7;
+}
+
+.form-group:nth-child(1) label::before { content: "👨‍🏫"; }
+.form-group:nth-child(2) label::before { content: "📧"; }
+.form-group:nth-child(3) label::before { content: "📱"; }
+.form-group:nth-child(4) label::before { content: "🎓"; }
+.form-group:nth-child(5) label::before { content: "📊"; }
+.form-group:nth-child(6) label::before { content: "📚"; }
+.form-group:nth-child(7) label::before { content: "📄"; }
+
+/* Para os selects de turma */
+.form-group:has(select) label::before {
+  content: "🏫" !important;
 }

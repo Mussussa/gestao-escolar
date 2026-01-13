@@ -5,6 +5,7 @@ import "../styler/Diretor.css";
 const DiretorDashboard = () => {
   // 1. Estados para as LISTAS (Dados que vêm do banco)
   const [cursos, setCursos] = useState([]);
+  const [turmas, setTurmas] = useState([]);
   const [listaProfessores, setListaProfessores] = useState([]); // AQUI: Nome único para a lista
   const [mensagem, setMensagem] = useState("");
 
@@ -32,12 +33,14 @@ const DiretorDashboard = () => {
   useEffect(() => {
     const buscarDadosIniciais = async () => {
       try {
-        const [resCursos, resProfs] = await Promise.all([
+        const [resCursos, resProfs, resTurmas] = await Promise.all([
           api.get("/diretor/cursos"),
           api.get("/diretor/professores"),
+          api.get("/diretor/turmas"),
         ]);
         setCursos(resCursos.data || []);
         setListaProfessores(resProfs.data || []); // Preenche a lista do Select
+        setTurmas(resTurmas.data || []);
       } catch (err) {
         console.error("Erro ao carregar dados", err);
       }
@@ -55,63 +58,71 @@ const DiretorDashboard = () => {
     }
   };
 
-const handleInscricaoProfessor = async (e) => {
-  e.preventDefault();
+  const handleInscricaoProfessor = async (e) => {
+    e.preventDefault();
 
-  const formData = new FormData();
-  
-  // 1. Adicionamos os campos de texto
-  formData.append('nome', formProfessor.nome);
-  formData.append('email', formProfessor.email);
-  formData.append('telefone', formProfessor.telefone);
-  formData.append('especialidade', formProfessor.especialidade);
-  formData.append('nivel_academico', formProfessor.nivel_academico);
-  formData.append('estado', formProfessor.estado);
+    const formData = new FormData();
 
-  // 2. O SEGREDO: O nome aqui deve ser 'bi' (exatamente como no backend)
-  // e o valor deve ser o arquivo físico (arquivoBI)
-  if (formProfessor.arquivoBI) {
-    formData.append('bi', formProfessor.arquivoBI); 
-  }
+    // 1. Adicionamos os campos de texto
+    formData.append("nome", formProfessor.nome);
+    formData.append("email", formProfessor.email);
+    formData.append("telefone", formProfessor.telefone);
+    formData.append("especialidade", formProfessor.especialidade);
+    formData.append("nivel_academico", formProfessor.nivel_academico);
+    formData.append("estado", formProfessor.estado);
 
-  try {
-    const res = await api.post('/diretor/professores', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-
-    setMensagem(`Professor ${res.data.professor?.nome || 'registado'} com sucesso!`);
-    
-    // Recarregar lista de professores
-    const resProfs = await api.get('/diretor/professores');
-    setListaProfessores(resProfs.data || []);
-    
-  } catch (err) {
-  const mensagemErro = err.response?.data?.erro;
-
-  // Verifica o tipo de erro que o Sequelize enviou
-  if (mensagemErro === "email must be unique") {
-    setMensagem("❌ Este e-mail já está sendo usado por outro professor.");
-  } else if (mensagemErro === "Validation error") {
-    setMensagem("⚠️ Verifique os dados. Pode haver um erro no formato do e-mail ou campos vazios.");
-  } else {
-    setMensagem("🚫 Erro ao cadastrar: " + (mensagemErro || "Falha na conexão com o servidor."));
-  }
-}
-};
-
-const handleDeletarProfessor = async (id) => {
-  if (window.confirm("Tem certeza que deseja remover este professor?")) {
-    try {
-      await api.delete(`/diretor/professores/${id}`);
-      setMensagem("Professor removido!");
-      
-      // Atualiza a lista automaticamente após deletar
-      setListaProfessores(listaProfessores.filter(p => p.id !== id));
-    } catch (err) {
-      setMensagem("Erro ao deletar: " + (err.response?.data?.erro || "Erro na conexão"));
+    // 2. O SEGREDO: O nome aqui deve ser 'bi' (exatamente como no backend)
+    // e o valor deve ser o arquivo físico (arquivoBI)
+    if (formProfessor.arquivoBI) {
+      formData.append("bi", formProfessor.arquivoBI);
     }
-  }
-};
+
+    try {
+      const res = await api.post("/diretor/professores", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setMensagem(
+        `Professor ${res.data.professor?.nome || "registado"} com sucesso!`
+      );
+
+      // Recarregar lista de professores
+      const resProfs = await api.get("/diretor/professores");
+      setListaProfessores(resProfs.data || []);
+    } catch (err) {
+      const mensagemErro = err.response?.data?.erro;
+
+      // Verifica o tipo de erro que o Sequelize enviou
+      if (mensagemErro === "email must be unique") {
+        setMensagem("❌ Este e-mail já está sendo usado por outro professor.");
+      } else if (mensagemErro === "Validation error") {
+        setMensagem(
+          "⚠️ Verifique os dados. Pode haver um erro no formato do e-mail ou campos vazios."
+        );
+      } else {
+        setMensagem(
+          "🚫 Erro ao cadastrar: " +
+            (mensagemErro || "Falha na conexão com o servidor.")
+        );
+      }
+    }
+  };
+
+  const handleDeletarProfessor = async (id) => {
+    if (window.confirm("Tem certeza que deseja remover este professor?")) {
+      try {
+        await api.delete(`/diretor/professores/${id}`);
+        setMensagem("Professor removido!");
+
+        // Atualiza a lista automaticamente após deletar
+        setListaProfessores(listaProfessores.filter((p) => p.id !== id));
+      } catch (err) {
+        setMensagem(
+          "Erro ao deletar: " + (err.response?.data?.erro || "Erro na conexão")
+        );
+      }
+    }
+  };
 
   return (
     <div className="diretor-container">
@@ -119,13 +130,19 @@ const handleDeletarProfessor = async (id) => {
       <form onSubmit={handleCriarTurma}>
         <div className="form-group">
           <label>Nome da Turma:</label>
-          <input
-            type="text"
+          <select
             onChange={(e) =>
               setFormTurma({ ...formTurma, nome: e.target.value })
             }
             required
-          />
+          >
+            <option value="">Selecione o Nome da Turma...</option>
+            {turmas.map((turma) => (
+              <option key={turma.id} value={turma.id}>
+                {turma.nome}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="form-group">
@@ -164,9 +181,7 @@ const handleDeletarProfessor = async (id) => {
         </div>
         <button type="submit">Finalizar Criação de Turma</button>
       </form>
-
       <hr />
-
       <h2>🔨 Diretor: Inscrever Professor</h2>
       <form onSubmit={handleInscricaoProfessor}>
         <div className="form-group">
@@ -264,21 +279,31 @@ const handleDeletarProfessor = async (id) => {
         </div>
         <button type="submit">Finalizar Inscrição</button>
       </form>
-
-      <div>
-        // No seu JSX (Exemplo de lista simplificada):
-<ul>
-  {listaProfessores.map(prof => (
-    <li key={prof.id}>
-      {prof.nome} 
-      <button onClick={() => handleDeletarProfessor(prof.id)} style={{color: 'red'}}>
-        Deletar
-      </button>
-    </li>
-  ))}
-</ul>
+      <hr />
+      <div className="lista-professores">
+        <h3>📋 Professores Cadastrados</h3>
+        <ul style={{ listStyle: "none", padding: 0 }}>
+          {listaProfessores.map((prof) => (
+            <li key={prof.id} className="professor-item">
+              <div className="professor-info">
+                <div className="professor-nome">{prof.nome}</div>
+                <div className="professor-detalhes">
+                  <span>📧 {prof.email}</span>
+                  <span>📱 {prof.telefone}</span>
+                  <span>🎓 {prof.especialidade}</span>
+                </div>
+              </div>
+              <button
+                onClick={() => handleDeletarProfessor(prof.id)}
+                className="btn-delete"
+              >
+                🗑️ Remover
+              </button>
+            </li>
+            
+          ))}
+        </ul>
       </div>
-
       {mensagem && <div className="alerta">{mensagem}</div>}
     </div>
   );

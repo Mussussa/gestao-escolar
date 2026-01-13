@@ -14,11 +14,13 @@ const Turma = sequelize.define('Turma', {
   },
   turno: {
     type: DataTypes.ENUM('Manhã', 'Tarde', 'Noite'),
-    allowNull: true
+    allowNull: true,
+    defaultValue: 'Manhã'
   },
   ano_lectivo: {
     type: DataTypes.INTEGER,
-    allowNull: true
+    allowNull: true,
+    defaultValue: new Date().getFullYear()
   },
   // Chaves Estrangeiras (Foreign Keys) como UUID
   cursoId: {
@@ -36,7 +38,11 @@ const Turma = sequelize.define('Turma', {
       model: 'Professors',
       key: 'id'
     }
-  }
+  },
+  configuracaoId: { // O nome deve ser IDÊNTICO ao usado no controller
+  type: DataTypes.UUID, // ou INTEGER, dependendo do seu sistema
+  allowNull: true 
+}
 });
 
 // Configurar as associações para o index.js reconhecer
