@@ -119,7 +119,7 @@ const Configuracoes = () => {
               type="text" 
               value={config.nome_instituicao || ''} // Proteção contra undefined
               onChange={e => setConfig({...config, nome_instituicao: e.target.value})} 
-              required 
+               
             />
           </div>
           <div className="input-group">

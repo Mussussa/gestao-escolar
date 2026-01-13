@@ -4,7 +4,7 @@ const crypto = require('crypto');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/'); 
+    cb(null, 'uploads/professor'); 
   },
  filename: (req, file, cb) => {
     // Pegamos o nome original do arquivo
@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
     const data = new Date().toISOString().split('T')[0]; // Adiciona a data (AAAA-MM-DD)
     
     // Nome final: matricula-ismael-jose-2025-01-11.pdf
-    cb(null, `matricula-${nomeAluno}-${data}${path.extname(file.originalname)}`);
+    cb(null, `professor-${nomeAluno}-${data}${path.extname(file.originalname)}`);
   }
 });
 

@@ -25,7 +25,7 @@ const Professor = sequelize.define('Professor', {
   bi: { 
     type: DataTypes.STRING, 
     unique: true,
-    comment: 'Bilhete de Identidade ou documento equivalente'
+    comment: 'Caminho para o PDF do Bilhete de Identidade'
   },
   especialidade: { 
     type: DataTypes.STRING,
@@ -41,7 +41,12 @@ const Professor = sequelize.define('Professor', {
   estado: {
     type: DataTypes.ENUM('Ativo', 'Inativo', 'Férias'),
     defaultValue: 'Ativo'
-  }
+  },
+//   password:{ 
+//     type: DataTypes.STRING ,
+//     allowNull: true,
+//   },
+
 });
 
 Professor.associate = (models) => {
