@@ -14,16 +14,16 @@ const Turma = sequelize.define('Turma', {
   },
   turno: {
     type: DataTypes.ENUM('Manhã', 'Tarde', 'Noite'),
-    allowNull: false
+    allowNull: true
   },
   ano_lectivo: {
     type: DataTypes.INTEGER,
-    allowNull: false
+    allowNull: true
   },
   // Chaves Estrangeiras (Foreign Keys) como UUID
   cursoId: {
     type: DataTypes.UUID,
-    allowNull: false,
+    allowNull: true,
     references: {
       model: 'Cursos', // Nome da tabela no banco
       key: 'id'
