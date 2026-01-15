@@ -2,6 +2,7 @@ const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario} = require
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
 const sequelize = require('../config/database');
+const { gerarHoraInicio } = require('../utils/calculadoraHorario');
 
 
 
@@ -258,9 +259,13 @@ exports.obterHorarioTurma = async (req, res) => {
 // Salva ou atualiza um tempo de aula com validação
 exports.salvarHorario = async (req, res) => {
   try {
-    const { turmaId, professorId, dia_semana, ordem_tempo, periodo, disciplinaId, hora_inicio } = req.body;
+    const { turmaId, professorId, dia_semana, ordem_tempo, periodo, disciplinaId } = req.body;
 
-    // 1. Validação de Conflito: O professor já está ocupado neste horário em outra turma?
+    // 1. CALCULA A HORA AUTOMATICAMENTE (Baseado no turno e tempo)
+    const hora_inicio = gerarHoraInicio(periodo, ordem_tempo);
+
+    // 2. VALIDAÇÃO DE CONFLITO: O professor já está ocupado?
+    // Fazemos isso ANTES de salvar para evitar erros de integridade
     if (professorId) {
       const conflitoProfessor = await Horario.findOne({
         where: {
@@ -272,6 +277,7 @@ exports.salvarHorario = async (req, res) => {
         include: [{ model: Turma, as: 'turma' }]
       });
 
+      // Se achou aula do professor em outra turma no mesmo horário
       if (conflitoProfessor && conflitoProfessor.turmaId !== turmaId) {
         return res.status(400).json({ 
           erro: `Conflito: O professor já tem aula na turma ${conflitoProfessor.turma.nome} neste horário.` 
@@ -279,22 +285,43 @@ exports.salvarHorario = async (req, res) => {
       }
     }
 
-    // 2. Upsert (Cria ou Atualiza o slot de horário)
+    // 3. UPSERT (Cria ou Atualiza o slot)
+    // Procuramos pelo slot único: Turma + Dia + Tempo + Período
     const [horario, criado] = await Horario.findOrCreate({
       where: { turmaId, dia_semana, ordem_tempo, periodo },
-      defaults: req.body
+      defaults: { 
+        ...req.body, 
+        hora_inicio // Garante que a hora calculada seja salva no novo registro
+      }
     });
 
     if (!criado) {
-      await horario.update(req.body);
+      // Se já existia, atualizamos com os novos dados (novo professor ou disciplina)
+      await horario.update({ 
+        ...req.body, 
+        hora_inicio // Garante que a hora se mantenha correta na atualização
+      });
     }
 
-    res.json({ mensagem: "Horário salvo com sucesso!", horario });
+    // 4. RETORNO OTIMIZADO
+    // Buscamos novamente para incluir os nomes da disciplina/professor para o frontend
+    const horarioCompleto = await Horario.findByPk(horario.id, {
+      include: [
+        { model: Professor, as: 'professor', attributes: ['nome'] },
+        { model: Disciplina, as: 'disciplina', attributes: ['nome'] }
+      ]
+    });
+
+    res.json({ 
+      mensagem: "Horário salvo com sucesso!", 
+      horario: horarioCompleto 
+    });
+
   } catch (e) {
+    console.error("Erro ao salvar horário:", e);
     res.status(400).json({ erro: e.message });
   }
 };
-
 
 // Retorna todas as disciplinas
 exports.obterdisciplinas  = async (req, res) => {
