@@ -1,43 +1,26 @@
 const { Sequelize } = require('sequelize');
 const sequelize = require('../config/database');
 
+// 1. Importação dos modelos passando o sequelize
 const models = {
-  Configuracao: require('./Configuracao'),
-  Curso: require('./Curso'),
-  Disciplina: require('./Disciplina'),
-  Turma: require('./Turma'),
-  Professor: require('./Professor')
+  Configuracao: require('./Configuracao')(sequelize),
+  Curso: require('./Curso')(sequelize),
+  Disciplina: require('./Disciplina')(sequelize), 
+  Horario: require('./Horario')(sequelize),
+  Turma: require('./Turma')(sequelize),
+  Professor: require('./Professor')(sequelize)
 };
 
-// --- CONFIGURAÇÃO DOS RELACIONAMENTOS ---
-
-// 1. Relacionamento: CURSO <-> CONFIGURACAO
-models.Configuracao.hasMany(models.Curso, { 
-  foreignKey: 'configuracaoId', 
-  as: 'cursos' 
-});
-models.Curso.belongsTo(models.Configuracao, { 
-  foreignKey: 'configuracaoId', 
-  as: 'configuracao' 
-});
-
-// 2. Relacionamento: TURMA <-> CONFIGURACAO (CORRIGIDO AQUI)
-models.Configuracao.hasMany(models.Turma, { 
-  foreignKey: 'configuracaoId', 
-  as: 'turmas' 
-});
-// Aqui estava o erro: deve ser models.Turma e não models.Curso
-models.Turma.belongsTo(models.Configuracao, { 
-  foreignKey: 'configuracaoId', 
-  as: 'configuracao' 
-});
-
-// --- EXECUÇÃO DE ASSOCIAÇÕES DINÂMICAS ---
+// 2. O LOOP QUE ATIVA AS RELAÇÕES (MUITO IMPORTANTE)
+// Este loop vai procurar o 'static associate' dentro de cada arquivo e executar
 Object.keys(models).forEach((modelName) => {
   if (models[modelName].associate) {
     models[modelName].associate(models);
   }
 });
+
+// --- REMOVA AS LINHAS MANUAIS QUE ESTAVAM AQUI ---
+// (Não repita models.Configuracao.hasMany... aqui fora)
 
 models.sequelize = sequelize;
 models.Sequelize = Sequelize;

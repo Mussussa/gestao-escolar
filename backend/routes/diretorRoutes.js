@@ -13,4 +13,13 @@ router.post('/turmas', diretorController.criarTurma);
 
 router.delete('/professores/:id', diretorController.deletarProfessor);
 
+
+// Gestão de Horários
+router.get('/horarios/:turmaId', diretorController.obterHorarioTurma);
+router.post('/horarios', diretorController.salvarHorario);
+router.post('/disciplinas', diretorController.salvarDisciplinas);
+router.get('/disciplinas', diretorController.buscarDisciplinas);
+
+
+
 module.exports = router;

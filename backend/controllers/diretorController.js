@@ -1,28 +1,29 @@
-const { Turma, Professor, Disciplina, Curso , Configuracao} = require('../models');
+const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario} = require('../models');
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
+const sequelize = require('../config/database');
 
 
 
-exports.obterProfessores = async (req, res) => {
-  try {
-    // Busca todos os cursos cadastrados no banco
-    const Professor = await Professor.findAll({
-      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
-      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
-    });
+// exports.obterProfessores = async (req, res) => {
+//   try {
+//     // Busca todos os cursos cadastrados no banco
+//     const professores = await Professor.findAll({
+//       attributes: ['id', 'nome'], // Retorna apenas o que é necessário
+//       order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+//     });
 
-    // Se não houver cursos, retorna array vazio para evitar erro no Frontend
-    if (!Professor || Professor.length === 0) {
-      return res.status(200).json([]);
-    }
+//     // Se não houver cursos, retorna array vazio para evitar erro no Frontend
+//     if (!professores || professores.length === 0) {
+//       return res.status(200).json([]);
+//     }
 
-    res.json(Professor);
-  } catch (e) {
-    console.error("Erro ao buscar professores:", e);
-    res.status(400).json({ erro: e.message });
-  }
-};
+//     res.json(professores);
+//   } catch (e) {
+//     console.error("Erro ao buscar professores:", e);
+//     res.status(400).json({ erro: e.message });
+//   }
+// };
 exports.obtercurso = async (req, res) => {
   try {
     // Busca todos os cursos cadastrados no banco
@@ -156,5 +157,163 @@ exports.deletarProfessor = async (req, res) => {
     res.json({ mensagem: `Professor ${professor.nome} removido com sucesso!` });
   } catch (e) {
     res.status(400).json({ erro: "Erro ao deletar: " + e.message });
+  }
+};
+
+// Dentro do useEffect, a chamada deve ser assim:
+// CORREÇÃO: Esta função agora é um Controller de verdade para o Express
+exports.buscarDisciplinas = async (req, res) => {
+  try {
+    const disciplinas = await Disciplina.findAll({
+      order: [['nome', 'ASC']]
+    });
+    res.json(disciplinas);
+  } catch (e) {
+    console.error("Erro ao buscar disciplinas:", e);
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+
+
+const { Op } = require('sequelize');
+
+exports.salvarDisciplinas = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { cursoId, disciplinas } = req.body; // Recebemos o ID do curso e a lista
+
+    if (!cursoId) throw new Error("É necessário selecionar um curso.");
+
+    const disciplinasRecebidas = disciplinas || [];
+    const idsProcessados = [];
+
+    // 1. Sincronizar (Criar ou Atualizar)
+    for (const dispData of disciplinasRecebidas) {
+      const [disciplina, criado] = await Disciplina.findOrCreate({
+        where: { 
+          nome: dispData.nome, 
+          cursoId: cursoId // Sincroniza pelo Curso!
+        },
+        defaults: { 
+          ...dispData, 
+          cursoId: cursoId 
+        },
+        transaction: t,
+      });
+
+      if (!criado) {
+        await disciplina.update(dispData, { transaction: t });
+      }
+      idsProcessados.push(disciplina.id);
+    }
+
+    // 2. Eliminar (Apenas as disciplinas DESTE curso que não vieram na lista)
+    await Disciplina.destroy({
+      where: {
+        cursoId: cursoId,
+        id: { [Op.notIn]: idsProcessados }
+      },
+      transaction: t
+    });
+
+    await t.commit();
+
+    // 3. Retornar a lista atualizada do curso
+    const listaNova = await Disciplina.findAll({ where: { cursoId } });
+
+    return res.json({
+      mensagem: "Disciplinas do curso atualizadas!",
+      disciplinas: listaNova
+    });
+
+  } catch (error) {
+    if (t) await t.rollback();
+    res.status(400).json({ erro: error.message });
+  }
+};
+
+
+
+//Horario
+
+
+
+// Retorna o horário completo de uma turma
+exports.obterHorarioTurma = async (req, res) => {
+  try {
+    const horarios = await Horario.findAll({
+      where: { turmaId: req.params.turmaId },
+      include: [
+        { model: Professor, as: 'professor', attributes: ['nome'] },
+        { model: Disciplina, as: 'disciplina', attributes: ['nome', 'carga_horaria'] }
+      ],
+      order: [['dia_semana', 'ASC'], ['ordem_tempo', 'ASC']]
+    });
+    res.json(horarios);
+  } catch (e) {
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+// Salva ou atualiza um tempo de aula com validação
+exports.salvarHorario = async (req, res) => {
+  try {
+    const { turmaId, professorId, dia_semana, ordem_tempo, periodo, disciplinaId, hora_inicio } = req.body;
+
+    // 1. Validação de Conflito: O professor já está ocupado neste horário em outra turma?
+    if (professorId) {
+      const conflitoProfessor = await Horario.findOne({
+        where: {
+          professorId,
+          dia_semana,
+          ordem_tempo,
+          periodo
+        },
+        include: [{ model: Turma, as: 'turma' }]
+      });
+
+      if (conflitoProfessor && conflitoProfessor.turmaId !== turmaId) {
+        return res.status(400).json({ 
+          erro: `Conflito: O professor já tem aula na turma ${conflitoProfessor.turma.nome} neste horário.` 
+        });
+      }
+    }
+
+    // 2. Upsert (Cria ou Atualiza o slot de horário)
+    const [horario, criado] = await Horario.findOrCreate({
+      where: { turmaId, dia_semana, ordem_tempo, periodo },
+      defaults: req.body
+    });
+
+    if (!criado) {
+      await horario.update(req.body);
+    }
+
+    res.json({ mensagem: "Horário salvo com sucesso!", horario });
+  } catch (e) {
+    res.status(400).json({ erro: e.message });
+  }
+};
+
+
+// Retorna todas as disciplinas
+exports.obterdisciplinas  = async (req, res) => {
+  try {
+    // Busca todos os cursos cadastrados no banco
+    const disciplinas = await Disciplina.findAll({
+      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
+      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+    });
+
+    // Se não houver disciplinas, retorna array vazio para evitar erro no Frontend
+    if (!disciplinas || disciplinas.length === 0) {
+      return res.status(200).json([]);
+    }
+
+    res.json(disciplinas);
+  } catch (e) {
+    console.error("Erro ao buscar disciplinas:", e);
+    res.status(400).json({ erro: e.message });
   }
 };
