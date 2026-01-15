@@ -24,7 +24,7 @@ app.use('/files', express.static(path.join(__dirname, 'uploads')));
 async function syncDB() {
   try {
     // alter: true ajusta as tabelas se você mudar algo no código depois
-    await sequelize.sync({ force: true });
+    await sequelize.sync({ force: false, alter: true });
     console.log("✅ Tabelas sincronizadas no banco local!");
   } catch (error) {
     console.error("❌ Erro ao sincronizar tabelas:", error);

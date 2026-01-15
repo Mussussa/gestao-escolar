@@ -101,49 +101,79 @@ const DiretorDashboard = () => {
     }
   };
 
-  const handleCriarTurma = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await api.post("/diretor/turmas", formTurma);
-      setMensagem(`Turma ${res.data.nome} criada com sucesso!`);
-    } catch (err) {
-      setMensagem("Erro: " + (err.response?.data?.erro || "Erro na conexão"));
-    }
-  };
+  // const handleCriarTurma = async (e) => {
+  //   e.preventDefault();
+  //   try {
+  //     const res = await api.post("/diretor/turmas", formTurma);
+  //     setMensagem(`Turma ${res.data.nome} criada com sucesso!`);
+  //   } catch (err) {
+  //     setMensagem("Erro: " + (err.response?.data?.erro || "Erro na conexão"));
+  //   }
+  // };
 
-  const handleInscricaoProfessor = async (e) => {
-    e.preventDefault();
-    const formData = new FormData();
+const handleInscricaoProfessor = async (e) => {
+  e.preventDefault();
 
-    // 1. Adicionar campos de texto PRIMEIRO (para o Multer popular o req.body corretamente)
-    Object.keys(formProfessor).forEach((key) => {
-      if (key !== "bi" && key !== "arquivoBI") {
-        formData.append(key, formProfessor[key]);
-      }
+  // 1. Limpeza e Validação do Telefone
+  const telefoneLimpo = formProfessor.telefone.replace(/\D/g, "");
+  const regexMoz = /^(82|83|84|85|86|87)[0-9]{7}$/;
+
+  if (!regexMoz.test(telefoneLimpo)) {
+    setMensagem("⚠️ Telefone inválido! Use 9 dígitos (ex: 841234567).");
+    return;
+  }
+
+  // 2. Criar o FormData (Sem usar loops para evitar duplicados)
+  const formData = new FormData();
+
+  // Adicionamos cada campo APENAS UMA VEZ na ordem correta
+  formData.append("nome", formProfessor.nome);
+  formData.append("email", formProfessor.email);
+  formData.append("telefone", telefoneLimpo);
+  formData.append("especialidade", formProfessor.especialidade || "");
+  formData.append("nivel_academico", formProfessor.nivel_academico);
+  formData.append("estado", formProfessor.estado);
+
+  // 3. O arquivo deve ser o ÚLTIMO para garantir que o Multer leia o 'nome' antes
+  if (formProfessor.arquivoBI) {
+    formData.append("bi", formProfessor.arquivoBI);
+  }
+
+  try {
+    await api.post("/diretor/professores", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
     });
 
-    // 2. Adicionar o arquivo por ÚLTIMO com a chave "bi" (conforme esperado no backend)
-    if (formProfessor.arquivoBI) {
-      formData.append("bi", formProfessor.arquivoBI);
-    }
+    setMensagem("Professor cadastrado com sucesso!");
+    
+    // Atualiza a lista e limpa o formulário
+    const resProfs = await api.get("/diretor/professores");
+    setListaProfessores(resProfs.data || []);
+    setFormProfessor({
+      nome: "",
+      email: "",
+      telefone: "",
+      especialidade: "",
+      nivel_academico: "",
+      estado: "Ativo",
+      arquivoBI: null,
+    });
+  } catch (err) {
+  const mensagemErro = err.response?.data?.erro || "";
 
-    try {
-      await api.post("/diretor/professores", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setMensagem("Professor cadastrado com sucesso!");
-      const resProfs = await api.get("/diretor/professores");
-      setListaProfessores(resProfs.data || []);
-
-      // Limpar campo de arquivo após sucesso
-      setFormProfessor({ ...formProfessor, arquivoBI: null });
-    } catch (err) {
-      setMensagem(
-        "Erro ao cadastrar professor: " +
-          (err.response?.data?.erro || err.message)
-      );
-    }
-  };
+  // Verifica se o erro é de duplicidade (Unique Constraint)
+  if (mensagemErro.includes("email must be unique")) {
+    setMensagem("📧 Este e-mail já está cadastrado para outro professor.");
+  } else if (mensagemErro.includes("telefone must be unique")) {
+    setMensagem("📱 Este número de telefone já está sendo usado.");
+  } else {
+    // Caso seja outro erro genérico
+    setMensagem(
+      "❌ Erro ao cadastrar: " + (mensagemErro || "Verifique a conexão com o servidor.")
+    );
+  }
+}
+};
 
   const handleDeletarProfessor = async (id) => {
     if (window.confirm("Remover este professor?")) {
@@ -241,7 +271,7 @@ const DiretorDashboard = () => {
 
       <hr />
 
-      <section className="secao-dashboard">
+      {/* <section className="secao-dashboard">
         <h2>🔨 Criar Nova Turma</h2>
         <form onSubmit={handleCriarTurma}>
           <div className="form-group">
@@ -289,7 +319,7 @@ const DiretorDashboard = () => {
           </div>
           <button type="submit">Criar Turma</button>
         </form>
-      </section>
+      </section> */}
 
       <hr />
 
@@ -302,6 +332,31 @@ const DiretorDashboard = () => {
               type="text"
               onChange={(e) =>
                 setFormProfessor({ ...formProfessor, nome: e.target.value })
+              }
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label>Telefone (ex: 841234567):</label>
+            <input
+              type="tel"
+              maxLength="9" // Impede digitar mais que 9 dígitos
+              placeholder="841234567"
+              value={formProfessor.telefone}
+              onChange={(e) => {
+                // Permite apenas números enquanto digita
+                const val = e.target.value.replace(/\D/g, "");
+                setFormProfessor({ ...formProfessor, telefone: val });
+              }}
+              required
+            />
+          </div>
+                    <div className="form-group">
+            <label>especialidade:</label>
+            <input
+              type="text"
+              onChange={(e) =>
+                setFormProfessor({ ...formProfessor, especialidade: e.target.value })
               }
               required
             />

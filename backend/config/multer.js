@@ -1,23 +1,27 @@
 const multer = require('multer');
 const path = require('path');
-const crypto = require('crypto');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, 'uploads/professor'); 
   },
- filename: (req, file, cb) => {
-    // Pegamos o nome original do arquivo
-    const originalName = file.originalname.replace(/\s+/g, '-'); // Troca espaços por hífens
-    
-    // Pegamos o nome do aluno do corpo da requisição (req.body.nome)
-    // Nota: O Multer às vezes só preenche o req.body se o campo 'nome' vier antes do 'arquivo' no FormData
-    const nomeAluno = req.body.nome ? req.body.nome.replace(/\s+/g, '-').toLowerCase() : 'aluno';
-    
-    const data = new Date().toISOString().split('T')[0]; // Adiciona a data (AAAA-MM-DD)
-    
-    // Nome final: matricula-ismael-jose-2025-01-11.pdf
-    cb(null, `professor-${nomeAluno}-${data}${path.extname(file.originalname)}`);
+  filename: (req, file, cb) => {
+    // 1. Tratamento seguro do nome do professor/aluno
+    // Usamos String() para garantir que temos um texto e evitarmos o erro '.replace is not a function'
+    const nomeBruto = req.body.nome || 'professor'; 
+    const nomeFormatado = String(nomeBruto)
+      .replace(/\s+/g, '-') // Troca espaços por hífens
+      .toLowerCase();       // Tudo em minúsculas
+
+    // 2. Data atual (AAAA-MM-DD)
+    const data = new Date().toISOString().split('T')[0];
+
+    // 3. Sufixo Único (Evita que arquivos com o mesmo nome se sobrescrevam)
+    // Usamos um número aleatório ou timestamp para segurança extra
+    const sufixoUnico = Math.round(Math.random() * 1E4);
+
+    // Resultado: professor-ismael-jose-2026-01-15-1234.pdf
+    cb(null, `professor-${nomeFormatado}-${data}-${sufixoUnico}${path.extname(file.originalname)}`);
   }
 });
 
@@ -27,8 +31,12 @@ const upload = multer({
     if (file.mimetype === 'application/pdf') {
       cb(null, true);
     } else {
-      cb(new Error('Apenas ficheiros PDF são permitidos!'));
+      // Usar um erro amigável que o Express possa capturar
+      cb(new Error('Apenas ficheiros PDF são permitidos!'), false);
     }
+  },
+  limits: {
+    fileSize: 5 * 1024 * 1024 // Limite opcional: 5MB por arquivo
   }
 });
 
