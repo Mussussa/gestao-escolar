@@ -1,7 +1,17 @@
 const { Model, DataTypes } = require('sequelize');
 
 module.exports = (sequelize) => {
-  class Disciplina extends Model {}
+  class Disciplina extends Model {
+          // Define que a Disciplina tem muitos Horarios
+          static associate(models) {
+      Disciplina.hasMany(models.Horario, { 
+        foreignKey: 'disciplinaId', 
+        as: 'horarios' 
+      });
+
+    
+    }
+  }
 
   Disciplina.init({
     id: {

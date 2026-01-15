@@ -231,8 +231,7 @@ exports.salvarDisciplinas = async (req, res) => {
     if (t) await t.rollback();
     res.status(400).json({ erro: error.message });
   }
-};
-
+}
 
 
 //Horario
@@ -315,5 +314,27 @@ exports.obterdisciplinas  = async (req, res) => {
   } catch (e) {
     console.error("Erro ao buscar disciplinas:", e);
     res.status(400).json({ erro: e.message });
+  }
+};
+
+
+// Backend: controller.js (ou similar)
+
+exports.obterDisciplinasPorCurso = async (req, res) => {
+  try {
+    const { cursoId } = req.query; // Recebe o ID do curso via Query String
+
+    const whereCondition = cursoId ? { cursoId } : {};
+
+    const disciplinas = await Disciplina.findAll({
+      where: whereCondition,
+      attributes: ['id', 'nome', 'carga_horaria'], // Importante trazer a carga horária
+      order: [['nome', 'ASC']]
+    });
+
+    res.json(disciplinas);
+  } catch (e) {
+    console.error("Erro ao buscar disciplinas:", e);
+    res.status(500).json({ erro: e.message });
   }
 };
