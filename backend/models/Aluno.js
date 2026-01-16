@@ -3,18 +3,42 @@ const { Model, DataTypes } = require("sequelize");
 module.exports = (sequelize) => {
   class Aluno extends Model {
     static associate(models) {
-      // Um aluno pertence a uma turma
       Aluno.belongsTo(models.Turma, { foreignKey: 'turmaId', as: 'turma' });
-      // Um aluno tem muitas notas e muitas faltas
       Aluno.hasMany(models.Nota, { foreignKey: 'alunoId', as: 'notas' });
       Aluno.hasMany(models.Presenca, { foreignKey: 'alunoId', as: 'presencas' });
+      // Vinculamos ao usuário para o login
+      Aluno.belongsTo(models.Usuario, { foreignKey: 'usuarioId', as: 'usuario' });
     }
   }
+
   Aluno.init({
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     nome: { type: DataTypes.STRING, allowNull: false },
+    
+    // --- DADOS ACADÊMICOS ---
+    escola_anterior: { type: DataTypes.STRING },
+    ultima_classe: { type: DataTypes.STRING },
+    documento_url: { type: DataTypes.STRING }, // Caminho do PDF/Foto enviado
+    
+    // --- CONTATO E EMERGÊNCIA ---
+    telefone_emergencia: { type: DataTypes.STRING },
+    contato_nome: { type: DataTypes.STRING },
+    tipo_sanguineo: { type: DataTypes.STRING },
+    alergias: { type: DataTypes.TEXT },
+
+    // --- CONTROLE DE MATRÍCULA ---
+    status: { 
+      type: DataTypes.ENUM('pendente', 'doc_aprovado', 'aguardando_pagamento', 'matriculado', 'concluido'),
+      defaultValue: 'pendente' 
+    },
+    progresso: { type: DataTypes.INTEGER, defaultValue: 25 }, // Começa em 25% ao enviar
+    pago: { type: DataTypes.BOOLEAN, defaultValue: false },
+    
+    // --- RELAÇÕES ---
     numero_chamada: { type: DataTypes.INTEGER },
-    turmaId: { type: DataTypes.UUID, allowNull: false }
+    turmaId: { type: DataTypes.UUID, allowNull: true }, // Nulo até a secretaria atribuir
+    usuarioId: { type: DataTypes.UUID, allowNull: false }
   }, { sequelize, modelName: "Aluno" });
+
   return Aluno;
 };

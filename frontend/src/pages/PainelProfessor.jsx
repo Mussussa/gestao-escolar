@@ -3,30 +3,62 @@ import api from "../api/api";
 import "../styler/professor.css";
 
 const PainelProfessor = ({ professorId }) => {
-  // Estados de Dados
+  // --- ESTADOS DE SEGURANÇA (ALTERAÇÃO DE SENHA) ---
+  const [precisaTrocarSenha, setPrecisaTrocarSenha] = useState(() => {
+    const user = JSON.parse(localStorage.getItem("usuario"));
+    return user?.deve_alterar_senha === true;
+  });
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmarSenha, setConfirmarSenha] = useState("");
+  const [erroSenha, setErroSenha] = useState("");
+
+  // --- ESTADOS DE DADOS ---
   const [meuHorario, setMeuHorario] = useState([]);
   const [alunos, setAlunos] = useState([]);
-  const [selecao, setSelecao] = useState(null); // { turmaId, disciplinaId, turmaNome, discNome }
+  const [selecao, setSelecao] = useState(null); 
   
-  // Estados de UI
-  const [abaAtiva, setAbaAtiva] = useState("horario"); // horario | notas | faltas
+  // --- ESTADOS DE UI ---
+  const [abaAtiva, setAbaAtiva] = useState("horario");
   const [loading, setLoading] = useState(false);
   const [tipoNota, setTipoNota] = useState("ACS1");
   const fileInputRef = useRef(null);
 
-  // 1. Carregar Horário do Professor ao montar o componente
+  // 1. Carregar Horário (Só dispara se não houver bloqueio de senha)
   useEffect(() => {
     const carregarHorario = async () => {
       try {
-        
         const res = await api.get(`/professor/horarios/${professorId}`);
         setMeuHorario(res.data);
       } catch (err) {
         console.error("Erro ao carregar horários", err);
       }
     };
-    if (professorId) carregarHorario();
-  }, [professorId]);
+    if (professorId && !precisaTrocarSenha) carregarHorario();
+  }, [professorId, precisaTrocarSenha]);
+
+  // --- FUNÇÃO PARA ALTERAR SENHA OBRIGATÓRIA ---
+  const handleTrocarSenha = async (e) => {
+    e.preventDefault();
+    if (novaSenha.length < 6) return setErroSenha("A senha deve ter no mínimo 6 caracteres.");
+    if (novaSenha !== confirmarSenha) return setErroSenha("As senhas não coincidem.");
+
+    setLoading(true);
+    try {
+      await api.post("/auth/alterar-senha-obrigatoria", { novaSenha });
+      
+      // Atualiza o usuário no localStorage para não pedir mais a troca
+      const user = JSON.parse(localStorage.getItem("usuario"));
+      user.deve_alterar_senha = false;
+      localStorage.setItem("usuario", JSON.stringify(user));
+      
+      setPrecisaTrocarSenha(false);
+      alert("Senha atualizada! Seu acesso ao sistema foi liberado.");
+    } catch (err) {
+      setErroSenha(err.response?.data?.erro || "Erro ao atualizar senha.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // 2. Selecionar uma aula e buscar a lista de alunos
   const abrirDiario = async (aula) => {
@@ -39,11 +71,10 @@ const PainelProfessor = ({ professorId }) => {
         discNome: aula.disciplina.nome
       });
       const res = await api.get(`/professor/turma/${aula.turmaId}/alunos`);
-      // Inicializa os alunos com status 'P' (Presente) e nota vazia
       setAlunos(res.data.map(a => ({ ...a, nota: "", status: "P" })));
       setAbaAtiva("faltas"); 
     } catch (err) {
-      alert("Erro ao carregar alunos da turma.");
+      alert("Erro ao carregar alunos.");
     } finally {
       setLoading(false);
     }
@@ -53,10 +84,8 @@ const PainelProfessor = ({ professorId }) => {
   const salvarDadosNoSistema = async () => {
     if (!selecao) return;
     setLoading(true);
-
     try {
       if (abaAtiva === "notas") {
-        // Filtra apenas alunos que tiveram nota preenchida
         const payload = alunos
           .filter(a => a.nota !== "")
           .map(a => ({
@@ -65,61 +94,90 @@ const PainelProfessor = ({ professorId }) => {
             valor: parseFloat(a.nota),
             tipo: tipoNota
           }));
-
         if (payload.length === 0) return alert("Preencha ao menos uma nota.");
-        
         await api.post("/professor/notas", { notas: payload });
         alert("Notas salvas com sucesso!");
       } else {
-        // Payload para Presenças (Chamada)
         const payload = alunos.map(a => ({
           alunoId: a.id,
           disciplinaId: selecao.disciplinaId,
           status: a.status || "P",
-          data: new Date().toISOString().split('T')[0] // Data de hoje
+          data: new Date().toISOString().split('T')[0]
         }));
-
         await api.post("/professor/presencas", { presencas: payload });
         alert("Chamada realizada com sucesso!");
       }
     } catch (err) {
-      console.error(err);
-      alert("Erro ao salvar dados. Verifique a conexão.");
+      alert("Erro ao salvar dados.");
     } finally {
       setLoading(false);
     }
   };
 
-  // 4. Excel: Exportar Modelo
+  // 4. Excel: Exportar e Importar
   const baixarModeloExcel = () => {
     const url = `${api.defaults.baseURL}/professor/turma/${selecao.turmaId}/disciplina/${selecao.disciplinaId}/modelo-faltas`;
     window.open(url, "_blank");
   };
 
-  // 5. Excel: Importar Planilha
   const importarPlanilha = async (e) => {
     const arquivo = e.target.files[0];
     if (!arquivo) return;
-
     const formData = new FormData();
     formData.append("planilha", arquivo);
     formData.append("disciplinaId", selecao.disciplinaId);
-
     try {
       setLoading(true);
-      const res = await api.post("/professor/importar-faltas", formData, {
-        headers: { "Content-Type": "multipart/form-data" }
-      });
+      const res = await api.post("/professor/importar-faltas", formData);
       alert(res.data.mensagem);
-      setSelecao(null); // Volta para o horário após importar
+      setSelecao(null);
     } catch (err) {
-      alert("Erro ao processar planilha Excel.");
+      alert("Erro ao processar planilha.");
     } finally {
       setLoading(false);
-      e.target.value = null; // Limpa o input de arquivo
+      e.target.value = null;
     }
   };
 
+  // --- RENDERIZAÇÃO DA TELA DE TROCA DE SENHA (BLOQUEIO) ---
+  if (precisaTrocarSenha) {
+    return (
+      <div className="bloqueio-senha-container">
+        <div className="login-card" style={{ maxWidth: '400px', margin: '100px auto', textAlign: 'center' }}>
+          <h2>🔒 Atualização de Segurança</h2>
+          <p>Esta é a primeira vez que você acessa. Para continuar, altere sua senha temporária.</p>
+          <form onSubmit={handleTrocarSenha} style={{ textAlign: 'left', marginTop: '20px' }}>
+            <div className="input-group">
+              <label>Nova Senha:</label>
+              <input 
+                type="password" 
+                className="form-control" 
+                value={novaSenha} 
+                onChange={e => setNovaSenha(e.target.value)} 
+                required 
+              />
+            </div>
+            <div className="input-group" style={{ marginTop: '15px' }}>
+              <label>Confirmar Nova Senha:</label>
+              <input 
+                type="password" 
+                className="form-control" 
+                value={confirmarSenha} 
+                onChange={e => setConfirmarSenha(e.target.value)} 
+                required 
+              />
+            </div>
+            {erroSenha && <p style={{ color: 'red', marginTop: '10px', fontSize: '14px' }}>{erroSenha}</p>}
+            <button type="submit" className="btn-principal" style={{ width: '100%', marginTop: '20px' }} disabled={loading}>
+              {loading ? "Salvando..." : "Atualizar e Entrar no Painel"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // --- RENDERIZAÇÃO DO PAINEL NORMAL ---
   return (
     <div className="professor-dashboard">
       <header className="dash-header">
@@ -133,7 +191,6 @@ const PainelProfessor = ({ professorId }) => {
         )}
       </header>
 
-      {/* --- VISÃO 1: GRADE DE HORÁRIOS --- */}
       {!selecao && (
         <div className="grid-horarios">
           <h3>Sua Grade Semanal</h3>
@@ -174,35 +231,24 @@ const PainelProfessor = ({ professorId }) => {
         </div>
       )}
 
-      {/* --- VISÃO 2: DIÁRIO (NOTAS E FALTAS) --- */}
       {selecao && (
         <div className="diario-content">
           <nav className="abas-diario">
-            <button 
-              className={abaAtiva === "faltas" ? "active" : ""} 
-              onClick={() => setAbaAtiva("faltas")}
-            >
-              Chamada Diária
-            </button>
-            <button 
-              className={abaAtiva === "notas" ? "active" : ""} 
-              onClick={() => setAbaAtiva("notas")}
-            >
-              Lançar Notas (ACS/ACP)
-            </button>
+            <button className={abaAtiva === "faltas" ? "active" : ""} onClick={() => setAbaAtiva("faltas")}>Chamada Diária</button>
+            <button className={abaAtiva === "notas" ? "active" : ""} onClick={() => setAbaAtiva("notas")}>Lançar Notas</button>
           </nav>
 
           <div className="painel-acoes">
             {abaAtiva === "faltas" && (
               <div className="excel-tools">
-                <button onClick={baixarModeloExcel} className="btn-excel-down">⬇️ Baixar Lista Excel</button>
-                <button onClick={() => fileInputRef.current.click()} className="btn-excel-up">⬆️ Importar Faltas</button>
+                <button onClick={baixarModeloExcel} className="btn-excel-down">⬇️ Modelo Excel</button>
+                <button onClick={() => fileInputRef.current.click()} className="btn-excel-up">⬆️ Importar</button>
                 <input type="file" ref={fileInputRef} hidden onChange={importarPlanilha} />
               </div>
             )}
             {abaAtiva === "notas" && (
               <div className="nota-tools">
-                <label>Tipo de Avaliação: </label>
+                <label>Tipo: </label>
                 <select value={tipoNota} onChange={(e) => setTipoNota(e.target.value)}>
                   <option value="ACS1">ACS 1</option>
                   <option value="ACS2">ACS 2</option>
@@ -218,7 +264,7 @@ const PainelProfessor = ({ professorId }) => {
             <thead>
               <tr>
                 <th>Nº</th>
-                <th>Nome do Aluno</th>
+                <th>Nome</th>
                 <th>{abaAtiva === "faltas" ? "Presença" : "Nota (0-20)"}</th>
               </tr>
             </thead>
@@ -229,47 +275,29 @@ const PainelProfessor = ({ professorId }) => {
                   <td>{aluno.nome}</td>
                   <td>
                     {abaAtiva === "faltas" ? (
-                      <select 
-                        value={aluno.status}
-                        onChange={(e) => {
+                      <select value={aluno.status} onChange={(e) => {
                           const novos = [...alunos];
                           novos[idx].status = e.target.value;
                           setAlunos(novos);
-                        }}
-                      >
-                        <option value="P">Presente (P)</option>
-                        <option value="F">Falta (F)</option>
+                        }}>
+                        <option value="P">Presente</option>
+                        <option value="F">Falta</option>
                       </select>
                     ) : (
-                      <input 
-                        type="number" 
-                        placeholder="0.00"
-                        max="20" 
-                        min="0"
-                        step="0.1"
-                        value={aluno.nota}
-                        onChange={(e) => {
+                      <input type="number" step="0.1" value={aluno.nota} onChange={(e) => {
                           const novos = [...alunos];
                           novos[idx].nota = e.target.value;
                           setAlunos(novos);
-                        }}
-                      />
+                        }} />
                     )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          
-          <div className="footer-acoes">
-             <button 
-               onClick={salvarDadosNoSistema} 
-               className="btn-principal" 
-               disabled={loading}
-             >
-               {loading ? "Gravando no Banco..." : "Confirmar e Salvar no Sistema"}
-             </button>
-          </div>
+          <button onClick={salvarDadosNoSistema} className="btn-principal" disabled={loading} style={{ marginTop: '20px' }}>
+            {loading ? "Salvando..." : "Confirmar e Salvar"}
+          </button>
         </div>
       )}
     </div>

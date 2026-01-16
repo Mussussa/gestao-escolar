@@ -4,6 +4,10 @@ const bcrypt = require("bcryptjs");
 
 exports.login = async (req, res) => {
   try {
+    console.log("Dados recebidos no Body:", req.body);
+      if (!req.body || Object.keys(req.body).length === 0) {
+    return res.status(400).json({ erro: "Dados de login não recebidos pelo servidor." });
+  }
     const { username, senha } = req.body;
 
     // 1. Busca o usuário incluindo as duas associações possíveis (Professor ou Aluno)
@@ -93,5 +97,29 @@ exports.register = async (req, res) => {
   } catch (e) {
     console.error("Erro no Registro:", e);
     res.status(500).json({ erro: "Erro ao criar usuário." });
+  }
+};
+
+// backend/controllers/authController.js
+exports.alterarSenhaObrigatoria = async (req, res) => {
+  try {
+    const { novaSenha } = req.body;
+    const usuarioId = req.id; // Pegamos o ID do token JWT via middleware de auth
+
+    if (!novaSenha || novaSenha.length < 6) {
+      return res.status(400).json({ erro: "A senha deve ter no mínimo 6 caracteres." });
+    }
+
+    const usuario = await Usuario.findByPk(usuarioId);
+    if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
+
+    // O hook beforeCreate/beforeUpdate que você já tem fará o hash
+    usuario.senha = novaSenha;
+    usuario.deve_alterar_senha = false; // Libera o acesso futuro
+    await usuario.save();
+
+    res.json({ mensagem: "Senha atualizada com sucesso!" });
+  } catch (error) {
+    res.status(500).json({ erro: "Erro ao atualizar senha." });
   }
 };

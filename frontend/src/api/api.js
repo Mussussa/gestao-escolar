@@ -1,9 +1,8 @@
-// src/api/api.js
 import axios from 'axios';
 
 const api = axios.create({
   baseURL: 'http://localhost:5000/api',
-  headers: { "Content-Type": "multipart/form-data" },
+  // REMOVIDO: headers: { "Content-Type": "multipart/form-data" },
 });
 
 // Adiciona o token em todas as requisições automaticamente
