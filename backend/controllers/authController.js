@@ -65,7 +65,12 @@ exports.login = async (req, res) => {
 
 exports.register = async (req, res) => {
   try {
+     if (!req.body || Object.keys(req.body).length === 0) {
+    return res.status(400).json({ erro: "Dados de login não recebidos pelo servidor." });
+  }
     const { username, senha, role } = req.body;
+
+   
 
     // Verifica se o usuário já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
@@ -78,7 +83,7 @@ exports.register = async (req, res) => {
     const novoUsuario = await Usuario.create({
       username,
       senha, // O hook 'beforeCreate' no Model vai criptografar isso com bcrypt
-      role: role || 'aluno' 
+      role: role || 'pendente' 
     });
 
     res.status(201).json({

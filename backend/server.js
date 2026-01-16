@@ -16,14 +16,15 @@ const authRoutes = require('./routes/authRoutes');
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }))
 
 // 2. Configurar o middleware de upload
-app.use(fileUpload({
-    createParentPath: true, // Cria a pasta automaticamente se você for salvar no disco
-    limits: { fileSize: 5 * 1024 * 1024 }, // Limite de 5MB por arquivo
-    abortOnLimit: true,
-    responseOnLimit: "O arquivo é muito grande. Limite de 5MB.",
-}));
+// app.use(fileUpload({
+//     createParentPath: true, // Cria a pasta automaticamente se você for salvar no disco
+//     limits: { fileSize: 5 * 1024 * 1024 }, // Limite de 5MB por arquivo
+//     abortOnLimit: true,
+//     responseOnLimit: "O arquivo é muito grande. Limite de 5MB.",
+// }));
 
 
 // Isto diz ao Node: "Se alguém pedir /files, mostra o que está na pasta uploads"
@@ -79,8 +80,10 @@ syncDB();
 
 // Usar as rotas
 app.use('/api/auth', authRoutes);
-app.use('/api/configuracoes', configRoutes);
+
 app.use('/api/diretor', diretorRoutes);
+app.use('/api/configuracoes', configRoutes);
+
 app.use("/api/professor", professorRoutes);
 
 // Iniciar o servidor

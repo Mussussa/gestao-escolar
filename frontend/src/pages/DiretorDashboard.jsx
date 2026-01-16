@@ -9,6 +9,9 @@ const DiretorDashboard = () => {
   const [listaProfessores, setListaProfessores] = useState([]);
   const [disciplinas, setDisciplinas] = useState([]);
   const [mensagem, setMensagem] = useState("");
+  const [usuariosPendentes, setUsuariosPendentes] = useState([]);
+  const [usuarioSelecionado, setUsuarioSelecionado] = useState("");
+  const [professorAlvoId, setProfessorAlvoId] = useState("");
 
   // Estado para controlar qual curso estamos editando as disciplinas
   const [cursoSelecionadoParaDisc, setCursoSelecionadoParaDisc] = useState("");
@@ -40,14 +43,18 @@ const DiretorDashboard = () => {
   useEffect(() => {
     const buscarDadosIniciais = async () => {
       try {
-        const [resCursos, resProfs, resTurmas] = await Promise.all([
-          api.get("/diretor/cursos"),
-          api.get("/diretor/professores"),
-          api.get("/diretor/turmas"),
-        ]);
+        const [resCursos, resProfs, resTurmas, resPendentes] =
+          await Promise.all([
+            api.get("/diretor/cursos"),
+            api.get("/diretor/professores"),
+            api.get("/diretor/turmas"),
+            api.get("/diretor/usuarios-pendentes"), // Agora está no lugar certo!
+          ]);
+
         setCursos(resCursos.data || []);
         setListaProfessores(resProfs.data || []);
         setTurmas(resTurmas.data || []);
+        setUsuariosPendentes(resPendentes.data || []);
       } catch (err) {
         console.error("Erro ao carregar dados", err);
       }
@@ -111,69 +118,68 @@ const DiretorDashboard = () => {
   //   }
   // };
 
-const handleInscricaoProfessor = async (e) => {
-  e.preventDefault();
+  const handleInscricaoProfessor = async (e) => {
+    e.preventDefault();
 
-  // 1. Limpeza e Validação do Telefone
-  const telefoneLimpo = formProfessor.telefone.replace(/\D/g, "");
-  const regexMoz = /^(82|83|84|85|86|87)[0-9]{7}$/;
+    // 1. Limpeza e Validação do Telefone
+    const telefoneLimpo = formProfessor.telefone.replace(/\D/g, "");
+    const regexMoz = /^(82|83|84|85|86|87)[0-9]{7}$/;
 
-  if (!regexMoz.test(telefoneLimpo)) {
-    setMensagem("⚠️ Telefone inválido! Use 9 dígitos (ex: 841234567).");
-    return;
-  }
+    if (!regexMoz.test(telefoneLimpo)) {
+      setMensagem("⚠️ Telefone inválido! Use 9 dígitos (ex: 841234567).");
+      return;
+    }
 
-  // 2. Criar o FormData (Sem usar loops para evitar duplicados)
-  const formData = new FormData();
+    // 2. Criar o FormData (Sem usar loops para evitar duplicados)
+    const formData = new FormData();
 
-  // Adicionamos cada campo APENAS UMA VEZ na ordem correta
-  formData.append("nome", formProfessor.nome);
-  formData.append("email", formProfessor.email);
-  formData.append("telefone", telefoneLimpo);
-  formData.append("especialidade", formProfessor.especialidade || "");
-  formData.append("nivel_academico", formProfessor.nivel_academico);
-  formData.append("estado", formProfessor.estado);
+    // Adicionamos cada campo APENAS UMA VEZ na ordem correta
+    formData.append("nome", formProfessor.nome);
+    formData.append("email", formProfessor.email);
+    formData.append("telefone", telefoneLimpo);
+    formData.append("especialidade", formProfessor.especialidade || "");
+    formData.append("nivel_academico", formProfessor.nivel_academico);
+    formData.append("estado", formProfessor.estado);
 
-  // 3. O arquivo deve ser o ÚLTIMO para garantir que o Multer leia o 'nome' antes
-  if (formProfessor.arquivoBI) {
-    formData.append("bi", formProfessor.arquivoBI);
-  }
+    // 3. O arquivo deve ser o ÚLTIMO para garantir que o Multer leia o 'nome' antes
+    if (formProfessor.arquivoBI) {
+      formData.append("bi", formProfessor.arquivoBI);
+    }
 
-  try {
-    await api.post("/diretor/professores", formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+    try {
+      await api.post("/diretor/professores", formData);
 
-    setMensagem("Professor cadastrado com sucesso!");
-    
-    // Atualiza a lista e limpa o formulário
-    const resProfs = await api.get("/diretor/professores");
-    setListaProfessores(resProfs.data || []);
-    setFormProfessor({
-      nome: "",
-      email: "",
-      telefone: "",
-      especialidade: "",
-      nivel_academico: "",
-      estado: "Ativo",
-      arquivoBI: null,
-    });
-  } catch (err) {
-  const mensagemErro = err.response?.data?.erro || "";
+      setMensagem("Professor cadastrado com sucesso!");
 
-  // Verifica se o erro é de duplicidade (Unique Constraint)
-  if (mensagemErro.includes("email must be unique")) {
-    setMensagem("📧 Este e-mail já está cadastrado para outro professor.");
-  } else if (mensagemErro.includes("telefone must be unique")) {
-    setMensagem("📱 Este número de telefone já está sendo usado.");
-  } else {
-    // Caso seja outro erro genérico
-    setMensagem(
-      "❌ Erro ao cadastrar: " + (mensagemErro || "Verifique a conexão com o servidor.")
-    );
-  }
-}
-};
+      // Atualiza a lista e limpa o formulário
+      const resProfs = await api.get("/diretor/professores");
+      setListaProfessores(resProfs.data || []);
+      setFormProfessor({
+        nome: "",
+        email: "",
+        telefone: "",
+        especialidade: "",
+        nivel_academico: "",
+        estado: "Ativo",
+        arquivoBI: null,
+      });
+    } catch (err) {
+      const mensagemErro = err.response?.data?.erro || "";
+
+      // Verifica se o erro é de duplicidade (Unique Constraint)
+      if (mensagemErro.includes("email must be unique")) {
+        setMensagem("📧 Este e-mail já está cadastrado para outro professor.");
+      } else if (mensagemErro.includes("telefone must be unique")) {
+        setMensagem("📱 Este número de telefone já está sendo usado.");
+      } else {
+        // Caso seja outro erro genérico
+        setMensagem(
+          "❌ Erro ao cadastrar: " +
+            (mensagemErro || "Verifique a conexão com o servidor.")
+        );
+      }
+    }
+  };
 
   const handleDeletarProfessor = async (id) => {
     if (window.confirm("Remover este professor?")) {
@@ -184,6 +190,29 @@ const handleInscricaoProfessor = async (e) => {
       } catch (err) {
         setMensagem("Erro ao deletar.");
       }
+    }
+  };
+
+  const handleVincularProfessor = async () => {
+    if (!usuarioSelecionado || !professorAlvoId) {
+      setMensagem("⚠️ Selecione o usuário e o cadastro de professor!");
+      return;
+    }
+    try {
+      await api.post("/diretor/aprovar-professor", {
+        usuarioId: usuarioSelecionado,
+        professorId: professorAlvoId,
+      });
+      setMensagem("✅ Usuário aprovado e vinculado!");
+
+      // Limpa da lista local após aprovar
+      setUsuariosPendentes(
+        usuariosPendentes.filter((u) => u.id !== usuarioSelecionado)
+      );
+      setUsuarioSelecionado("");
+      setProfessorAlvoId("");
+    } catch (err) {
+      setMensagem("❌ Erro ao aprovar usuário.");
     }
   };
 
@@ -208,6 +237,48 @@ const handleInscricaoProfessor = async (e) => {
             ))}
           </select>
         </div>
+
+        {/* <section className="secao-dashboard aprovacao-container">
+          <h2>🔑 Aprovar Acesso (Novos Usuários)</h2>
+          <p>
+            Vincule uma conta de usuário que se inscreveu a um cadastro de
+            professor oficial.
+          </p>
+
+          <div className="form-inline">
+            <select
+              value={usuarioSelecionado}
+              onChange={(e) => setUsuarioSelecionado(e.target.value)}
+            >
+              <option value="">Selecione quem se inscreveu...</option>
+              {usuariosPendentes.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.username}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={professorAlvoId}
+              onChange={(e) => setProfessorAlvoId(e.target.value)}
+            >
+              <option value="">Vincular ao Cadastro de...</option>
+              {listaProfessores.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome} ({p.especialidade})
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={handleVincularProfessor}
+              className="btn-primary-vincular"
+              disabled={!usuarioSelecionado || !professorAlvoId}
+            >
+              ✔️ Aprovar e Vincular
+            </button>
+          </div>
+        </section> */}
 
         <div className="form-inline">
           <input
@@ -351,12 +422,15 @@ const handleInscricaoProfessor = async (e) => {
               required
             />
           </div>
-                    <div className="form-group">
+          <div className="form-group">
             <label>especialidade:</label>
             <input
               type="text"
               onChange={(e) =>
-                setFormProfessor({ ...formProfessor, especialidade: e.target.value })
+                setFormProfessor({
+                  ...formProfessor,
+                  especialidade: e.target.value,
+                })
               }
               required
             />

@@ -1,4 +1,4 @@
-const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario} = require('../models');
+const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario} = require('../models');
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
 const sequelize = require('../config/database');
@@ -84,28 +84,59 @@ exports.obterProfessores = async (req, res) => {
 
 // ja ser consumido no frontend (post)
 // 2. Registar Professor
+
 exports.registarProfessor = async (req, res) => {
   try {
-    // 1. Criamos um objeto com os dados que vieram do formulário (req.body)
-    const dadosParaSalvar = { ...req.body };
-
-    // 2. Se o Multer processou um arquivo, adicionamos o nome dele ao campo 'bi'
-    // fazemos isso ANTES de criar no banco de dados
-    if (req.file) {
-      dadosParaSalvar.bi = req.file.filename; 
+    const { nome, email, telefone, especialidade, nivel_academico } = req.body;
+    
+    // 1. Verificar se o arquivo BI foi enviado
+    if (!req.file) {
+      return res.status(400).json({ erro: "O arquivo BI é obrigatório." });
     }
 
-    // 3. Agora sim, criamos o registro no banco com todos os dados (incluindo o PDF)
-    const professor = await Professor.create(dadosParaSalvar);
+    // 2. Gerar dados de Login Automático
+    const senhaPadrao = "teacher_2026";
+    // O username será o primeiro nome + os últimos 4 dígitos do telefone
+    const usernameGerado = `${nome.split(' ')[0].toLowerCase()}${telefone.slice(-4)}`;
 
+    // 3. Criar o registro do Professor Primeiro
+    const novoProfessor = await Professor.create({
+      nome,
+      email,
+      telefone,
+      especialidade,
+      nivel_academico,
+      bi: req.file.filename
+    });
+
+    // 4. Criar o Usuário de Login vinculado ao Professor
+    // Nota: O hook 'beforeCreate' no seu model cuidará do hash da senha automaticamente
+    const novoUsuario = await Usuario.create({
+      username: usernameGerado,
+      senha: senhaPadrao, // O model vai criptografar isso!
+      role: 'professor',
+      professorId: novoProfessor.id,
+      deve_alterar_senha: true // Obriga a troca no primeiro login
+    });
+
+    // 5. Retornar sucesso com as credenciais para o Diretor anotar
     res.status(201).json({ 
-      mensagem: "Professor registado com sucesso!", 
-      professor 
+      mensagem: "Professor e Login criados com sucesso!", 
+      professor: novoProfessor,
+      acesso: {
+        usuario: usernameGerado,
+        senha_temporaria: senhaPadrao
+      }
     });
 
   } catch (e) { 
-    // Captura erros de validação (como e-mail duplicado)
-    console.error("Erro ao registrar professor:", e);
+    console.error("Erro ao registrar professor e login:", e);
+    
+    // Tratamento amigável para duplicidade
+    if (e.name === 'SequelizeUniqueConstraintError') {
+       return res.status(400).json({ erro: "Este E-mail, Telefone ou Username já existe no sistema." });
+    }
+
     const mensagemErro = e.errors ? e.errors[0].message : e.message;
     res.status(400).json({ erro: mensagemErro });
   }
@@ -363,5 +394,41 @@ exports.obterDisciplinasPorCurso = async (req, res) => {
   } catch (e) {
     console.error("Erro ao buscar disciplinas:", e);
     res.status(500).json({ erro: e.message });
+  }
+};
+
+
+
+
+// Usuario pentente => professorRoutes
+
+
+
+// 1. Listar usuários que se cadastraram e estão sem cargo
+exports.listarPendentes = async (req, res) => {
+  try {
+    const pendentes = await Usuario.findAll({ where: { role: 'pendente' } });
+    res.json(pendentes);
+  } catch (error) {
+    //console.error("Erro ao buscar usuários pendentes:", error);
+    res.status(500).json({ erro: "Erro ao buscar pendentes" });
+  }
+};
+
+// 2. Aprovar usuário como Professor
+exports.aprovarComoProfessor = async (req, res) => {
+  try {
+    const { usuarioId, professorId } = req.body; 
+    // usuarioId: ID do usuário 'pendente'
+    // professorId: ID do cadastro de professor que o diretor já fez anteriormente
+
+    await Usuario.update(
+      { role: 'professor', professorId: professorId },
+      { where: { id: usuarioId } }
+    );
+
+    res.json({ mensagem: "Usuário agora é um Professor oficial!" });
+  } catch (error) {
+    res.status(500).json({ erro: "Erro ao vincular professor" });
   }
 };
