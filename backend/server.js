@@ -1,10 +1,13 @@
 const express = require('express');
+const fileUpload = require("express-fileupload");
 const { sequelize } = require('./models/index'); // Importa a conexão e as relações
 require('dotenv').config();
 const cors = require('cors'); // 1. Importa o cors
 const path = require('path');
 const configRoutes = require('./routes/configRoutes');
 const diretorRoutes = require('./routes/diretorRoutes');
+const professorRoutes = require("./routes/professorRoutes");
+const authRoutes = require('./routes/authRoutes');
 
 // const session = require('express-session');
 // const passport = require('passport');
@@ -14,7 +17,13 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-
+// 2. Configurar o middleware de upload
+app.use(fileUpload({
+    createParentPath: true, // Cria a pasta automaticamente se você for salvar no disco
+    limits: { fileSize: 5 * 1024 * 1024 }, // Limite de 5MB por arquivo
+    abortOnLimit: true,
+    responseOnLimit: "O arquivo é muito grande. Limite de 5MB.",
+}));
 
 
 // Isto diz ao Node: "Se alguém pedir /files, mostra o que está na pasta uploads"
@@ -33,7 +42,7 @@ async function syncDB() {
 
 syncDB();
 
-// // Configuração da sessão e Passport.js
+
 // // Middlewares de Sessão 
 // app.use(session({
 //   secret: process.env.SECRET_KEY, 
@@ -69,9 +78,10 @@ syncDB();
 
 
 // Usar as rotas
-
+app.use('/api/auth', authRoutes);
 app.use('/api/configuracoes', configRoutes);
 app.use('/api/diretor', diretorRoutes);
+app.use("/api/professor", professorRoutes);
 
 // Iniciar o servidor
 

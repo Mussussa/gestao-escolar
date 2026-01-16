@@ -11,6 +11,7 @@ module.exports = (sequelize) => {
         foreignKey: "professorId",
         as: "horarios",
       });
+      this.hasOne(models.Usuario, { foreignKey: 'professorId', as: 'usuario' });
     }
   }
 

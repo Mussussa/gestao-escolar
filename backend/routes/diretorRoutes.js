@@ -2,24 +2,27 @@ const express = require('express');
 const router = express.Router();
 const diretorController = require('../controllers/diretorController');
 const upload = require('../config/multer');
+const auth = require('../middleware/auth');
+const somenteDiretor = (req, res, next) => {
+  if (req.role !== 'admin' && req.role !== 'configuracoes') { // Dono geralmente pode ver o do diretor
+    return res.status(403).json({ erro: "Acesso restrito à direção." });
+  }
+  next();
+};
 
 // Rotas do Diretor
-router.get('/cursos', diretorController.obtercurso);
-router.get('/turmas', diretorController.obterturmas);
-router.get('/professores', diretorController.obterProfessores);
+router.get('/cursos', auth, somenteDiretor, diretorController.obtercurso);
+router.get('/turmas', auth, somenteDiretor, diretorController.obterturmas);
+router.get('/professores', auth, somenteDiretor, diretorController.obterProfessores);
 // O nome aqui deve ser 'bi'
-router.post('/professores', upload.single('bi'), diretorController.registarProfessor);
-router.post('/turmas', diretorController.criarTurma);
+router.post('/professores', auth, somenteDiretor, upload.single('bi'), diretorController.registarProfessor);
+router.post('/turmas', auth, somenteDiretor, diretorController.criarTurma);
 
-router.delete('/professores/:id', diretorController.deletarProfessor);
-
-
+router.delete('/professores/:id', auth, somenteDiretor, diretorController.deletarProfessor);
 // Gestão de Horários
-router.get('/horarios/:turmaId', diretorController.obterHorarioTurma);
-router.post('/horarios', diretorController.salvarHorario);
-router.post('/disciplinas', diretorController.salvarDisciplinas);
-router.get('/disciplinas', diretorController.buscarDisciplinas);
-
-
+router.get('/horarios/:turmaId', auth, somenteDiretor, diretorController.obterHorarioTurma);
+router.post('/horarios', auth, somenteDiretor, diretorController.salvarHorario);
+router.post('/disciplinas', auth, somenteDiretor, diretorController.salvarDisciplinas);
+router.get('/disciplinas', auth, somenteDiretor, diretorController.buscarDisciplinas);
 
 module.exports = router;
