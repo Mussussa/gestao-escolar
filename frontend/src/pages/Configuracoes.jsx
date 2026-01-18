@@ -12,16 +12,13 @@ const Configuracoes = () => {
     limite_faltas_trimestre: 15,
     dias_inatividade_desistente: 30,
     moeda: 'MT',
-    cursos: [],
-    turmas: [] 
+    cursos: []
   });
 
   const [novoCursoNome, setNovoCursoNome] = useState("");
-const [novaTurma, setNovaTurma] = useState({
-  nome: '',
-  turno: 'Manhã',
-  vagas: 40
-});
+  // Estado para controlar os inputs de turma dentro de cada curso
+  const [inputTurma, setInputTurma] = useState({}); 
+
   const [mensagem, setMensagem] = useState({ tipo: '', texto: '' });
   const [carregando, setCarregando] = useState(true);
 
@@ -30,16 +27,15 @@ const [novaTurma, setNovaTurma] = useState({
       try {
         const res = await api.get('/configuracoes');
         if (res.data) {
-          // O segredo está em garantir que campos nulos do banco virem strings vazias aqui
-          setConfig({
-            ...res.data,
-            nome_instituicao: res.data.nome_instituicao || '',
-            cursos: res.data.cursos || [],
-            turmas: res.data.turmas || []
-          });
+          // Garantimos que cada curso venha com um array de turmas
+          const cursosTratados = (res.data.cursos || []).map(c => ({
+            ...c,
+            turmas: c.turmas || []
+          }));
+          setConfig({ ...res.data, cursos: cursosTratados });
         }
       } catch (err) {
-        console.error("Erro ao carregar configurações", err);
+        console.error("Erro ao carregar", err);
       } finally {
         setCarregando(false);
       }
@@ -47,206 +43,137 @@ const [novaTurma, setNovaTurma] = useState({
     carregarConfig();
   }, []);
 
-  // Lógica para Cursos (Acumular localmente)
+  // --- LÓGICA DE CURSOS ---
   const adicionarCurso = () => {
-    const nomeLimpo = novoCursoNome.trim();
-    if (!nomeLimpo) return;
-    if (config.cursos.find(c => c.nome.toLowerCase() === nomeLimpo.toLowerCase())) {
-      alert("Este curso já foi adicionado.");
+    const nome = novoCursoNome.trim();
+    if (!nome) return;
+    if (config.cursos.some(c => c.nome.toLowerCase() === nome.toLowerCase())) {
+      setMensagem({ tipo: 'erro', texto: 'Este curso já existe.' });
       return;
     }
-    setConfig({ ...config, cursos: [...config.cursos, { nome: nomeLimpo }] });
+    setConfig({ ...config, cursos: [...config.cursos, { nome, turmas: [] }] });
     setNovoCursoNome("");
   };
 
   const removerCurso = (index) => {
-    setConfig({ ...config, cursos: config.cursos.filter((_, i) => i !== index) });
+    const novos = config.cursos.filter((_, i) => i !== index);
+    setConfig({ ...config, cursos: novos });
   };
 
-  // Lógica para Turmas (Acumular localmente)
-const adicionarTurma = () => {
-  const nomeLimpo = novaTurma.nome.trim();
-  if (!nomeLimpo) return;
+  // --- LÓGICA DE TURMAS VINCULADAS ---
+  const handleInputTurma = (cursoIdx, campo, valor) => {
+    setInputTurma(prev => ({
+      ...prev,
+      [cursoIdx]: { ...prev[cursoIdx], [campo]: valor }
+    }));
+  };
 
-  // Verifica se já existe essa combinação de nome e turno
-  const existe = config.turmas.find(t => 
-    t.nome.toLowerCase() === nomeLimpo.toLowerCase() && 
-    t.turno === novaTurma.turno
-  );
+  const adicionarTurmaAoCurso = (cursoIdx) => {
+    const dados = inputTurma[cursoIdx] || {};
+    const nomeT = (dados.nome || "").trim();
+    if (!nomeT) return;
 
-  if (existe) {
-    alert("Esta turma para este turno já foi adicionada.");
-    return;
-  }
+    const novosCursos = [...config.cursos];
+    novosCursos[cursoIdx].turmas.push({
+      nome: nomeT,
+      turno: dados.turno || "Manhã",
+      vagas: Number(dados.vagas || 40)
+    });
 
-  setConfig({ 
-    ...config, 
-    turmas: [...config.turmas, { ...novaTurma, nome: nomeLimpo, vagas: Number(novaTurma.vagas) }] 
-  });
+    setConfig({ ...config, cursos: novosCursos });
+    setInputTurma(prev => ({ ...prev, [cursoIdx]: { ...prev[cursoIdx], nome: '' } }));
+  };
 
-  // Reseta o formulário de turma
-  setNovaTurma({ nome: '', turno: 'Manhã', vagas: 40 });
-};
-
-  const removerTurma = (index) => {
-    setConfig({ ...config, turmas: config.turmas.filter((_, i) => i !== index) });
+  const removerTurmaDoCurso = (cursoIdx, turmaIdx) => {
+    const novosCursos = [...config.cursos];
+    novosCursos[cursoIdx].turmas = novosCursos[cursoIdx].turmas.filter((_, i) => i !== turmaIdx);
+    setConfig({ ...config, cursos: novosCursos });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    // Preparação dos dados para o Sequelize
-    const dadosFormatados = {
-      ...config,
-      quantidade_avaliacoes_trimestre: Number(config.quantidade_avaliacoes_trimestre),
-      media_aprovacao: Number(config.media_aprovacao),
-      limite_faltas_trimestre: Number(config.limite_faltas_trimestre),
-      dias_inatividade_desistente: Number(config.dias_inatividade_desistente)
-    };
-
     try {
-      await api.post('/configuracoes', dadosFormatados);
-      setMensagem({ tipo: 'sucesso', texto: 'Configurações globais atualizadas!' });
+      await api.post('/configuracoes', config);
+      setMensagem({ tipo: 'sucesso', texto: 'Estrutura escolar salva com sucesso!' });
       setTimeout(() => setMensagem({ tipo: '', texto: '' }), 3000);
     } catch (err) {
-      setMensagem({ tipo: 'erro', texto: 'Falha ao salvar as configurações.' });
+      setMensagem({ tipo: 'erro', texto: 'Falha ao salvar.' });
     }
   };
 
-  if (carregando) return <div className="loading">Carregando sistema...</div>;
+  if (carregando) return <div className="loading">Carregando...</div>;
 
   return (
     <div className="config-wrapper">
       <div className="config-header">
-        <h1>⚙️ Configurações do Sistema</h1>
-        <p>Ajuste os parâmetros globais da instituição.</p>
+        <h1>⚙️ Configuração de Cursos e Turmas</h1>
+        <button onClick={handleSubmit} className="btn-salvar-topo">💾 Salvar Estrutura</button>
       </div>
 
-      {mensagem.texto && (
-        <div className={`alerta ${mensagem.tipo}`}>{mensagem.texto}</div>
-      )}
+      {mensagem.texto && <div className={`alerta ${mensagem.tipo}`}>{mensagem.texto}</div>}
 
       <form onSubmit={handleSubmit} className="config-grid">
-        
+        {/* Identidade */}
         <section className="config-card">
-          <h2>🏢 Identidade</h2>
+          <h2>🏢 Instituição</h2>
           <div className="input-group">
-            <label>Nome da Instituição</label>
-            <input 
-              type="text" 
-              value={config.nome_instituicao || ''} // Proteção contra undefined
-              onChange={e => setConfig({...config, nome_instituicao: e.target.value})} 
-               
-            />
-          </div>
-          <div className="input-group">
-            <label>Tipo de Ensino</label>
-            <select value={config.tipo_ensino} onChange={e => setConfig({...config, tipo_ensino: e.target.value})}>
-              <option value="Creche">Creche</option>
-              <option value="Primário">Ensino Primário</option>
-              <option value="Secundário">Ensino Secundário</option>
-              <option value="Técnico">Instituto Técnico</option>
-              <option value="Universitário">Universitário</option>
-            </select>
+            <label>Nome</label>
+            <input type="text" className="input-field" value={config.nome_instituicao} onChange={e => setConfig({...config, nome_instituicao: e.target.value})} />
           </div>
         </section>
 
-        <section className="config-card">
-          <h2>🎓 Regras Académicas</h2>
-          <div className="input-row">
-            <div className="input-group">
-              <label>Avaliações/Trimestre</label>
-              <input type="number" value={config.quantidade_avaliacoes_trimestre} 
-                onChange={e => setConfig({...config, quantidade_avaliacoes_trimestre: e.target.value})} />
-            </div>
-            <div className="input-group">
-              <label>Média Aprovação</label>
-              <input type="number" step="0.1" value={config.media_aprovacao} 
-                onChange={e => setConfig({...config, media_aprovacao: e.target.value})} />
-            </div>
-          </div>
-        </section>
-
-        {/* Cursos */}
-        <section className="config-card">
-          <h2>📚 Cursos</h2>
-          <div className="input-group-append">
+        {/* Gestão de Cursos e Turmas */}
+        <section className="config-card span-row">
+          <h2>📚 Estrutura de Cursos e Turmas</h2>
+          
+          <div className="add-curso-box">
             <input 
-              type="text" 
-              placeholder="Novo curso..." 
-              value={novoCursoNome}
-              onChange={(e) => setNovoCursoNome(e.target.value)}
+              type="text" placeholder="Nome do Curso (ex: Contabilidade)" 
+              value={novoCursoNome} onChange={e => setNovoCursoNome(e.target.value)}
             />
-            <button type="button" onClick={adicionarCurso} className="btn-add">+</button>
+            <button type="button" onClick={adicionarCurso}>+ Criar Curso</button>
           </div>
-          <div className="tags-container">
-            {config.cursos.map((curso, index) => (
-              <span key={index} className="tag">
-                {curso.nome}
-                <button type="button" onClick={() => removerCurso(index)}>&times;</button>
-              </span>
+
+          <div className="cursos-container">
+            {config.cursos.map((curso, cIdx) => (
+              <div key={cIdx} className="curso-item-card">
+                <div className="curso-header">
+                  <h3>{curso.nome}</h3>
+                  <button type="button" onClick={() => removerCurso(cIdx)} className="btn-del">Remover Curso</button>
+                </div>
+
+                <div className="turmas-section">
+                  <div className="turmas-list">
+                    {curso.turmas.map((t, tIdx) => (
+                      <div key={tIdx} className="turma-tag">
+                        <span>{t.nome} ({t.turno}) - {t.vagas} vagas</span>
+                        <button type="button" onClick={() => removerTurmaDoCurso(cIdx, tIdx)}>&times;</button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="add-turma-form">
+                    <input 
+                      type="text" placeholder="Cód. Turma" 
+                      value={inputTurma[cIdx]?.nome || ''}
+                      onChange={e => handleInputTurma(cIdx, 'nome', e.target.value)}
+                    />
+                    <select onChange={e => handleInputTurma(cIdx, 'turno', e.target.value)}>
+                      <option value="Manhã">Manhã</option>
+                      <option value="Tarde">Tarde</option>
+                      <option value="Noite">Noite</option>
+                    </select>
+                    <input 
+                      type="number" placeholder="Vagas" className="w-50"
+                      onChange={e => handleInputTurma(cIdx, 'vagas', e.target.value)}
+                    />
+                    <button type="button" onClick={() => adicionarTurmaAoCurso(cIdx)}>Add Turma</button>
+                  </div>
+                </div>
+              </div>
             ))}
           </div>
         </section>
-
-        {/* Turmas */}
-<section className="config-card">
-  <h2>🏫 Gestão de Turmas</h2>
-  
-  <div className="turma-inputs-grid">
-    <div className="input-group">
-      <label>Nome da Turma</label>
-      <input 
-        type="text" 
-        placeholder="Ex: 12ª A" 
-        value={novaTurma.nome}
-        onChange={(e) => setNovaTurma({...novaTurma, nome: e.target.value})}
-      />
-    </div>
-
-    <div className="input-group">
-      <label>Turno</label>
-      <select 
-        value={novaTurma.turno}
-        onChange={(e) => setNovaTurma({...novaTurma, turno: e.target.value})}
-      >
-        <option value="Manhã">Manhã</option>
-        <option value="Tarde">Tarde</option>
-        <option value="Noite">Noite</option>
-      </select>
-    </div>
-
-    <div className="input-group">
-      <label>Vagas</label>
-      <input 
-        type="number" 
-        value={novaTurma.vagas}
-        onChange={(e) => setNovaTurma({...novaTurma, vagas: e.target.value})}
-      />
-    </div>
-
-    <button type="button" onClick={adicionarTurma} className="btn-add-full">
-      Adicionar Turma
-    </button>
-  </div>
-
-  {/* Lista de Turmas Adicionadas */}
-  <div className="lista-turmas-config">
-    {config.turmas.map((turma, index) => (
-      <div key={index} className="turma-item-tag">
-        <div className="info">
-          <strong>{turma.nome}</strong>
-          <span>{turma.turno} • {turma.vagas} vagas</span>
-        </div>
-        <button type="button" onClick={() => removerTurma(index)}>&times;</button>
-      </div>
-    ))}
-  </div>
-</section>
-
-        <div className="config-footer">
-          <button type="submit" className="btn-salvar">Salvar Tudo</button>
-        </div>
       </form>
     </div>
   );

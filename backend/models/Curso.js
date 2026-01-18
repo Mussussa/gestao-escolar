@@ -1,7 +1,14 @@
 const { Model, DataTypes } = require('sequelize');
 
 module.exports = (sequelize) => {
-  class Curso extends Model {}
+  class Curso extends Model {
+    // No arquivo models/Curso.js
+static associate(models) {
+  // O Curso tem muitas Turmas
+  Curso.hasMany(models.Turma, { foreignKey: 'cursoId', as: 'turmas' });
+  Curso.belongsTo(models.Configuracao, { foreignKey: 'configuracaoId', as: 'configuracao' });
+}
+  }
 
   Curso.init({
     id: {

@@ -28,73 +28,87 @@ exports.salvarConfiguracao = async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
+    // 1. Garante que existe uma configuração base
     let config = await Configuracao.findOne({ transaction: t });
-
-    if (config) {
-      // 1. Atualiza dados básicos
-      await config.update(req.body, { transaction: t });
-
-      // 2. Processar Cursos
-      if (req.body.cursos && Array.isArray(req.body.cursos)) {
-        for (const cursoData of req.body.cursos) {
-          await Curso.findOrCreate({
-            where: { nome: cursoData.nome, configuracaoId: config.id },
-            defaults: { ...cursoData, configuracaoId: config.id },
-            transaction: t,
-          });
-          const [curso, criado] = await Curso.findOrCreate({
-            where: { nome: cursoData.nome, configuracaoId: config.id },
-            defaults: { ...cursoData, configuracaoId: config.id },
-            transaction: t,
-          });
-
-          //console.log(`O curso ${curso.nome} foi criado agora? ${criado}`);
-        }
-      }
-
-      // 3. Processar Turmas (Corrigido variável e modelo)
-      if (req.body.turmas && Array.isArray(req.body.turmas)) {
-        for (const turmaData of req.body.turmas) {
-          await Turma.findOrCreate({
-            where: { nome: turmaData.nome,
-              turno: turmaData.turno,
-              vagas: turmaData.vagas,
-               configuracaoId: config.id },
-            defaults: { ...turmaData, configuracaoId: config.id },
-            transaction: t,
-          });
-        }
-      }
+    
+    if (!config) {
+      config = await Configuracao.create(
+        { ...req.body }, 
+        { transaction: t }
+      );
     } else {
-      // 4. Criação inicial (Incluindo ambos os modelos)
-      config = await Configuracao.create(req.body, {
-        include: [
-          { model: Curso, as: "cursos" },
-          { model: Turma, as: "turmas" },
-        ],
-        transaction: t,
-      });
+      await config.update(req.body, { transaction: t });
+    }
+
+    // 2. Processar Cursos E suas Turmas específicas
+    if (req.body.cursos && Array.isArray(req.body.cursos)) {
+      
+      for (const cursoData of req.body.cursos) {
+        // A. Cria ou Atualiza o Curso
+        const [curso, criado] = await Curso.findOrCreate({
+          where: { nome: cursoData.nome, configuracaoId: config.id },
+          defaults: { ...cursoData, configuracaoId: config.id },
+          transaction: t,
+        });
+
+        // B. (NOVO) Se este curso trouxer turmas dentro dele, cria as turmas VINCULADAS
+        if (cursoData.turmas && Array.isArray(cursoData.turmas)) {
+          for (const turmaData of cursoData.turmas) {
+            await Turma.findOrCreate({
+              where: { 
+                nome: turmaData.nome, 
+                cursoId: curso.id, // <--- O VÍNCULO MÁGICO ACONTECE AQUI
+                configuracaoId: config.id 
+              },
+              defaults: { 
+                ...turmaData, 
+                cursoId: curso.id, // Salva o ID do curso criado acima
+                configuracaoId: config.id 
+              },
+              transaction: t,
+            });
+          }
+        }
+      }
+    }
+
+    // 3. (OPCIONAL) Processar Turmas "Soltas" (Sem curso específico)
+    // Mantivemos isso caso você tenha turmas genéricas que não pertencem a curso nenhum
+    if (req.body.turmas && Array.isArray(req.body.turmas)) {
+      for (const turmaData of req.body.turmas) {
+        await Turma.findOrCreate({
+          where: { 
+            nome: turmaData.nome,
+            configuracaoId: config.id 
+          },
+          defaults: { ...turmaData, configuracaoId: config.id },
+          transaction: t,
+        });
+      }
     }
 
     await t.commit();
 
-    // 5. Busca final com sintaxe de include corrigida
+    // 4. Retorno atualizado
     const configAtualizada = await Configuracao.findByPk(config.id, {
       include: [
-        { model: Curso, as: "cursos" },
-        { model: Turma, as: "turmas" },
+        { 
+          model: Curso, 
+          as: "cursos",
+          include: [{ model: Turma, as: "turmas" }] // Inclui as turmas dentro dos cursos na resposta
+        }, 
+        { model: Turma, as: "turmas" }, // Turmas globais
       ],
     });
 
     return res.json({
-      mensagem: "Configurações, cursos e turmas salvos!",
+      mensagem: "Configurações, cursos e turmas vinculadas salvos com sucesso!",
       config: configAtualizada,
     });
+
   } catch (error) {
-    await t.rollback();
+    if (t) await t.rollback();
     console.error("Erro ao salvar:", error);
-    res
-      .status(400)
-      .json({ erro: "Falha ao processar dados", detalhes: error.message });
+    res.status(400).json({ erro: "Falha ao processar dados", detalhes: error.message });
   }
 };

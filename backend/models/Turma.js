@@ -7,6 +7,7 @@ module.exports = (sequelize) => {
       Turma.belongsTo(models.Professor, { foreignKey: 'professorId', as: 'regente' });
       Turma.belongsTo(models.Configuracao, { foreignKey: 'configuracaoId', as: 'configuracao' });
       Turma.hasMany(models.Horario, { foreignKey: 'turmaId', as: 'horarios' });
+      Turma.hasMany(models.Aluno, { foreignKey: 'turmaId', as: 'alunos' });
     }
   }
 
@@ -31,7 +32,8 @@ module.exports = (sequelize) => {
     vagas:{ type: DataTypes.INTEGER, allowNull: true, defaultValue: 30 },
     cursoId: { type: DataTypes.UUID, allowNull: true },
     professorId: { type: DataTypes.UUID, allowNull: true },
-    configuracaoId: { type: DataTypes.UUID, allowNull: true }
+    configuracaoId: { type: DataTypes.UUID, allowNull: true },
+    vagas_ocupadas: { type: DataTypes.INTEGER, defaultValue: 0 },
   }, {
     sequelize,
     modelName: 'Turma',
