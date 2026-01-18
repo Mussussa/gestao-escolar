@@ -4,26 +4,37 @@ const bcrypt = require("bcryptjs");
 module.exports = (sequelize) => {
   class Usuario extends Model {
     static associate(models) {
-      // O Usuario PERTENCE a um Professor ou a um Aluno
-      Usuario.belongsTo(models.Professor, {
-        foreignKey: "professorId",
-        as: "professor",
-      });
-      Usuario.belongsTo(models.Aluno, { foreignKey: "alunoId", as: "aluno" });
-      Usuario.hasMany(models.Configuracao, {
-        foreignKey: "usuarioId",
-        as: "configuracoes",
-      });
-      Usuario.hasMany(models.Nota, { foreignKey: "usuarioId", as: "notas" });
-      Usuario.hasMany(models.Presenca, {
-        foreignKey: "usuarioId",
-        as: "presencas",
-      });
-      Usuario.hasMany(models.Horario, {
-        foreignKey: "usuarioId",
-        as: "horarios",
-      });
-    }
+  // 1. RELAÇÃO CORRETA: O Usuário "tem um" Aluno. 
+  // O Sequelize vai procurar na tabela Aluno quem tem o "usuarioId" deste usuário.
+  Usuario.hasOne(models.Aluno, { 
+    foreignKey: "usuarioId", 
+    as: "aluno" 
+  });
+
+  // 2. Relacionamento com Professor
+  Usuario.belongsTo(models.Professor, {
+    foreignKey: "professorId",
+    as: "professor",
+  });
+
+  // 3. Outras associações
+  Usuario.hasMany(models.Configuracao, {
+    foreignKey: "usuarioId",
+    as: "configuracoes",
+  });
+
+  Usuario.hasMany(models.Nota, { foreignKey: "usuarioId", as: "notas" });
+  
+  Usuario.hasMany(models.Presenca, {
+    foreignKey: "usuarioId",
+    as: "presencas",
+  });
+
+  Usuario.hasMany(models.Horario, {
+    foreignKey: "usuarioId",
+    as: "horarios",
+  });
+}
   }
 
   Usuario.init(
@@ -42,7 +53,8 @@ module.exports = (sequelize) => {
           "professor",
           "configuracoes",
           "aluno",
-          "pendente"
+          "pendente",
+          "matricula"
         ),
         allowNull: false,
         defaultValue: "pendente",
@@ -54,7 +66,12 @@ module.exports = (sequelize) => {
         defaultValue: false,
       },
       alunoId: { type: DataTypes.UUID, allowNull: true },
+      email:{ 
+        type: DataTypes.STRING,
+        allowNull: false
+      },
     },
+    
     {
       sequelize,
       modelName: "Usuario",

@@ -1,66 +1,62 @@
-import {
-  BrowserRouter as Router,
-  Routes,
-  Route,
-  NavLink,
-  Navigate,
-} from "react-router-dom";
-
-// Importação das Páginas (Conforme sua estrutura de pastas)
-import Login from "./pages/Login"; // Certifique-se de que este arquivo existe em /pages
+import { BrowserRouter as Router, Routes, Route, NavLink, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
 import Configuracoes from "./pages/Configuracoes";
 import DiretorDashboard from "./pages/DiretorDashboard";
 import PainelProfessor from "./pages/PainelProfessor";
 import Home from "./pages/Home";
-
-// Importação de Componentes
+import StatusMatricula from "./pages/StatusMatricula";
+import GestaoMatriculas from "./pages/GestaoMatriculas";
 import ProtectedRoute from "./components/ProtectedRoute";
-
+import Inscricao from "./pages/Inscricao";
 import "./App.css";
 
 function App() {
-  // Recupera o usuário logado
   const userJson = localStorage.getItem("usuario");
   const user = userJson ? JSON.parse(userJson) : null;
 
   return (
     <Router>
+
+                <NavLink to="/" className="nav-link">🏠 Início</NavLink>
+          <NavLink to="/inscricao" className="nav-link">📝 Inscrição</NavLink>
+          <NavLink to="/login" className="nav-link">🔐 Login</NavLink>
+
+      {/* O Menu só aparece se houver usuário logado */}
       {user && (
         <nav className="navbar no-print">
-          {/* VISÃO DO DONO DO SISTEMA: Acesso apenas ao módulo técnico */}
+
           {user.role === "configuracoes" && (
-            <NavLink to="/configuracoes" className="nav-link">
-              ⚙️ Estrutura do Sistema
-            </NavLink>
+            <NavLink to="/configuracoes" className="nav-link">⚙️ Estrutura</NavLink>
           )}
 
-          {/* VISÃO DO DIRETOR: Gestão da Escola */}
           {user.role === "admin" && (
-            <NavLink to="/diretor" className="nav-link">
-              📊 Painel Direção
-            </NavLink>
+            <>
+              <NavLink to="/diretor" className="nav-link">📊 Painel Direção</NavLink>
+              <NavLink to="/diretor/matriculas" className="nav-link">🔔 Pendências</NavLink>
+            </>
+          )}
+          {user.role === "matricula" && (
+            <>
+              <NavLink to="/diretor/matriculas" className="nav-link">🔔 Pendências</NavLink>
+            </>
+          )}
+  
+          {user.role === "professor" && (
+            <NavLink to="/professor" className="nav-link">📝 Meu Diário</NavLink>
           )}
 
-          {/* VISÃO DO PROFESSOR: Diário de Classe */}
-          {user.role === "professor" && (
-            <NavLink to="/professor" className="nav-link">
-              📝 Meu Diário
-            </NavLink>
+          {/* Role corrigida para bater com seu backend */}
+          {user.role === "aluno" && (
+            <NavLink to="/status-matricula" className="nav-link">🎓 Minha Matrícula</NavLink>
           )}
 
           <button
             onClick={() => {
               localStorage.clear();
-              window.location.href = "/login";
+              window.location.href = "/";
             }}
             className="nav-link btn-sair"
-            style={{
-              marginLeft: "auto",
-              background: "transparent",
-              border: "none",
-              color: "white",
-              cursor: "pointer",
-            }}
+            style={{ marginLeft: "auto", background: "transparent", border: "none", color: "white", cursor: "pointer" }}
           >
             Sair
           </button>
@@ -69,25 +65,46 @@ function App() {
 
       <div className="content">
         <Routes>
-          {/* Rota Pública */}
+          {/* ROTAS PÚBLICAS (Acessíveis sem login) */}
+          <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/inscricao" element={<Inscricao />} />
 
-          {/* ROTA DO DONO (CONFIGURAÇÕES TÉCNICAS) */}
+          {/* ROTA DO ALUNO (PROTEGIDA) */}
           <Route
-            path="/configuracoes"
+            path="/status-matricula"
             element={
-              <ProtectedRoute allowedRoles={["configuracoes"]}>
-                <Configuracoes />
+              <ProtectedRoute allowedRoles={["pendente"]}>
+                <StatusMatricula usuarioId={user?.id} />
               </ProtectedRoute>
             }
           />
 
-          {/* ROTA DO DIRETOR (ADMINISTRAÇÃO ESCOLAR) */}
+          {/* ROTA DO DIRETOR (PROTEGIDA) */}
+          <Route
+            path="/diretor/matriculas"
+            element={
+              <ProtectedRoute allowedRoles={["matricula", "admin"]}>
+                <GestaoMatriculas />
+              </ProtectedRoute>
+            }
+          />
+
           <Route
             path="/diretor"
             element={
               <ProtectedRoute allowedRoles={["admin"]}>
                 <DiretorDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* ROTA DAS CONFIGURAÇÕES */}
+          <Route
+            path="/configuracoes"
+            element={
+              <ProtectedRoute allowedRoles={["configuracoes"]}>
+                <Configuracoes />
               </ProtectedRoute>
             }
           />
@@ -102,11 +119,8 @@ function App() {
             }
           />
 
-          {/* Redirecionamento Inteligente no Início */}
-          <Route
-            path="/"
-            element={user ? <Home /> : <Navigate to="/login" />}
-          />
+          {/* Redirecionamento se tentar acessar rota inexistente */}
+          <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </div>
     </Router>

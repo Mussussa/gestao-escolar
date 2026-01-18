@@ -28,6 +28,7 @@ module.exports = (sequelize) => {
       allowNull: true,
       defaultValue: new Date().getFullYear()
     },
+    vagas:{ type: DataTypes.INTEGER, allowNull: true, defaultValue: 30 },
     cursoId: { type: DataTypes.UUID, allowNull: true },
     professorId: { type: DataTypes.UUID, allowNull: true },
     configuracaoId: { type: DataTypes.UUID, allowNull: true }

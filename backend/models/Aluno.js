@@ -8,6 +8,7 @@ module.exports = (sequelize) => {
       Aluno.hasMany(models.Presenca, { foreignKey: 'alunoId', as: 'presencas' });
       // Vinculamos ao usuário para o login
       Aluno.belongsTo(models.Usuario, { foreignKey: 'usuarioId', as: 'usuario' });
+      
     }
   }
 
@@ -19,6 +20,7 @@ module.exports = (sequelize) => {
     escola_anterior: { type: DataTypes.STRING },
     ultima_classe: { type: DataTypes.STRING },
     documento_url: { type: DataTypes.STRING }, // Caminho do PDF/Foto enviado
+    cursoId: { type: DataTypes.UUID, allowNull: true },
     
     // --- CONTATO E EMERGÊNCIA ---
     telefone_emergencia: { type: DataTypes.STRING },

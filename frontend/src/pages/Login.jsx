@@ -30,6 +30,12 @@ const Login = () => {
         navigate("/configuracoes");
       } else if (usuario.role === "admin") {
         navigate("/diretor");
+      } 
+        else if (usuario.role === "pendente") {
+        navigate("/status-matricula");
+      } 
+        else if (usuario.role === "matricula") {
+        navigate("/diretor/matriculas");
       } else {
         navigate("/professor");
       }

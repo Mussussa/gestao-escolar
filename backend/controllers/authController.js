@@ -87,7 +87,7 @@ exports.register = async (req, res) => {
     const novoUsuario = await Usuario.create({
       username,
       senha, // O hook 'beforeCreate' no Model vai criptografar isso com bcrypt
-      role: role || 'pendente' 
+      role: 'pendente' 
     });
 
     res.status(201).json({

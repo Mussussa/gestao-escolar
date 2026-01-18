@@ -6,6 +6,7 @@ exports.obterConfiguracao = async (req, res) => {
     const config = await Configuracao.findOne({
       // O 'as' deve ser IGUAL ao definido na associação do Model
       include: [{ model: Curso, as: "cursos" }],
+      include: [{ model: Turma, as: "turmas" }],  
     });
 
     if (!config) {
@@ -55,7 +56,10 @@ exports.salvarConfiguracao = async (req, res) => {
       if (req.body.turmas && Array.isArray(req.body.turmas)) {
         for (const turmaData of req.body.turmas) {
           await Turma.findOrCreate({
-            where: { nome: turmaData.nome, configuracaoId: config.id },
+            where: { nome: turmaData.nome,
+              turno: turmaData.turno,
+              vagas: turmaData.vagas,
+               configuracaoId: config.id },
             defaults: { ...turmaData, configuracaoId: config.id },
             transaction: t,
           });

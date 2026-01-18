@@ -17,7 +17,11 @@ const Configuracoes = () => {
   });
 
   const [novoCursoNome, setNovoCursoNome] = useState("");
-  const [novaTurmaNome, setNovaTurmaNome] = useState("");
+const [novaTurma, setNovaTurma] = useState({
+  nome: '',
+  turno: 'Manhã',
+  vagas: 40
+});
   const [mensagem, setMensagem] = useState({ tipo: '', texto: '' });
   const [carregando, setCarregando] = useState(true);
 
@@ -60,16 +64,29 @@ const Configuracoes = () => {
   };
 
   // Lógica para Turmas (Acumular localmente)
-  const adicionarTurma = () => {
-    const nomeLimpo = novaTurmaNome.trim();
-    if (!nomeLimpo) return;
-    if (config.turmas.find(t => t.nome.toLowerCase() === nomeLimpo.toLowerCase())) {
-      alert("Esta turma já foi adicionada.");
-      return;
-    }
-    setConfig({ ...config, turmas: [...config.turmas, { nome: nomeLimpo }] });
-    setNovaTurmaNome("");
-  };
+const adicionarTurma = () => {
+  const nomeLimpo = novaTurma.nome.trim();
+  if (!nomeLimpo) return;
+
+  // Verifica se já existe essa combinação de nome e turno
+  const existe = config.turmas.find(t => 
+    t.nome.toLowerCase() === nomeLimpo.toLowerCase() && 
+    t.turno === novaTurma.turno
+  );
+
+  if (existe) {
+    alert("Esta turma para este turno já foi adicionada.");
+    return;
+  }
+
+  setConfig({ 
+    ...config, 
+    turmas: [...config.turmas, { ...novaTurma, nome: nomeLimpo, vagas: Number(novaTurma.vagas) }] 
+  });
+
+  // Reseta o formulário de turma
+  setNovaTurma({ nome: '', turno: 'Manhã', vagas: 40 });
+};
 
   const removerTurma = (index) => {
     setConfig({ ...config, turmas: config.turmas.filter((_, i) => i !== index) });
@@ -173,26 +190,59 @@ const Configuracoes = () => {
         </section>
 
         {/* Turmas */}
-        <section className="config-card">
-          <h2>🏫 Turmas</h2>
-          <div className="input-group-append">
-            <input 
-              type="text" 
-              placeholder="Nova turma..." 
-              value={novaTurmaNome}
-              onChange={(e) => setNovaTurmaNome(e.target.value)}
-            />
-            <button type="button" onClick={adicionarTurma} className="btn-add">+</button>
-          </div>
-          <div className="tags-container">
-            {config.turmas.map((turma, index) => (
-              <span key={index} className="tag">
-                {turma.nome}
-                <button type="button" onClick={() => removerTurma(index)}>&times;</button>
-              </span>
-            ))}
-          </div>
-        </section>
+<section className="config-card">
+  <h2>🏫 Gestão de Turmas</h2>
+  
+  <div className="turma-inputs-grid">
+    <div className="input-group">
+      <label>Nome da Turma</label>
+      <input 
+        type="text" 
+        placeholder="Ex: 12ª A" 
+        value={novaTurma.nome}
+        onChange={(e) => setNovaTurma({...novaTurma, nome: e.target.value})}
+      />
+    </div>
+
+    <div className="input-group">
+      <label>Turno</label>
+      <select 
+        value={novaTurma.turno}
+        onChange={(e) => setNovaTurma({...novaTurma, turno: e.target.value})}
+      >
+        <option value="Manhã">Manhã</option>
+        <option value="Tarde">Tarde</option>
+        <option value="Noite">Noite</option>
+      </select>
+    </div>
+
+    <div className="input-group">
+      <label>Vagas</label>
+      <input 
+        type="number" 
+        value={novaTurma.vagas}
+        onChange={(e) => setNovaTurma({...novaTurma, vagas: e.target.value})}
+      />
+    </div>
+
+    <button type="button" onClick={adicionarTurma} className="btn-add-full">
+      Adicionar Turma
+    </button>
+  </div>
+
+  {/* Lista de Turmas Adicionadas */}
+  <div className="lista-turmas-config">
+    {config.turmas.map((turma, index) => (
+      <div key={index} className="turma-item-tag">
+        <div className="info">
+          <strong>{turma.nome}</strong>
+          <span>{turma.turno} • {turma.vagas} vagas</span>
+        </div>
+        <button type="button" onClick={() => removerTurma(index)}>&times;</button>
+      </div>
+    ))}
+  </div>
+</section>
 
         <div className="config-footer">
           <button type="submit" className="btn-salvar">Salvar Tudo</button>

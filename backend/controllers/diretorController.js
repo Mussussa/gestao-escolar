@@ -51,7 +51,7 @@ exports.obterturmas = async (req, res) => {
   try {
     // Busca todas as turmas cadastradas no banco
     const turmas = await Turma.findAll({
-      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
+      attributes: ['id', 'nome' , 'turno'], // Retorna apenas o que é necessário
       order: [['nome', 'ASC']]    // Organiza por ordem alfabética
     });
 
@@ -71,7 +71,7 @@ exports.obterturmas = async (req, res) => {
 exports.obterProfessores = async (req, res) => {
   try {
     const professores = await Professor.findAll({
-      attributes: ['id', 'nome'], // Envia apenas o UUID e o Nome
+      attributes: ['id', 'nome' , 'email'], // Envia apenas o UUID e o Nome
       order: [['nome', 'ASC']]
     });
     res.json(professores);
@@ -86,8 +86,18 @@ exports.obterProfessores = async (req, res) => {
 // 2. Registar Professor
 
 exports.registarProfessor = async (req, res) => {
+  const t = await sequelize.transaction(); // Inicia a transação
   try {
+
     const { nome, email, telefone, especialidade, nivel_academico } = req.body;
+
+    const professorExistente = await Professor.findOne({ where: { email } });
+    
+    if (professorExistente) {
+      return res.status(400).json({ 
+        erro: "Este email já está cadastrado para um professor." 
+      });
+    }
     
     // 1. Verificar se o arquivo BI foi enviado
     if (!req.file) {
@@ -102,22 +112,25 @@ exports.registarProfessor = async (req, res) => {
     // 3. Criar o registro do Professor Primeiro
     const novoProfessor = await Professor.create({
       nome,
-      email,
+      email: email,
       telefone,
       especialidade,
       nivel_academico,
       bi: req.file.filename
-    });
+    }, { transaction: t });
 
     // 4. Criar o Usuário de Login vinculado ao Professor
     // Nota: O hook 'beforeCreate' no seu model cuidará do hash da senha automaticamente
     const novoUsuario = await Usuario.create({
       username: usernameGerado,
+      email: email,
       senha: senhaPadrao, // O model vai criptografar isso!
       role: 'professor',
       professorId: novoProfessor.id,
       deve_alterar_senha: true // Obriga a troca no primeiro login
-    });
+    }, { transaction: t });
+
+    await t.commit();
 
     // 5. Retornar sucesso com as credenciais para o Diretor anotar
     res.status(201).json({ 

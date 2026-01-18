@@ -1,43 +1,59 @@
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, 'uploads/professor'); 
+    // Decide a pasta com base no campo enviado
+    // Se o campo for 'documento', vai para matriculas. Se for 'planilha', vai para professor.
+    const pasta = file.fieldname === 'documento' ? 'uploads/matriculas' : 'uploads/professor';
+    
+    // Cria a pasta automaticamente se não existir
+    if (!fs.existsSync(pasta)) {
+      fs.mkdirSync(pasta, { recursive: true });
+    }
+    
+    cb(null, pasta);
   },
   filename: (req, file, cb) => {
-    // 1. Tratamento seguro do nome do professor/aluno
-    // Usamos String() para garantir que temos um texto e evitarmos o erro '.replace is not a function'
-    const nomeBruto = req.body.nome || 'professor'; 
+    // 1. Pega o nome do corpo da requisição (vinda do formulário)
+    const nomeBruto = req.body.nome || 'desconhecido';
     const nomeFormatado = String(nomeBruto)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, "") // Remove acentos
       .replace(/\s+/g, '-') // Troca espaços por hífens
-      .toLowerCase();       // Tudo em minúsculas
+      .toLowerCase();
 
     // 2. Data atual (AAAA-MM-DD)
     const data = new Date().toISOString().split('T')[0];
 
-    // 3. Sufixo Único (Evita que arquivos com o mesmo nome se sobrescrevam)
-    // Usamos um número aleatório ou timestamp para segurança extra
-    const sufixoUnico = Math.round(Math.random() * 1E4);
+    // 3. Define o Prefixo (Se for matrícula ou professor)
+    const prefixo = file.fieldname === 'documento' ? 'matricula' : 'professor';
 
-    // Resultado: professor-ismael-jose-2026-01-15-1234.pdf
-    cb(null, `professor-${nomeFormatado}-${data}-${sufixoUnico}${path.extname(file.originalname)}`);
+    // 4. Sufixo Único para evitar conflitos
+    const sufixo = Math.round(Math.random() * 1E4);
+
+    // Resultado: matricula-ismael-jose-2026-01-16-5521.pdf
+    cb(null, `${prefixo}-${nomeFormatado}-${data}-${sufixo}${path.extname(file.originalname)}`);
   }
 });
 
 const upload = multer({ 
   storage,
   fileFilter: (req, file, cb) => {
-    if (file.mimetype === 'application/pdf') {
+    // Permite PDF para matrículas e Excel/PDF para professores
+    const extensoesPermitidas = [
+      'application/pdf', 
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+      'application/vnd.ms-excel' // .xls
+    ];
+
+    if (extensoesPermitidas.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      // Usar um erro amigável que o Express possa capturar
-      cb(new Error('Apenas ficheiros PDF são permitidos!'), false);
+      cb(new Error('Formato de arquivo inválido! Apenas PDF ou Excel são permitidos.'), false);
     }
   },
-  limits: {
-    fileSize: 5 * 1024 * 1024 // Limite opcional: 5MB por arquivo
-  }
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB
 });
 
 module.exports = upload;

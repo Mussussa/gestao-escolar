@@ -124,3 +124,19 @@
     text-align: center;
   }
 }
+.turma-inputs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 80px auto;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+
+.turma-item-tag {
+  display: flex;
+  justify-content: space-between;
+  background: #f0f2f5;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 5px;
+}
