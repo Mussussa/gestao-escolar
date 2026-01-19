@@ -81,6 +81,17 @@ router.put("/aprovar-doc/:id", async (req, res) => {
   try {
     // 1. Localizar o aluno e garantir que temos o cursoId e turno
     const aluno = await Aluno.findByPk(req.params.id, { transaction: t });
+
+//     // ADICIONE ESTE LOG AQUI:
+// console.log("--- DEBUG ALUNO ---");
+// console.log("ID pesquisado:", req.params.id);
+// console.log("Aluno encontrado:", aluno ? "SIM" : "NÃO");
+// if (aluno) {
+//   console.log("Dados brutos (JSON):", aluno.toJSON());
+//   console.log("cursoId:", aluno.cursoId);
+//   console.log("turno:", aluno.turno);
+// }
+// console.log("-------------------");
     
     if (!aluno) {
       await t.rollback();
@@ -101,7 +112,7 @@ router.put("/aprovar-doc/:id", async (req, res) => {
     const turmasDoCurso = await Turma.findAll({
       where: {
         cursoId: aluno.cursoId,
-        turno: aluno.turno || 'Manhã'
+        //turno: aluno.turno || 'Manhã'
       },
       order: [["createdAt", "ASC"]],
       transaction: t,
@@ -112,7 +123,7 @@ router.put("/aprovar-doc/:id", async (req, res) => {
       await t.rollback();
       return res.status(400).json({
         erro: "Configuração Incompleta",
-        detalhes: `Não existem turmas cadastradas para o curso ID ${aluno.cursoId} no turno ${aluno.turno}.`
+        detalhes: `Não existem turmas cadastradas para o curso ID ${aluno.cursoId} no turno .`
       });
     }
 
@@ -131,7 +142,7 @@ router.put("/aprovar-doc/:id", async (req, res) => {
       await t.rollback();
       return res.status(400).json({
         erro: "Curso Lotado",
-        detalhes: `Todas as turmas de ${aluno.turno} para este curso estão lotadas (${turmasDoCurso.length} turmas analisadas).`
+        detalhes: `Todas as turmas para este curso estão lotadas (${turmasDoCurso.length} turmas analisadas).`
       });
     }
 

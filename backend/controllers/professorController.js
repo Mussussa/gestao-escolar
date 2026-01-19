@@ -1,4 +1,4 @@
-const { Horario, Turma, Aluno, Nota, Presenca, Disciplina } = require("../models");
+const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario} = require("../models");
 
 // 1. Ver o horário do próprio professor
 exports.getMeusHorarios = async (req, res) => {
@@ -7,8 +7,8 @@ exports.getMeusHorarios = async (req, res) => {
     const horarios = await Horario.findAll({
       where: { professorId },
       include: [
-        { model: Turma, as: 'turma', attributes: ['nome', 'id'] },
-        { model: Disciplina, as: 'disciplina', attributes: ['nome', 'id'] }
+        { model: Turma, as: 'turma', attributes: ['nome', 'id' , 'turno'] },
+        { model: Disciplina, as: 'disciplina', attributes: ['nome', 'id' ] }
       ],
       order: [['dia_semana', 'ASC'], ['ordem_tempo', 'ASC']]
     });
@@ -125,3 +125,38 @@ exports.importarFaltasPlanilha = async (req, res) => {
     res.status(500).json({ erro: "Erro ao processar planilha: " + e.message });
   }
 };
+
+const bcrypt = require('bcrypt'); // Caso precise comparar manualmente, mas o seu model costuma ter hooks
+
+exports.alterarSenhaObrigatoria = async (req, res) => {
+  try {
+    const { novaSenha } = req.body;
+    const usuarioId = req.user.id; // ID vindo do token JWT
+
+    if (!novaSenha || novaSenha.length < 6) {
+      return res.status(400).json({ erro: "A nova senha deve ter pelo menos 6 caracteres." });
+    }
+
+    // 1. Buscar o usuário
+    const usuario = await Usuario.findByPk(usuarioId);
+
+    if (!usuario) {
+      return res.status(404).json({ erro: "Usuário não encontrado." });
+    }
+
+    // 2. Atualizar a senha e desligar a flag de obrigatoriedade
+    // O seu model 'Usuario' deve ter um hook 'beforeUpdate' ou 'beforeSave' para hash da senha
+    usuario.senha = novaSenha;
+    usuario.deve_alterar_senha = false; 
+
+    await usuario.save();
+
+    res.json({ mensagem: "Senha atualizada com sucesso! Acesso liberado." });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ erro: "Erro ao atualizar a senha." });
+  }
+};
+
+
+

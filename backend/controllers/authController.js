@@ -123,3 +123,43 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
     res.status(500).json({ erro: "Erro ao atualizar senha." });
   }
 };
+
+exports.alterarSenhaVoluntaria = async (req, res) => {
+  try {
+    const { senhaAtual, novaSenha } = req.body;
+const usuarioId = req.usuarioId;
+    // 1. Validações básicas
+    if (!senhaAtual || !novaSenha) {
+      return res.status(400).json({ erro: "Senha atual e nova senha são obrigatórias." });
+    }
+
+    if (novaSenha.length < 6) {
+      return res.status(400).json({ erro: "A nova senha deve ter pelo menos 6 caracteres." });
+    }
+
+    // 2. Busca o usuário incluindo o campo senha
+    const usuario = await Usuario.findByPk(usuarioId);
+    if (!usuario) {
+      return res.status(404).json({ erro: "Usuário não encontrado." });
+    }
+
+    // 3. Verifica se a senha atual está correta
+    const senhaValida = await bcrypt.compare(senhaAtual, usuario.senha);
+    if (!senhaValida) {
+      return res.status(401).json({ erro: "A senha atual está incorreta." });
+    }
+
+    // 4. Atualiza para a nova senha
+    // Se você tiver o hook 'beforeSave' no Model, basta atribuir. 
+    // Se não tiver, faça o hash aqui antes de salvar:
+    const salt = await bcrypt.genSalt(10);
+    usuario.senha = await bcrypt.hash(novaSenha, salt);
+    
+    await usuario.save();
+
+    res.json({ mensagem: "Senha alterada com sucesso!" });
+  } catch (e) {
+    console.error("Erro ao alterar senha:", e);
+    res.status(500).json({ erro: "Erro interno ao processar a alteração." });
+  }
+};

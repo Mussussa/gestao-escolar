@@ -13,7 +13,8 @@ const Inscricao = () => {
     ultima_classe: "",
     telefone_emergencia: "",
     contato_nome: "",
-    tipo_sanguineo: "",
+    tipo_sanguineo: ""
+    
   });
 
   const [arquivo, setArquivo] = useState(null);

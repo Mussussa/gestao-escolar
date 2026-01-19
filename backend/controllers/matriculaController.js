@@ -3,63 +3,67 @@ const { Aluno, Usuario,Curso, sequelize } = require("../models");
 const bcrypt = require("bcryptjs");
 
 exports.inscreverCandidato = async (req, res) => {
-  // Iniciamos uma transação para garantir que ou cria TUDO ou não cria NADA
   const t = await sequelize.transaction();
 
   try {
     const { 
       nome, username, senha, 
       email, ultima_classe, 
-      telefone_emergencia, contato_nome, tipo_sanguineo 
+      telefone_emergencia, contato_nome, tipo_sanguineo,
+      cursoId, // Pegando do req.body
     } = req.body;
 
     // 1. Verificar se o username já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
+    
     if (usuarioExistente) {
+      // Se o usuário existe, cancelamos a transação e paramos aqui
+      await t.rollback(); 
       return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
 
     // 2. Criar o Usuário
-    //const hashedPassword = await bcrypt.hash(senha, 10);
     const novoUsuario = await Usuario.create({
       username,
       email: email,
-      senha: senha, // Assumindo que a senha está sendo passada em texto plano (não criptografada)
+      senha: senha, 
       role: 'pendente',
       deve_alterar_senha: false
     }, { transaction: t });
 
-    // 3. Preparar o caminho do arquivo
-    // req.file.path contém o caminho completo gerado pelo seu Multer dinâmico
     const documentoPath = req.file ? req.file.path : null;
 
-    // 4. Criar o registro do Aluno vinculado
+    // 3. Criar o registro do Aluno vinculado
+    // IMPORTANTE: cursoId e turno devem ser salvos no ALUNO, não no usuário
     const novoAluno = await Aluno.create({
       nome,
-    ultima_classe,
+      ultima_classe,
       telefone_emergencia,
       contato_nome,
       tipo_sanguineo,
+      cursoId,    // Vincula o curso
+     // turno,      // Vincula o turno
       usuarioId: novoUsuario.id,
-      documento_url: documentoPath, // Ex: uploads/matriculas/matricula-nome-data.pdf
+      documento_url: documentoPath,
       status: 'pendente',
       pago: false
     }, { transaction: t });
 
-    // Se chegou até aqui sem erros, confirma as alterações no banco
+    // Se tudo deu certo, confirma no banco
     await t.commit();
 
     res.status(201).json({ 
-      mensagem: "Inscrição realizada com sucesso! Faça login para acompanhar seu progresso.",
-      alunoId: novoAluno.id,
-      documento: req.file ? req.file.filename : "Nenhum arquivo enviado"
+      mensagem: "Inscrição realizada com sucesso!",
+      alunoId: novoAluno.id
     });
 
   } catch (error) {
-    // Se der erro, desfaz qualquer criação (usuário ou aluno)
-    await t.rollback();
+    // Se a transação ainda não foi finalizada (commit/rollback), desfazemos aqui
+    if (t && !t.finished) {
+        await t.rollback();
+    }
     console.error("Erro na matrícula:", error);
-    res.status(500).json({ erro: "Falha ao processar matrícula. Tente novamente." });
+    res.status(500).json({ erro: "Falha ao processar matrícula." });
   }
 };
 

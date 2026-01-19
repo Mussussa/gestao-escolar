@@ -200,3 +200,16 @@
     gap: 10px;
   }
 }
+.linha-separadora-turno td {
+  padding: 8px !important;
+  border-bottom: 2px solid #cbd5e1 !important;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.tempo-label {
+  background: #f8fafc;
+  font-size: 0.85rem;
+  color: #64748b;
+  width: 80px;
+}
