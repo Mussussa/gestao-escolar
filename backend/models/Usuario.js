@@ -54,7 +54,8 @@ module.exports = (sequelize) => {
           "configuracoes",
           "aluno",
           "pendente",
-          "matricula"
+          "matricula",
+          "propina"
         ),
         allowNull: false,
         defaultValue: "pendente",

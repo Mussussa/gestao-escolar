@@ -1,4 +1,10 @@
-import { BrowserRouter as Router, Routes, Route, NavLink, Navigate } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+} from "react-router-dom";
 import Login from "./pages/Login";
 import Configuracoes from "./pages/Configuracoes";
 import DiretorDashboard from "./pages/DiretorDashboard";
@@ -8,6 +14,8 @@ import StatusMatricula from "./pages/StatusMatricula";
 import GestaoMatriculas from "./pages/GestaoMatriculas";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Inscricao from "./pages/Inscricao";
+import DashboardAluno from "./pages/DashboardAluno";
+import PainelPropinas from "./pages/PainelPropinas";  
 import "./App.css";
 
 function App() {
@@ -16,38 +24,45 @@ function App() {
 
   return (
     <Router>
+      {/* Navbar Pública */}
+      <nav className="navbar-public no-print">
+        <NavLink to="/" className="nav-link">🏠 Início</NavLink>
+        <NavLink to="/inscricao" className="nav-link">📝 Inscrição</NavLink>
+        {!user && <NavLink to="/login" className="nav-link">🔐 Login</NavLink>}
+      </nav>
 
-                <NavLink to="/" className="nav-link">🏠 Início</NavLink>
-          <NavLink to="/inscricao" className="nav-link">📝 Inscrição</NavLink>
-          <NavLink to="/login" className="nav-link">🔐 Login</NavLink>
-
-      {/* O Menu só aparece se houver usuário logado */}
+      {/* O Menu Principal (Privado) */}
       {user && (
         <nav className="navbar no-print">
-
           {user.role === "configuracoes" && (
             <NavLink to="/configuracoes" className="nav-link">⚙️ Estrutura</NavLink>
           )}
 
-          {user.role === "admin" && (
+          {(user.role === "admin" || user.role === "diretor") && (
             <>
               <NavLink to="/diretor" className="nav-link">📊 Painel Direção</NavLink>
               <NavLink to="/diretor/matriculas" className="nav-link">🔔 Pendências</NavLink>
             </>
           )}
-          {user.role === "matricula" && (
-            <>
-              <NavLink to="/diretor/matriculas" className="nav-link">🔔 Pendências</NavLink>
-            </>
+
+          {(user.role === "matricula" || user.role === "admin") && (
+            <NavLink to="/diretor/matriculas" className="nav-link">🔔 Gestão de Matrículas</NavLink>
           )}
-  
+
           {user.role === "professor" && (
             <NavLink to="/professor" className="nav-link">📝 Meu Diário</NavLink>
           )}
 
-          {/* Role corrigida para bater com seu backend */}
+          {/* AJUSTE AQUI: Role 'propina' ou 'admin' podem ver o financeiro */}
+          {(user.role === "propina" || user.role === "admin") && (
+            <NavLink to="/propinas" className="nav-link">💰 Gestão Financeira</NavLink>
+          )}
+
           {user.role === "aluno" && (
-            <NavLink to="/status-matricula" className="nav-link">🎓 Minha Matrícula</NavLink>
+            <>
+              <NavLink to="/dashboard-aluno" className="nav-link">🎓 Meu Painel</NavLink>
+              <NavLink to="/meu-horario" className="nav-link">📅 Horário</NavLink>
+            </>
           )}
 
           <button
@@ -58,19 +73,18 @@ function App() {
             className="nav-link btn-sair"
             style={{ marginLeft: "auto", background: "transparent", border: "none", color: "white", cursor: "pointer" }}
           >
-            Sair
+            Sair (Logout)
           </button>
         </nav>
       )}
 
       <div className="content">
         <Routes>
-          {/* ROTAS PÚBLICAS (Acessíveis sem login) */}
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/inscricao" element={<Inscricao />} />
 
-          {/* ROTA DO ALUNO (PROTEGIDA) */}
+          {/* ROTA DO ALUNO PENDENTE */}
           <Route
             path="/status-matricula"
             element={
@@ -80,7 +94,7 @@ function App() {
             }
           />
 
-          {/* ROTA DO DIRETOR (PROTEGIDA) */}
+          {/* GESTÃO DE MATRÍCULAS */}
           <Route
             path="/diretor/matriculas"
             element={
@@ -90,26 +104,47 @@ function App() {
             }
           />
 
+          {/* DASHBOARD DO ALUNO */}
+          <Route
+            path="/dashboard-aluno"
+            element={
+              <ProtectedRoute allowedRoles={["aluno"]}>
+                <DashboardAluno />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* PAINEL DE PROPINAS (Acessível por Admin e Role Propina) */}
+          <Route
+            path="/propinas"
+            element={
+              <ProtectedRoute allowedRoles={["propina", "admin"]}>
+                <PainelPropinas />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* PAINEL DA DIREÇÃO */}
           <Route
             path="/diretor"
             element={
-              <ProtectedRoute allowedRoles={["admin"]}>
+              <ProtectedRoute allowedRoles={["admin", "diretor"]}>
                 <DiretorDashboard />
               </ProtectedRoute>
             }
           />
 
-          {/* ROTA DAS CONFIGURAÇÕES */}
+          {/* CONFIGURAÇÕES DO SISTEMA */}
           <Route
             path="/configuracoes"
             element={
-              <ProtectedRoute allowedRoles={["configuracoes"]}>
+              <ProtectedRoute allowedRoles={["configuracoes", "admin"]}>
                 <Configuracoes />
               </ProtectedRoute>
             }
           />
 
-          {/* ROTA DO PROFESSOR */}
+          {/* PAINEL DO PROFESSOR */}
           <Route
             path="/professor"
             element={
@@ -119,7 +154,6 @@ function App() {
             }
           />
 
-          {/* Redirecionamento se tentar acessar rota inexistente */}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </div>

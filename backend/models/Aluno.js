@@ -8,6 +8,8 @@ module.exports = (sequelize) => {
       Aluno.hasMany(models.Presenca, { foreignKey: 'alunoId', as: 'presencas' });
       // Vinculamos ao usuário para o login
       Aluno.belongsTo(models.Usuario, { foreignKey: 'usuarioId', as: 'usuario' });
+      Aluno.hasMany(models.Pagamento, { foreignKey: 'alunoId', as: 'pagamentos' });
+      Aluno.belongsTo(models.Curso, { foreignKey: 'cursoId', as: 'curso' });
       
     }
   }

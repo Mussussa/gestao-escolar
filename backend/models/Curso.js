@@ -7,6 +7,7 @@ static associate(models) {
   // O Curso tem muitas Turmas
   Curso.hasMany(models.Turma, { foreignKey: 'cursoId', as: 'turmas' });
   Curso.belongsTo(models.Configuracao, { foreignKey: 'configuracaoId', as: 'configuracao' });
+  Curso.hasMany(models.Aluno, { foreignKey: 'cursoId', as: 'alunos' });
 }
   }
 

@@ -3,6 +3,13 @@ const router = express.Router();
 const matriculaController = require("../controllers/matriculaController");
 const upload = require("../config/multer");
 const { Aluno, Usuario, Turma, sequelize } = require("../models");
+const auth = require("../middleware/auth");
+const somenteMatricula = (req, res, next) => {
+  if (req.role !== 'matricula') { 
+    return res.status(403).json({ erro: "Acesso restrito à direção." });
+  }
+  next();
+};
 
 // --- ROTAS DO ALUNO/CANDIDATO ---
 
@@ -51,7 +58,7 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
 
 // 3. Listar todos os pendentes (Para a tabela do Diretor)
 // No React: api.get('/matricula/pendentes')
-router.get("/pendentes", async (req, res) => {
+router.get("/pendentes",auth ,somenteMatricula, async (req, res) => {
   try {
     const pendentes = await Usuario.findAll({
       where: { role: "pendente" },
@@ -75,106 +82,105 @@ router.get("/pendentes", async (req, res) => {
 
 
 
-router.put("/aprovar-doc/:id", async (req, res) => {
+router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // 1. Localizar o aluno e garantir que temos o cursoId e turno
-    const aluno = await Aluno.findByPk(req.params.id, { transaction: t });
+    // 1. Localizar o aluno e incluir o curso para saber o valor da propina (se houver no modelo Curso)
+    const aluno = await Aluno.findByPk(req.params.id, { 
+      include: [{ model: Curso, as: 'curso' }],
+      transaction: t 
+    });
 
-//     // ADICIONE ESTE LOG AQUI:
-// console.log("--- DEBUG ALUNO ---");
-// console.log("ID pesquisado:", req.params.id);
-// console.log("Aluno encontrado:", aluno ? "SIM" : "NÃO");
-// if (aluno) {
-//   console.log("Dados brutos (JSON):", aluno.toJSON());
-//   console.log("cursoId:", aluno.cursoId);
-//   console.log("turno:", aluno.turno);
-// }
-// console.log("-------------------");
-    
     if (!aluno) {
       await t.rollback();
       return res.status(404).json({ erro: "Aluno não encontrado." });
     }
 
-    // Trava de segurança: Aluno já alocado
-    if (aluno.status === "doc_aprovado" || aluno.turmaId) {
+    // Trava de segurança: Aluno já matriculado
+    if (aluno.status === "matriculado" || aluno.turmaId) {
       await t.rollback();
       return res.status(400).json({ 
-        mensagem: "Aluno já alocado no sistema!",
         erro: "Este aluno já foi aprovado e alocado anteriormente." 
       });
     }
 
-    // 2. BUSCAR TODAS AS TURMAS do curso do aluno no turno escolhido
-    // Ordenamos pela criação para preencher a "Turma A" antes da "Turma B"
+    // 2. BUSCAR TURMAS disponíveis para o curso do aluno
     const turmasDoCurso = await Turma.findAll({
-      where: {
-        cursoId: aluno.cursoId,
-        //turno: aluno.turno || 'Manhã'
-      },
+      where: { cursoId: aluno.cursoId },
       order: [["createdAt", "ASC"]],
       transaction: t,
     });
 
-    // 3. VERIFICAÇÃO DE EXISTÊNCIA
     if (!turmasDoCurso || turmasDoCurso.length === 0) {
       await t.rollback();
-      return res.status(400).json({
-        erro: "Configuração Incompleta",
-        detalhes: `Não existem turmas cadastradas para o curso ID ${aluno.cursoId} no turno .`
-      });
+      return res.status(400).json({ erro: "Não existem turmas cadastradas para este curso." });
     }
 
-    // 4. LÓGICA DE ALOCAÇÃO (Encontrar a primeira com vaga)
-    let turmaSelecionada = null;
+    // 3. LÓGICA DE ALOCAÇÃO (Encontrar a primeira com vaga)
+    let turmaSelecionada = turmasDoCurso.find(turma => turma.vagas_ocupadas < turma.vagas);
 
-    for (const turma of turmasDoCurso) {
-      if (turma.vagas_ocupadas < turma.vagas) {
-        turmaSelecionada = turma;
-        break; // Encontrou uma vaga, para o loop
-      }
-    }
-
-    // 5. SE NENHUMA TURMA TIVER VAGA
     if (!turmaSelecionada) {
       await t.rollback();
-      return res.status(400).json({
-        erro: "Curso Lotado",
-        detalhes: `Todas as turmas para este curso estão lotadas (${turmasDoCurso.length} turmas analisadas).`
-      });
+      return res.status(400).json({ erro: "Todas as turmas para este curso estão lotadas." });
     }
 
-    // 6. EFETUAR A ALOCAÇÃO
-    aluno.status = "doc_aprovado";
+    // 4. ATUALIZAR O USUÁRIO (Mudar role para aluno)
+    const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
+    if (usuario) {
+      usuario.role = "aluno";
+      await usuario.save({ transaction: t });
+    }
+
+    // 5. EFETUAR A MATRÍCULA E ALOCAÇÃO
+    aluno.status = "matriculado"; // Mudamos para matriculado
     aluno.progresso = 100;
     aluno.turmaId = turmaSelecionada.id; 
     await aluno.save({ transaction: t });
 
-    // Incrementa a vaga na turma selecionada
-    await turmaSelecionada.increment("vagas_ocupadas", {
-      by: 1,
-      transaction: t,
-    });
+    // 6. INCREMENTAR VAGA NA TURMA
+    await turmaSelecionada.increment("vagas_ocupadas", { by: 1, transaction: t });
 
+    // ---------------------------------------------------------
+    // 7. RELAÇÃO FINANCEIRA: GERAR A PRIMEIRA PROPINA
+    // ---------------------------------------------------------
+    const hoje = new Date();
+    const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+    const mesAtual = meses[hoje.getMonth()];
+    const anoAtual = hoje.getFullYear();
+
+    // Valor base (pode vir de aluno.curso.preco ou um valor fixo)
+    const valorBase = aluno.curso?.preco || 3500.00; 
+
+    await Pagamento.create({
+      alunoId: aluno.id,
+      mes: mesAtual,
+      ano: anoAtual,
+      valor_original: valorBase,
+      valor_atual: valorBase,
+      status: 'pendente',
+      tipo_mes: 'lectivo',
+      // Vencimento padrão: todo dia 10
+      data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10),
+      referencia: `MAT-${aluno.id.slice(0, 4)}-${Date.now().toString().slice(-4)}`
+    }, { transaction: t });
+
+    // 8. FINALIZAR TRANSAÇÃO
     await t.commit();
 
     res.json({
-      mensagem: "Documento aprovado e aluno alocado com sucesso!",
+      mensagem: "Matrícula concluída e primeira propina gerada!",
       dados: {
         aluno: aluno.nome,
-        curso_id: aluno.cursoId,
-        turma_alocada: turmaSelecionada.nome,
-        turno: turmaSelecionada.turno,
-        vagas_restantes_na_turma: turmaSelecionada.vagas - (turmaSelecionada.vagas_ocupadas + 1),
+        turma: turmaSelecionada.nome,
+        mes_referencia: mesAtual
       },
     });
 
   } catch (err) {
     if (t) await t.rollback();
-    console.error("Erro na alocação:", err);
-    res.status(500).json({ erro: "Erro interno no processo de alocação." });
+    console.error("Erro na aprovação/alocação:", err);
+    res.status(500).json({ erro: "Erro interno no processo de matrícula." });
   }
 });
 

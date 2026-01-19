@@ -1,4 +1,4 @@
-const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario} = require('../models');
+const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario , Aviso} = require('../models');
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
 const sequelize = require('../config/database');
@@ -226,7 +226,7 @@ const { Op } = require('sequelize');
 exports.salvarDisciplinas = async (req, res) => {
   const t = await sequelize.transaction();
   try {
-    const { cursoId, disciplinas } = req.body; // Recebemos o ID do curso e a lista
+    const { cursoId, disciplinas } = req.body;
 
     if (!cursoId) throw new Error("É necessário selecionar um curso.");
 
@@ -235,25 +235,37 @@ exports.salvarDisciplinas = async (req, res) => {
 
     // 1. Sincronizar (Criar ou Atualizar)
     for (const dispData of disciplinasRecebidas) {
-      const [disciplina, criado] = await Disciplina.findOrCreate({
-        where: { 
-          nome: dispData.nome, 
-          cursoId: cursoId // Sincroniza pelo Curso!
-        },
-        defaults: { 
-          ...dispData, 
-          cursoId: cursoId 
-        },
-        transaction: t,
-      });
+      let disciplina;
 
-      if (!criado) {
-        await disciplina.update(dispData, { transaction: t });
+      // Se o dado já vem com um ID de UUID válido (longo), tentamos atualizar por ele
+      if (dispData.id && dispData.id.length > 30) { 
+        disciplina = await Disciplina.findByPk(dispData.id, { transaction: t });
       }
+
+      if (disciplina) {
+        // Se achou pelo ID, atualiza os campos (nome, carga horária, etc)
+        await disciplina.update({ ...dispData, cursoId }, { transaction: t });
+      } else {
+        // Se NÃO tem ID ou não achou no banco, faz o findOrCreate pelo Nome + Curso
+        const [novaDisciplina] = await Disciplina.findOrCreate({
+          where: { 
+            nome: dispData.nome, 
+            cursoId: cursoId 
+          },
+          defaults: { 
+            ...dispData, 
+            id: undefined, // IMPORTANTE: Remove o ID vindo do front para o banco gerar um novo
+            cursoId 
+          },
+          transaction: t,
+        });
+        disciplina = novaDisciplina;
+      }
+      
       idsProcessados.push(disciplina.id);
     }
 
-    // 2. Eliminar (Apenas as disciplinas DESTE curso que não vieram na lista)
+    // 2. Eliminar (Apenas as disciplinas DESTE curso que foram removidas da lista no Frontend)
     await Disciplina.destroy({
       where: {
         cursoId: cursoId,
@@ -264,19 +276,20 @@ exports.salvarDisciplinas = async (req, res) => {
 
     await t.commit();
 
-    // 3. Retornar a lista atualizada do curso
-    const listaNova = await Disciplina.findAll({ where: { cursoId } });
+    // 3. Retornar a lista atualizada
+    const listaNova = await Disciplina.findAll({ where: { cursoId }, order: [['nome', 'ASC']] });
 
     return res.json({
-      mensagem: "Disciplinas do curso atualizadas!",
+      mensagem: "Disciplinas do curso atualizadas com sucesso!",
       disciplinas: listaNova
     });
 
   } catch (error) {
+    console.error("Erro ao salvar disciplinas:", error);
     if (t) await t.rollback();
     res.status(400).json({ erro: error.message });
   }
-}
+};
 
 
 //Horario
@@ -443,5 +456,35 @@ exports.aprovarComoProfessor = async (req, res) => {
     res.json({ mensagem: "Usuário agora é um Professor oficial!" });
   } catch (error) {
     res.status(500).json({ erro: "Erro ao vincular professor" });
+  }
+};
+
+
+// Postar novo aviso
+exports.criarAviso = async (req, res) => {
+  try {
+    const { titulo, conteudo, prioridade, cursoId, turmaId } = req.body;
+    const novoAviso = await Aviso.create({
+      titulo,
+      conteudo,
+      prioridade,
+      cursoId: cursoId || null,
+      turmaId: turmaId || null
+    });
+    res.status(201).json(novoAviso);
+  } catch (error) {
+    console.error("Erro ao postar aviso." , error)
+    res.status(400).json({ erro: "Erro ao postar aviso." });
+  }
+};
+
+// Remover aviso
+exports.removerAviso = async (req, res) => {
+  try {
+    const { id } = req.params;
+    await Aviso.destroy({ where: { id } });
+    res.json({ mensagem: "Aviso removido com sucesso!" });
+  } catch (error) {
+    res.status(400).json({ erro: "Erro ao remover aviso." });
   }
 };

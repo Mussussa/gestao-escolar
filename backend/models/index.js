@@ -1,26 +1,25 @@
-const { Sequelize } = require('sequelize');
+const { Sequelize, DataTypes } = require('sequelize');
 const sequelize = require('../config/database');
 
-// 1. Importação dos modelos (Certifique-se de incluir TODOS)
+// 1. Importação dos modelos - ADICIONADO (sequelize, DataTypes) em cada um
 const models = {
-  Configuracao: require('./Configuracao')(sequelize),
-  Curso: require('./Curso')(sequelize),
-  Disciplina: require('./Disciplina')(sequelize), 
-  Horario: require('./Horario')(sequelize),
-  Turma: require('./Turma')(sequelize),
-  Professor: require('./Professor')(sequelize),
-  Aluno: require('./Aluno')(sequelize),
-  Usuario: require('./Usuario')(sequelize),
-  // ADICIONE ESTES DOIS QUE ESTÃO CAUSANDO O ERRO NO ALUNO:
-  Nota: require('./Nota')(sequelize),
-  Presenca: require('./Presenca')(sequelize),
+  Configuracao: require('./Configuracao')(sequelize, DataTypes),
+  Curso: require('./Curso')(sequelize, DataTypes),
+  Disciplina: require('./Disciplina')(sequelize, DataTypes), 
+  Horario: require('./Horario')(sequelize, DataTypes),
+  Turma: require('./Turma')(sequelize, DataTypes),
+  Professor: require('./Professor')(sequelize, DataTypes),
+  Aluno: require('./Aluno')(sequelize, DataTypes),
+  Usuario: require('./Usuario')(sequelize, DataTypes),
+  Nota: require('./Nota')(sequelize, DataTypes),
+  Presenca: require('./Presenca')(sequelize, DataTypes),
+  Aviso: require('./Aviso')(sequelize, DataTypes),
+  Pagamento: require('./Pagamento')(sequelize, DataTypes), // <--- Agora vai funcionar!
 };
 
 // 2. O LOOP QUE ATIVA AS RELAÇÕES
 Object.keys(models).forEach((modelName) => {
   if (models[modelName].associate) {
-    // Passamos o objeto 'models' completo para que cada um 
-    // consiga enxergar os outros na hora de associar
     models[modelName].associate(models);
   }
 });

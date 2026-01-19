@@ -8,7 +8,7 @@ const Login = () => {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [loading, setLoading] = useState(false);
-  
+
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
@@ -18,7 +18,7 @@ const Login = () => {
 
     try {
       const response = await api.post("/auth/login", { username, senha });
-      
+
       const { token, usuario } = response.data;
 
       // Salva no localStorage para o sistema reconhecer o acesso
@@ -30,21 +30,25 @@ const Login = () => {
         navigate("/configuracoes");
       } else if (usuario.role === "admin") {
         navigate("/diretor");
-      } 
-        else if (usuario.role === "pendente") {
+      } else if (usuario.role === "pendente") {
         navigate("/status-matricula");
-      } 
-        else if (usuario.role === "matricula") {
+      } else if (usuario.role === "matricula") {
         navigate("/diretor/matriculas");
+      } else if (usuario.role === "aluno") {
+        navigate("/dashboard-aluno");
+      }  else if (usuario.role === "propina") {
+        navigate("/propinas");
       } else {
         navigate("/professor");
       }
 
       // Recarrega a página para atualizar a Navbar no App.jsx
       window.location.reload();
-
     } catch (err) {
-      setErro(err.response?.data?.erro || "Falha na autenticação. Verifique os dados.");
+      setErro(
+        err.response?.data?.erro ||
+          "Falha na autenticação. Verifique os dados.",
+      );
     } finally {
       setLoading(false);
     }
@@ -94,15 +98,52 @@ const Login = () => {
 
 // Estilos rápidos para teste (você pode mover para um .css depois)
 const styles = {
-  container: { display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f4f7f6' },
-  card: { background: 'white', padding: '40px', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', width: '100%', maxWidth: '400px', textAlign: 'center' },
-  title: { margin: '0 0 10px 0', color: '#2c3e50' },
-  subtitle: { color: '#7f8c8d', marginBottom: '25px' },
-  form: { textAlign: 'left' },
-  inputGroup: { marginBottom: '20px' },
-  input: { width: '100%', padding: '12px', marginTop: '5px', borderRadius: '6px', border: '1px solid #ddd', boxSizing: 'border-box' },
-  button: { width: '100%', padding: '12px', backgroundColor: '#2c3e50', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
-  error: { backgroundColor: '#fadbd8', color: '#e74c3c', padding: '10px', borderRadius: '6px', marginBottom: '20px', fontSize: '14px' }
+  container: {
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    height: "100vh",
+    backgroundColor: "#f4f7f6",
+  },
+  card: {
+    background: "white",
+    padding: "40px",
+    borderRadius: "12px",
+    boxShadow: "0 10px 25px rgba(0,0,0,0.1)",
+    width: "100%",
+    maxWidth: "400px",
+    textAlign: "center",
+  },
+  title: { margin: "0 0 10px 0", color: "#2c3e50" },
+  subtitle: { color: "#7f8c8d", marginBottom: "25px" },
+  form: { textAlign: "left" },
+  inputGroup: { marginBottom: "20px" },
+  input: {
+    width: "100%",
+    padding: "12px",
+    marginTop: "5px",
+    borderRadius: "6px",
+    border: "1px solid #ddd",
+    boxSizing: "border-box",
+  },
+  button: {
+    width: "100%",
+    padding: "12px",
+    backgroundColor: "#2c3e50",
+    color: "white",
+    border: "none",
+    borderRadius: "6px",
+    cursor: "pointer",
+    fontWeight: "bold",
+  },
+  error: {
+    backgroundColor: "#fadbd8",
+    color: "#e74c3c",
+    padding: "10px",
+    borderRadius: "6px",
+    marginBottom: "20px",
+    fontSize: "14px",
+  },
 };
 
 export default Login;

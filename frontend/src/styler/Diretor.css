@@ -383,3 +383,87 @@
     width: 100%;
   }
 }
+
+/* Container Principal do Mural */
+.secao-dashboard .form-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fdfdfd;
+  padding: 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  margin-bottom: 25px;
+}
+
+.form-aviso textarea {
+  min-height: 80px;
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+/* Lista de Avisos para o Diretor Gerenciar */
+.lista-avisos-admin {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.aviso-item-admin {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 15px;
+  border-radius: 8px;
+  background: white;
+  border-left: 5px solid #64748b; /* Cor padrão */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: transform 0.2s;
+}
+
+.aviso-item-admin:hover {
+  transform: translateY(-2px);
+}
+
+/* Prioridade Urgente */
+.aviso-item-admin.urgente {
+  border-left-color: #ef4444;
+  background: #fff5f5;
+}
+
+.aviso-item-admin strong {
+  display: block;
+  font-size: 1rem;
+  color: #1e293b;
+  margin-bottom: 5px;
+}
+
+.aviso-item-admin p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Botão de Excluir Aviso */
+.btn-delete {
+  background: #fee2e2;
+  color: #dc2626;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.btn-delete:hover {
+  background: #dc2626;
+  color: white;
+}

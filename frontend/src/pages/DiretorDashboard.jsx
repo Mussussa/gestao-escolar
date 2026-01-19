@@ -40,6 +40,33 @@ const DiretorDashboard = () => {
     ano_lectivo: 2026,
   });
 
+  const [avisos, setAvisos] = useState([]);
+const [novoAviso, setNovoAviso] = useState({ titulo: "", conteudo: "", prioridade: "normal" });
+
+// Carregar avisos (adicione ao seu useEffect inicial)
+const buscarAvisos = async () => {
+  const res = await api.get("/aluno/avisos");
+  setAvisos(res.data);
+};
+
+const handlePostarAviso = async (e) => {
+  e.preventDefault();
+  try {
+    await api.post("/diretor/avisos", novoAviso);
+    setMensagem("📢 Aviso publicado!");
+    setNovoAviso({ titulo: "", conteudo: "", prioridade: "normal" });
+    buscarAvisos(); // Atualiza a lista
+  } catch (err) {
+    setMensagem("Erro ao publicar aviso.");
+  }
+};
+
+const handleRemoverAviso = async (id) => {
+  if (!window.confirm("Deseja apagar este aviso?")) return;
+  await api.delete(`/diretor/avisos/${id}`);
+  buscarAvisos();
+};
+
   useEffect(() => {
     const buscarDadosIniciais = async () => {
       try {
@@ -501,7 +528,50 @@ const DiretorDashboard = () => {
 
       <hr />
       <GradeHorarios turmas={turmas} professores={listaProfessores} />
+
+      <section className="secao-dashboard">
+  <h2>📢 Gerenciar Mural de Avisos</h2>
+  
+  {/* Formulário para criar */}
+  <form onSubmit={handlePostarAviso} className="form-aviso">
+    <input 
+      type="text" 
+      placeholder="Título do Aviso" 
+      value={novoAviso.titulo}
+      onChange={(e) => setNovoAviso({...novoAviso, titulo: e.target.value})}
+      required 
+    />
+    <textarea 
+      placeholder="Conteúdo da mensagem..." 
+      value={novoAviso.conteudo}
+      onChange={(e) => setNovoAviso({...novoAviso, conteudo: e.target.value})}
+      required 
+    />
+    <div className="form-inline">
+      <select onChange={(e) => setNovoAviso({...novoAviso, prioridade: e.target.value})}>
+        <option value="normal">Prioridade: Normal</option>
+        <option value="urgente">Prioridade: Urgente 🔥</option>
+      </select>
+      <button type="submit" className="btn-primary">Postar no Mural</button>
     </div>
+  </form>
+
+  {/* Lista para remover */}
+  <div className="lista-avisos-admin">
+    {avisos.map(aviso => (
+      <div key={aviso.id} className={`aviso-item-admin ${aviso.prioridade}`}>
+        <div>
+          <strong>{aviso.titulo}</strong>
+          <p>{aviso.conteudo.substring(0, 50)}...</p>
+        </div>
+        <button onClick={() => handleRemoverAviso(aviso.id)} className="btn-delete">✖</button>
+      </div>
+    ))}
+  </div>
+</section>
+    </div>
+
+    
   );
 };
 
