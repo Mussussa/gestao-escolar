@@ -1,17 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { 
-  FaUserGraduate, 
-  FaUser, 
-  FaHeartbeat, 
-  FaPhone, 
-  FaCalendarAlt, 
-  FaSchool, 
-  FaHistory, 
-  FaAllergies,
-  FaUserFriends,
-  FaClock,
-  FaCheckCircle,
-  FaHourglassHalf
+  FaUserGraduate, FaUser, FaHeartbeat, FaPhone, FaCalendarAlt, 
+  FaSchool, FaHistory, FaAllergies, FaUserFriends, FaClock,
+  FaCheckCircle, FaHourglassHalf, FaMoneyBillWave, FaChartLine
 } from 'react-icons/fa';
 import api from '../api/api'; 
 import '../styler/status.css'; 
@@ -46,173 +37,139 @@ const StatusMatricula = ({ usuarioId }) => {
     <div className="erro-container">
       <div className="erro-icon">⚠️</div>
       <h3>Dados de matrícula não encontrados</h3>
-      <p>Entre em contato com a secretaria para mais informações.</p>
     </div>
   );
 
+  // CONFIGURAÇÃO DE STATUS ATUALIZADA PARA O SEU BACKEND
   const statusConfig = {
+    matriculado: {
+      texto: 'Matrícula Concluída',
+      detalhe: 'Você já possui acesso total ao sistema.',
+      icone: <FaCheckCircle />,
+      cor: 'success'
+    },
+    pendente: {
+      texto: 'Aguardando Aprovação',
+      detalhe: 'Documento em análise pela secretaria',
+      icone: <FaHourglassHalf />,
+      cor: 'warning'
+    },
     doc_aprovado: {
       texto: 'Documento Aprovado',
       detalhe: 'Aguardando alocação de turma',
       icone: <FaCheckCircle />,
-      cor: 'success'
-    },
-    default: {
-      texto: 'Aguardando Aprovação',
-      detalhe: 'Documento em análise',
-      icone: <FaHourglassHalf />,
-      cor: 'warning'
+      cor: 'info'
     }
   };
 
-  const status = statusConfig[aluno.status] || statusConfig.default;
+  const status = statusConfig[aluno.status] || {
+    texto: aluno.status,
+    detalhe: 'Verifique com a secretaria',
+    icone: <FaHourglassHalf />,
+    cor: 'warning'
+  };
 
   return (
     <div className="status-container">
       <div className="status-header">
-        <div className="header-icon">
-          <FaUserGraduate />
-        </div>
+        <div className="header-icon"><FaUserGraduate /></div>
         <h1>Ficha do Aluno</h1>
         <p className="aluno-nome">{aluno.nome}</p>
       </div>
 
-      {/* Status Banner */}
+      {/* Banner de Status Principal */}
       <div className={`status-banner ${status.cor}`}>
         <div className="status-icon">{status.icone}</div>
         <div className="status-content">
-          <h3>Situação Atual</h3>
-          <p className="status-texto">{status.texto}</p>
-          <p className="status-detalhe">{status.detalhe}</p>
+          <h3>Situação: {status.texto}</h3>
+          <p>{status.detalhe}</p>
         </div>
       </div>
 
       <div className="cards-grid">
-        {/* Dados Acadêmicos */}
+        {/* Progresso da Matrícula */}
+        <div className="info-card highlight">
+          <div className="card-header">
+            <div className="card-icon"><FaChartLine /></div>
+            <h3>Progresso Geral</h3>
+          </div>
+          <div className="card-body">
+            <div className="progress-bar-container">
+              <div className="progress-bar" style={{ width: `${aluno.progresso}%` }}></div>
+            </div>
+            <p className="progress-text">{aluno.progresso}% concluído</p>
+          </div>
+        </div>
+
+        {/* Financeiro */}
         <div className="info-card">
           <div className="card-header">
-            <div className="card-icon academic">
-              <FaSchool />
-            </div>
-            <h3>Dados Acadêmicos</h3>
+            <div className="card-icon contact"><FaMoneyBillWave /></div>
+            <h3>Financeiro</h3>
           </div>
           <div className="card-body">
             <div className="info-item">
-              <div className="info-label">
-                <FaHistory /> Última Classe
+              <div className="info-label">Status do Pagamento</div>
+              <div className={`info-value badge ${aluno.pago ? 'success' : 'danger'}`}>
+                {aluno.pago ? 'PAGO' : 'PENDENTE'}
               </div>
-              <div className="info-value">{aluno.ultima_classe || 'Não informado'}</div>
-            </div>
-            <div className="info-item">
-              <div className="info-label">
-                <FaSchool /> Escola Anterior
-              </div>
-              <div className="info-value">{aluno.escola_anterior || "Não informada"}</div>
             </div>
           </div>
         </div>
 
-        {/* Dados Pessoais e Saúde */}
+        {/* Acadêmico */}
         <div className="info-card">
           <div className="card-header">
-            <div className="card-icon health">
-              <FaHeartbeat />
-            </div>
-            <h3>Dados Pessoais e Saúde</h3>
+            <div className="card-icon academic"><FaSchool /></div>
+            <h3>Acadêmico</h3>
           </div>
           <div className="card-body">
             <div className="info-item">
-              <div className="info-label">
-                <FaHeartbeat /> Tipo Sanguíneo
-              </div>
-              <div className="info-value">{aluno.tipo_sanguineo || 'Não informado'}</div>
+               <div className="info-label"><FaHistory /> Última Classe</div>
+               <div className="info-value">{aluno.ultima_classe}</div>
             </div>
             <div className="info-item">
-              <div className="info-label">
-                <FaAllergies /> Alergias
-              </div>
-              <div className="info-value">{aluno.alergias || "Nenhuma registrada"}</div>
+               <div className="info-label"><FaSchool /> Escola Anterior</div>
+               <div className="info-value">{aluno.escola_anterior || "Não informada"}</div>
             </div>
           </div>
         </div>
 
-        {/* Contatos de Emergência */}
+        {/* Saúde */}
         <div className="info-card">
           <div className="card-header">
-            <div className="card-icon contact">
-              <FaUserFriends />
-            </div>
-            <h3>Contatos de Emergência</h3>
+            <div className="card-icon health"><FaHeartbeat /></div>
+            <h3>Saúde</h3>
           </div>
           <div className="card-body">
             <div className="info-item">
-              <div className="info-label">
-                <FaUser /> Responsável
-              </div>
-              <div className="info-value">{aluno.contato_nome || 'Não informado'}</div>
+               <div className="info-label">Tipo Sanguíneo</div>
+               <div className="info-value">{aluno.tipo_sanguineo}</div>
             </div>
             <div className="info-item">
-              <div className="info-label">
-                <FaPhone /> Telefone
-              </div>
-              <div className="info-value">{aluno.telefone_emergencia || 'Não informado'}</div>
+               <div className="info-label">Alergias</div>
+               <div className="info-value">{aluno.alergias || "Nenhuma registrada"}</div>
             </div>
           </div>
         </div>
 
-        {/* Informações do Sistema */}
+        {/* Emergência */}
         <div className="info-card">
           <div className="card-header">
-            <div className="card-icon system">
-              <FaCalendarAlt />
-            </div>
-            <h3>Informações do Sistema</h3>
+            <div className="card-icon contact"><FaUserFriends /></div>
+            <h3>Emergência</h3>
           </div>
           <div className="card-body">
             <div className="info-item">
-              <div className="info-label">
-                <FaClock /> Criado em
-              </div>
-              <div className="info-value">
-                {aluno.createdAt ? new Date(aluno.createdAt).toLocaleDateString('pt-BR', {
-                  day: '2-digit',
-                  month: 'long',
-                  year: 'numeric'
-                }) : 'Data não disponível'}
-              </div>
+               <div className="info-label"><FaUser /> Responsável</div>
+               <div className="info-value">{aluno.contato_nome}</div>
             </div>
             <div className="info-item">
-              <div className="info-label">
-                <FaUserGraduate /> Status
-              </div>
-              <div className="info-value">
-                <span className={`status-badge ${status.cor}`}>
-                  {status.texto}
-                </span>
-              </div>
+               <div className="info-label"><FaPhone /> Telefone</div>
+               <div className="info-value">{aluno.telefone_emergencia}</div>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Instruções */}
-      <div className="instrucoes">
-        <h4>Próximos Passos</h4>
-        <ul>
-          {aluno.status === 'doc_aprovado' ? (
-            <>
-              <li>✅ Seu documento foi aprovado pela secretaria.</li>
-              <li>⏳ Aguarde a alocação automática em uma turma.</li>
-              <li>📅 Você será notificado quando sua matrícula for concluída.</li>
-            </>
-          ) : (
-            <>
-              <li>📄 Seu documento está em análise pela secretaria.</li>
-              <li>⏰ O prazo médio de análise é de 2-3 dias úteis.</li>
-              <li>📞 Em caso de dúvidas, entre em contato com a secretaria.</li>
-            </>
-          )}
-        </ul>
       </div>
     </div>
   );

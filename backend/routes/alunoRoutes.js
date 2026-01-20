@@ -15,5 +15,7 @@ router.get("/notas", alunoController.obterNotasAluno);
 router.get("/faltas", alunoController.obterFaltasAluno);
 // ...
 router.get("/avisos", alunoController.obterAvisosAluno);
+// NOVA ROTA: Histórico de Propinas
+router.get("/pagamentos", alunoController.obterHistoricoPagamentos);
 
 module.exports = router;

@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const matriculaController = require("../controllers/matriculaController");
 const upload = require("../config/multer");
-const { Aluno, Usuario, Turma, sequelize } = require("../models");
+const { Aluno, Usuario, Turma, Curso, Pagamento, sequelize } = require("../models");
 const auth = require("../middleware/auth");
 const somenteMatricula = (req, res, next) => {
   if (req.role !== 'matricula') { 
@@ -86,15 +86,23 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // 1. Localizar o aluno e incluir o curso para saber o valor da propina (se houver no modelo Curso)
+    // 1. Localizar o aluno e incluir o curso
     const aluno = await Aluno.findByPk(req.params.id, { 
-      include: [{ model: Curso, as: 'curso' }],
+      include: [{ model: Curso, as: 'curso' }], // Agora vai funcionar porque importaste o Curso
       transaction: t 
     });
 
     if (!aluno) {
       await t.rollback();
       return res.status(404).json({ erro: "Aluno não encontrado." });
+    }
+
+    // 2. VALIDAÇÃO NOVA: O aluno tem curso escolhido?
+    if (!aluno.cursoId) {
+      await t.rollback();
+      return res.status(400).json({ 
+        erro: "O aluno não selecionou um curso durante a inscrição. Edite o aluno e associe um curso antes de aprovar." 
+      });
     }
 
     // Trava de segurança: Aluno já matriculado
@@ -105,67 +113,72 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
       });
     }
 
-    // 2. BUSCAR TURMAS disponíveis para o curso do aluno
+    // 3. BUSCAR TURMAS
     const turmasDoCurso = await Turma.findAll({
-      where: { cursoId: aluno.cursoId },
+      where: { cursoId: aluno.cursoId }, // Agora sabemos que aluno.cursoId existe
       order: [["createdAt", "ASC"]],
       transaction: t,
     });
 
     if (!turmasDoCurso || turmasDoCurso.length === 0) {
       await t.rollback();
-      return res.status(400).json({ erro: "Não existem turmas cadastradas para este curso." });
+      return res.status(400).json({ erro: "Não existem turmas criadas para o curso deste aluno." });
     }
 
-    // 3. LÓGICA DE ALOCAÇÃO (Encontrar a primeira com vaga)
+    // 4. LÓGICA DE ALOCAÇÃO
     let turmaSelecionada = turmasDoCurso.find(turma => turma.vagas_ocupadas < turma.vagas);
 
     if (!turmaSelecionada) {
       await t.rollback();
-      return res.status(400).json({ erro: "Todas as turmas para este curso estão lotadas." });
+      return res.status(400).json({ erro: "Todas as turmas para este curso estão cheias." });
     }
 
-    // 4. ATUALIZAR O USUÁRIO (Mudar role para aluno)
+    // 5. ATUALIZAR O USUÁRIO
     const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
     if (usuario) {
       usuario.role = "aluno";
       await usuario.save({ transaction: t });
     }
 
-    // 5. EFETUAR A MATRÍCULA E ALOCAÇÃO
-    aluno.status = "matriculado"; // Mudamos para matriculado
+    // 6. EFETUAR A MATRÍCULA
+    aluno.status = "matriculado"; 
     aluno.progresso = 100;
     aluno.turmaId = turmaSelecionada.id; 
     await aluno.save({ transaction: t });
 
-    // 6. INCREMENTAR VAGA NA TURMA
+    // 7. INCREMENTAR VAGA NA TURMA
     await turmaSelecionada.increment("vagas_ocupadas", { by: 1, transaction: t });
 
-    // ---------------------------------------------------------
-    // 7. RELAÇÃO FINANCEIRA: GERAR A PRIMEIRA PROPINA
+// ---------------------------------------------------------
+    // 8. GERAR PROPINA
     // ---------------------------------------------------------
     const hoje = new Date();
     const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
     const mesAtual = meses[hoje.getMonth()];
-    const anoAtual = hoje.getFullYear();
+    
+    // LÓGICA CORRIGIDA PARA O PREÇO:
+    // 1. Define 3500 como padrão
+  let valorBase = 3500.00; 
 
-    // Valor base (pode vir de aluno.curso.preco ou um valor fixo)
-    const valorBase = aluno.curso?.preco || 3500.00; 
+    // 2. Se o curso existe E tem um preço definido, usa o preço do curso
+    if (aluno.curso && aluno.curso.preco) {
+        valorBase = Number(aluno.curso.preco); // Garante que é número
+    }
+
+    console.log("💰 Valor Base calculado:", valorBase); // Log para debug
 
     await Pagamento.create({
       alunoId: aluno.id,
       mes: mesAtual,
-      ano: anoAtual,
+      ano: hoje.getFullYear(),
       valor_original: valorBase,
       valor_atual: valorBase,
       status: 'pendente',
       tipo_mes: 'lectivo',
-      // Vencimento padrão: todo dia 10
       data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10),
-      referencia: `MAT-${aluno.id.slice(0, 4)}-${Date.now().toString().slice(-4)}`
+      referencia: `MAT-${aluno.id.substring(0, 4)}-${Date.now().toString().slice(-4)}`
     }, { transaction: t });
 
-    // 8. FINALIZAR TRANSAÇÃO
     await t.commit();
 
     res.json({
@@ -173,7 +186,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
       dados: {
         aluno: aluno.nome,
         turma: turmaSelecionada.nome,
-        mes_referencia: mesAtual
+        curso: aluno.curso ? aluno.curso.nome : "N/A"
       },
     });
 

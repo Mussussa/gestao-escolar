@@ -1,41 +1,32 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/api'; 
 import '../styler/dashboard.css';
 
-// 1. Mover definições fixas para fora para evitar recriação na memória
 const DIAS_SEMANA = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira'];
 
 const DashboardAluno = () => {
+  const navigate = useNavigate();
   const [dados, setDados] = useState({
     perfil: null,
-    notas: [],
-    faltas: [],
     avisos: []
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 2. FLAG DE MONTAGEM: Impede que chamadas duplicadas poluam o estado
     let montado = true;
-
     const carregarDados = async () => {
       try {
         setLoading(true);
-        
-        // Chamadas simultâneas para performance
-        const [perfilRes, notasRes, faltasRes, avisosRes] = await Promise.all([
+        // Agora buscamos apenas o perfil (que contém a turma/horários) e os avisos
+        const [perfilRes, avisosRes] = await Promise.all([
           api.get('/aluno/dashboard'),
-          api.get('/aluno/notas'),
-          api.get('/aluno/faltas'),
           api.get('/aluno/avisos')
         ]);
 
         if (montado) {
-          // 3. SUBSTITUIÇÃO ATÔMICA: Não usamos .push(), trocamos o objeto todo
           setDados({
             perfil: perfilRes.data,
-            notas: notasRes.data,
-            faltas: faltasRes.data,
             avisos: avisosRes.data
           });
         }
@@ -45,16 +36,10 @@ const DashboardAluno = () => {
         if (montado) setLoading(false);
       }
     };
-
     carregarDados();
-
-    // 4. CLEANUP: Cancela atualizações se o usuário sair da página ou recarregar
-    return () => {
-      montado = false;
-    };
+    return () => { montado = false; };
   }, []); 
 
-  // 5. LÓGICA DINÂMICA DE HORÁRIOS (Trata o JSON enviado)
   const temposDinamicos = (() => {
     const horarios = dados.perfil?.turma?.horarios || [];
     if (horarios.length === 0) return [1, 2, 3, 4, 5];
@@ -73,16 +58,22 @@ const DashboardAluno = () => {
   return (
     <div className="dashboard-container">
       <header className="dash-header">
-        <h1>Bem-vindo, {dados.perfil?.nome}</h1>
-        <p className="sub-info">
-          <strong>Curso:</strong> {dados.perfil?.turma?.curso?.nome} | 
-          <strong> Turma:</strong> {dados.perfil?.turma?.nome}
-        </p>
+        <div>
+          <h1>Bem-vindo, {dados.perfil?.nome}</h1>
+          <p className="sub-info">
+            <strong>Curso:</strong> {dados.perfil?.turma?.curso?.nome} | 
+            <strong> Turma:</strong> {dados.perfil?.turma?.nome}
+          </p>
+        </div>
+        {/* BOTÃO MANTIDO PARA ACESSAR O HISTÓRICO COMPLETO */}
+        <button className="btn-historico" onClick={() => navigate('/status-matricula')}>
+          <i className="fas fa-history"></i> Ver informações pessoal completa
+        </button>
       </header>
 
       <div className="dash-grid">
-        {/* Avisos */}
-        <section className="dash-card avisos">
+        {/* AVISOS - Agora ocupando a área principal de cards */}
+        <section className="dash-card avisos" style={{ gridColumn: "1 / -1" }}>
           <h3><i className="fas fa-bell"></i> Mural de Avisos</h3>
           <div className="avisos-lista">
             {dados.avisos.length > 0 ? (
@@ -92,30 +83,14 @@ const DashboardAluno = () => {
                   <p>{aviso.conteudo}</p>
                 </div>
               ))
-            ) : <p className="vazio">Nenhum aviso importante.</p>}
+            ) : (
+              <p className="vazio">Nenhum aviso no momento.</p>
+            )}
           </div>
-        </section>
-
-        {/* Faltas Rápido */}
-        <section className="dash-card faltas">
-          <h3><i className="fas fa-user-times"></i> Resumo de Faltas</h3>
-          <table className="mini-table">
-            <thead>
-              <tr><th>Disciplina</th><th>Faltas</th></tr>
-            </thead>
-            <tbody>
-              {dados.faltas.map((f, index) => (
-                <tr key={index}>
-                  <td>{f.disciplina?.nome}</td>
-                  <td className={f.totalFaltas > 10 ? 'critico' : ''}>{f.totalFaltas}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </section>
       </div>
 
-      {/* Grade Semanal Protegida contra Duplicidade */}
+      {/* GRADE DE HORÁRIOS */}
       <section className="dash-card horario-semanal">
         <h3><i className="fas fa-calendar-alt"></i> Grade de Horários</h3>
         <div className="table-responsive">
