@@ -49,6 +49,7 @@ function App() {
   return (
     <Router>
       {/* Navbar Pública */}
+      {!user && (
       <nav className="navbar-public no-print">
         <NavLink to="/" className="nav-link">
           <FaHome style={iconStyle} /> Início
@@ -56,12 +57,13 @@ function App() {
         <NavLink to="/inscricao" className="nav-link">
           <FaUserPlus style={iconStyle} /> Inscrição
         </NavLink>
-        {!user && (
+        
           <NavLink to="/login" className="nav-link">
             <FaLock style={iconStyle} /> Login
           </NavLink>
-        )}
+        
       </nav>
+      )}
 
       {/* O Menu Principal (Privado) */}
       {user && (

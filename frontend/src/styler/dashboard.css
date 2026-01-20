@@ -65,6 +65,7 @@
   min-width: 800px; /* Evita que as aulas fiquem espremidas */
   border-collapse: separate;
   border-spacing: 8px;
+  height: 80%;
 }
 
 .horario-table th {
@@ -82,8 +83,9 @@
   font-weight: 700;
   color: #475569;
   background-color: #f1f5f9;
-  width: 80px;
+  width: 30px;
   border-radius: 8px;
+  border: #3b82f6;
 }
 
 .tem-aula {
