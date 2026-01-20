@@ -1,5 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import api from '../api/api'; // Ajuste o caminho conforme seu projeto
+import { 
+  FaSearch, 
+  FaFilter, 
+  FaCalendarAlt, 
+  FaUsers, 
+  FaCheckCircle, 
+  FaExclamationTriangle, 
+  FaChartLine, 
+  FaMoneyCheckAlt,
+  FaCheck,
+  FaPlusCircle,
+  FaFileInvoiceDollar,
+  FaUserGraduate,
+  FaBuilding
+} from 'react-icons/fa';
+import api from '../api/api';
 import '../styler/Propinas.css';
 
 const PainelPropinas = () => {
@@ -13,15 +28,12 @@ const PainelPropinas = () => {
   const [listaMural, setListaMural] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Filtros
   const [busca, setBusca] = useState('');
   const [statusFiltro, setStatusFiltro] = useState('');
   const [mesFiltro, setMesFiltro] = useState('');
 
-  // Estado para Mensagem de 4 segundos
   const [aviso, setAviso] = useState({ exibir: false, texto: '', tipo: '' });
 
-  // Função Auxiliar de Notificação
   const mostrarMensagem = (texto, tipo = 'sucesso') => {
     setAviso({ exibir: true, texto, tipo });
     setTimeout(() => {
@@ -52,7 +64,6 @@ const PainelPropinas = () => {
     }
   };
 
-  // Debounce para recarregar dados
   useEffect(() => {
     const delayDebounce = setTimeout(() => {
       carregarDados();
@@ -60,7 +71,6 @@ const PainelPropinas = () => {
     return () => clearTimeout(delayDebounce);
   }, [busca, statusFiltro, mesFiltro]);
 
-  // Ação: Aprovar Pagamento
   const handleAprovar = async (id) => {
     if (!window.confirm("Confirmar recebimento deste valor?")) return;
     try {
@@ -68,13 +78,11 @@ const PainelPropinas = () => {
       mostrarMensagem(res.data.mensagem, 'sucesso');
       carregarDados();
     } catch (err) {
-      // Prioridade: mensagem > erro > texto padrão
       const msgErro = err.response?.data?.mensagem || err.response?.data?.erro || "Erro ao aprovar";
       mostrarMensagem(msgErro, 'erro');
     }
   };
 
-  // Ação: Gerar Fatura
   const handleGerarFatura = async (alunoId) => {
     try {
       const res = await api.post('/diretor/propinas/gerar-fatura', { alunoId });
@@ -86,52 +94,114 @@ const PainelPropinas = () => {
     }
   };
 
-  if (loading) return <div className="loader">Carregando painel financeiro...</div>;
+  if (loading) return (
+    <div className="loader-container">
+      <div className="loader-spinner"></div>
+      <p>Carregando painel financeiro...</p>
+    </div>
+  );
 
   return (
     <div className="painel-propinas">
-      
-      {/* Componente de Notificação (Toast) */}
+      {/* Notificação Toast */}
       {aviso.exibir && (
         <div className={`toast-alerta ${aviso.tipo}`}>
-          {aviso.texto}
+          <div className="toast-icon">
+            {aviso.tipo === 'sucesso' ? <FaCheckCircle /> : <FaExclamationTriangle />}
+          </div>
+          <span className="toast-text">{aviso.texto}</span>
           <div className="barra-progresso"></div>
         </div>
       )}
 
+      {/* Cabeçalho */}
       <header className="propinas-header">
-        <h1>Gestão de Propinas</h1>
+        <div className="header-title">
+          <FaMoneyCheckAlt className="header-icon" />
+          <h1>Gestão de Propinas</h1>
+        </div>
+        
         <div className="filtros-container">
-          <input 
-            type="text" 
-            placeholder="🔍 Nome do aluno..." 
-            className="input-busca"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-          />
-         <select value={statusFiltro} onChange={(e) => setStatusFiltro(e.target.value)}>
-  <option value="">Todos os Status</option>
-  <option value="pago">Pago</option>
-  <option value="pendente">Pendente</option>
-  <option value="atrasado">Em Atraso</option>
-  {/* Certifique-se que o value aqui é 'sem_registro' */}
-  <option value="sem_registro">Sem Fatura Gerada</option> 
-</select>
-          <select value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)}>
-            <option value="">Todos os Meses</option>
-            {["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"].map(m => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
+          <div className="filtro-group">
+            <div className="filtro-input">
+              <FaSearch className="filtro-icon" />
+              <input 
+                type="text" 
+                placeholder="Nome do aluno..." 
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="filtro-group">
+            <div className="filtro-select">
+              <FaFilter className="filtro-icon" />
+              <select value={statusFiltro} onChange={(e) => setStatusFiltro(e.target.value)}>
+                <option value="">Todos os Status</option>
+                <option value="pago"><FaCheckCircle /> Pago</option>
+                <option value="pendente"><FaExclamationTriangle /> Pendente</option>
+                <option value="atrasado"><FaExclamationTriangle /> Em Atraso</option>
+                <option value="sem_registro"><FaFileInvoiceDollar /> Sem Fatura</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="filtro-group">
+            <div className="filtro-select">
+              <FaCalendarAlt className="filtro-icon" />
+              <select value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)}>
+                <option value="">Todos os Meses</option>
+                {["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"].map(m => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
       </header>
 
       {/* Cards Estatísticos */}
       <div className="propinas-grid">
-        <div className="card-financeiro"><span>Matriculados</span><h3>{estatisticas.totalMatriculados}</h3></div>
-        <div className="card-financeiro pago"><span>Pagos</span><h3>{estatisticas.pagaram}</h3></div>
-        <div className="card-financeiro critico"><span>Atrasos</span><h3>{estatisticas.emAtraso}</h3></div>
-        <div className="card-financeiro taxa"><span>Cobrança</span><h3>{estatisticas.taxaPagamento}%</h3></div>
+        <div className="card-financeiro card-matriculados">
+          <div className="card-icon">
+            <FaUserGraduate />
+          </div>
+          <div className="card-content">
+            <span className="card-label">Matriculados</span>
+            <h3 className="card-value">{estatisticas.totalMatriculados}</h3>
+          </div>
+        </div>
+
+        <div className="card-financeiro card-pagos">
+          <div className="card-icon">
+            <FaCheckCircle />
+          </div>
+          <div className="card-content">
+            <span className="card-label">Pagos</span>
+            <h3 className="card-value">{estatisticas.pagaram}</h3>
+          </div>
+        </div>
+
+        <div className="card-financeiro card-atrasos">
+          <div className="card-icon">
+            <FaExclamationTriangle />
+          </div>
+          <div className="card-content">
+            <span className="card-label">Atrasos</span>
+            <h3 className="card-value">{estatisticas.emAtraso}</h3>
+          </div>
+        </div>
+
+        <div className="card-financeiro card-taxa">
+          <div className="card-icon">
+            <FaChartLine />
+          </div>
+          <div className="card-content">
+            <span className="card-label">Taxa de Cobrança</span>
+            <h3 className="card-value">{estatisticas.taxaPagamento}%</h3>
+          </div>
+        </div>
       </div>
 
       {/* Tabela de Dados */}
@@ -139,58 +209,93 @@ const PainelPropinas = () => {
         <table className="tabela-propinas">
           <thead>
             <tr>
-              <th>Aluno / Curso</th>
-              <th>Referência</th>
-              <th>Valor</th>
-              <th>Situação</th>
-              <th>Ações</th>
+              <th><FaUserGraduate /> Aluno / Curso</th>
+              <th><FaCalendarAlt /> Referência</th>
+              <th><FaMoneyCheckAlt /> Valor</th>
+              <th><FaFilter /> Situação</th>
+              <th><FaBuilding /> Ações</th>
             </tr>
           </thead>
           <tbody>
             {listaMural.length > 0 ? listaMural.map(item => (
               <tr key={item.id_aluno} className={item.situacao === 'sem_registro' ? 'linha-sem-fatura' : ''}>
                 <td>
-                  <strong>{item.nome}</strong><br/>
-                  <small className="text-muted">{item.curso || 'Sem curso'}</small>
+                  <div className="aluno-info">
+                    <strong className="aluno-nome">{item.nome}</strong>
+                    <small className="aluno-curso">{item.curso || 'Sem curso'}</small>
+                  </div>
                 </td>
 
                 {item.pagamento ? (
                   <>
-                    <td>{item.pagamento.mes} / {item.pagamento.ano}</td>
                     <td>
-                      <span className={item.pagamento.nivel_multa > 0 ? 'text-perigo' : ''}>
-                        {Number(item.pagamento.valor_atual).toLocaleString()} MT
-                      </span>
+                      <div className="referencia-info">
+                        <span className="referencia-mes">{item.pagamento.mes}</span>
+                        <span className="referencia-ano">/{item.pagamento.ano}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className={`valor-info ${item.pagamento.nivel_multa > 0 ? 'com-multa' : ''}`}>
+                        <span className="valor-numero">{Number(item.pagamento.valor_atual).toLocaleString()} MT</span>
+                        {item.pagamento.nivel_multa > 0 && (
+                          <small className="valor-multa">+ multa</small>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <span className={`badge-status ${item.pagamento.status}`}>
-                        {item.pagamento.status === 'atrasado' ? '⚠️ ATRASADO' : item.pagamento.status.toUpperCase()}
+                        {item.pagamento.status === 'atrasado' ? (
+                          <><FaExclamationTriangle /> ATRASADO</>
+                        ) : (
+                          item.pagamento.status.toUpperCase()
+                        )}
                       </span>
                     </td>
                     <td>
                       {item.pagamento.status !== 'pago' ? (
-                        <button onClick={() => handleAprovar(item.pagamento.id)} className="btn-aprovar">
-                          Validar
+                        <button 
+                          onClick={() => handleAprovar(item.pagamento.id)} 
+                          className="btn-aprovar"
+                        >
+                          <FaCheck /> Validar Pagamento
                         </button>
                       ) : (
-                        <span className="texto-pago">Confirmado ✅</span>
+                        <span className="texto-pago">
+                          <FaCheckCircle /> Confirmado
+                        </span>
                       )}
                     </td>
                   </>
                 ) : (
                   <>
-                    <td colSpan="2" className="text-muted">Fatura Pendente</td>
-                    <td><span className="badge-status sem-registro">DÉBITO</span></td>
+                    <td colSpan="2" className="texto-sem-fatura">
+                      <FaFileInvoiceDollar /> Fatura Pendente
+                    </td>
                     <td>
-                      <button onClick={() => handleGerarFatura(item.id_aluno)} className="btn-gerar">
-                        Gerar Agora
+                      <span className="badge-status sem-registro">
+                        <FaFileInvoiceDollar /> DÉBITO
+                      </span>
+                    </td>
+                    <td>
+                      <button 
+                        onClick={() => handleGerarFatura(item.id_aluno)} 
+                        className="btn-gerar"
+                      >
+                        <FaPlusCircle /> Gerar Fatura
                       </button>
                     </td>
                   </>
                 )}
               </tr>
             )) : (
-              <tr><td colSpan="5" className="sem-dados">Nenhum aluno encontrado.</td></tr>
+              <tr>
+                <td colSpan="5" className="sem-dados">
+                  <div className="sem-dados-content">
+                    <FaSearch className="sem-dados-icon" />
+                    <p>Nenhum aluno encontrado com os filtros atuais.</p>
+                  </div>
+                </td>
+              </tr>
             )}
           </tbody>
         </table>

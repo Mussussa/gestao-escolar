@@ -1,0 +1,117 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+:root {
+     --nav-altura: 15vh;
+  --azul-confianca: #2C3E50;
+  --azul-foco: #3498DB;
+  --verde-sucesso: #27AE60;
+  --amarelo-atencao: #F1C40F;
+  --branco-fundo: #F4F7F6;
+  --cinza-borda: #E0E4E8;
+  --cinza-texto: #5D6D7E;
+  --vermelho-erro: #E74C3C;
+}
+
+/* CONTAINER PRINCIPAL */
+.container-home {
+  width: 100vw;
+  min-height: calc(100vh - var(--nav-altura));
+  margin: 0 auto;
+  padding: calc(var(--nav-altura) + 4vh) 5vw 4vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background-color: var(--branco-fundo);
+  color: var(--azul-confianca);
+}
+
+
+
+/* ÍCONE PRINCIPAL */
+.container-home > div:first-child {
+  margin-bottom: 3vh;
+}
+
+/* TÍTULO */
+.container-home h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  margin-bottom: 2vh;
+}
+
+/* TEXTO */
+.container-home p {
+  font-size: clamp(1rem, 2.2vw, 1.3rem);
+  max-width: 60vw;
+  color: var(--cinza-texto);
+}
+
+/* CARDS */
+.hero-cards {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3vw;
+  margin-top: 5vh;
+  flex-wrap: wrap;
+}
+
+/* CARD INDIVIDUAL */
+.hero-card {
+  width: 20vw;
+  max-width: 160px;
+  min-width: 120px;
+  padding: 2vh 1.5vw;
+  border-radius: 1rem;
+  background: var(--amarelo-atencao);
+  box-shadow: 0 0.8vh 1.2vh rgba(0, 0, 0, 0.08);
+  font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+
+  /* Animação base */
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+}
+
+/* HOVER (desktop) */
+.hero-card:hover {
+  transform: translateY(-1vh) scale(1.03);
+  box-shadow: 0 1.6vh 2.4vh rgba(0, 0, 0, 0.15);
+  background-color: #f7d046;
+}
+
+/* FEEDBACK DE CLIQUE */
+.hero-card:active {
+  transform: translateY(-0.3vh) scale(0.99);
+  box-shadow: 0 0.6vh 1vh rgba(0, 0, 0, 0.12);
+}
+
+/* MOBILE – toque sem hover agressivo */
+@media (hover: none) {
+  .hero-card:hover {
+    transform: none;
+    box-shadow: 0 0.8vh 1.2vh rgba(0, 0, 0, 0.08);
+  }
+}
+
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .container-home {
+    margin: 10vh auto;
+  }
+
+  .container-home p {
+    max-width: 90vw;
+  }
+
+  .hero-card {
+    width: 60vw;
+  }
+}

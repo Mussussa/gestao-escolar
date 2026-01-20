@@ -1,69 +1,156 @@
+/* CONTAINER DASHBOARD */
+.dashboard-container {
+  padding: 20px;
+  background-color: #f8fafc;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+/* CABEÇALHO */
+.dash-header h1 {
+  font-size: 1.8rem;
+  color: #1e293b;
+  margin-bottom: 5px;
+}
+.sub-info {
+  color: #64748b;
+  font-size: 0.95rem;
+}
+
+/* GRID DE CARDS */
 .dash-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 20px;
-  padding: 20px;
 }
 
+/* CARD PADRÃO */
 .dash-card {
   background: white;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  border: 1px solid #e2e8f0;
 }
 
-.aviso-item.urgente {
-  border-left: 5px solid #ff4d4d;
-  background: #fff5f5;
-  padding: 10px;
-  margin-bottom: 10px;
+.dash-card h3 {
+  margin-top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #334155;
+  font-size: 1.1rem;
+  border-bottom: 2px solid #f1f5f9;
+  padding-bottom: 12px;
 }
 
-.text-danger {
-  color: red;
-  font-weight: bold;
-}
+/* TABELA DE HORÁRIO RESPONSIVA */
 .horario-semanal {
-  grid-column: 1 / -1; /* Faz o horário ocupar a largura toda */
+  grid-column: 1 / -1; 
+}
+
+.table-responsive {
+  width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch; /* Scroll suave no iOS */
+  border-radius: 12px;
 }
 
 .horario-table {
   width: 100%;
+  min-width: 800px; /* Evita que as aulas fiquem espremidas */
   border-collapse: separate;
   border-spacing: 8px;
-  text-align: center;
 }
 
 .horario-table th {
-  background-color: #f8f9fa;
+  background-color: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  padding: 12px;
+}
+
+/* ESTILO DAS CÉLULAS */
+.tempo-num {
+  font-weight: 700;
+  color: #475569;
+  background-color: #f1f5f9;
+  width: 80px;
+  border-radius: 8px;
+}
+
+.tem-aula {
+  background-color: #eff6ff; /* Azul bem clarinho */
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  transition: transform 0.2s;
+  cursor: default;
+}
+
+.tem-aula:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.vazio {
+  background-color: #fcfcfc;
+  border: 1px dashed #e2e8f0;
+  color: #cbd5e1;
+  border-radius: 10px;
+}
+
+/* CONTEÚDO DA AULA */
+.info-aula {
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  min-height: 60px;
+  justify-content: center;
+}
+
+.materia {
+  font-weight: 700;
+  color: #1d4ed8; /* Azul forte */
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+.horario {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* ESTADOS DE AVISOS E FALTAS */
+.aviso-card {
   padding: 12px;
   border-radius: 8px;
-  color: #333;
+  margin-bottom: 10px;
+  border-left: 4px solid #cbd5e1;
+  background: #f8fafc;
 }
+.aviso-card.urgente { border-left-color: #ef4444; background: #fef2f2; }
+.aviso-card.info { border-left-color: #3b82f6; background: #eff6ff; }
 
-.celula-aula {
-  background-color: #e3f2fd;
-  border: 1px solid #bbdefb;
-  padding: 10px;
-  border-radius: 8px;
-  min-width: 120px;
-}
-
-.disciplina-nome {
-  display: block;
+.critico {
+  color: #ef4444;
   font-weight: bold;
-  font-size: 0.9rem;
-  color: #1976d2;
 }
 
-.hora-aula {
-  font-size: 0.75rem;
-  color: #666;
+/* MEDIA QUERIES */
+@media (max-width: 1024px) {
+  .horario-table { min-width: 700px; }
 }
 
-.tempo-label {
-  font-weight: bold;
-  background: #eee;
-  border-radius: 8px;
+@media (max-width: 768px) {
+  .dashboard-container { padding: 15px; }
+  .dash-grid { grid-template-columns: 1fr; }
+  .horario-table { min-width: 600px; }
 }

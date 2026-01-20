@@ -1,4 +1,17 @@
-import React, { useState , useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { 
+  FaUser, 
+  FaUserCircle, 
+  FaGraduationCap, 
+  FaLock, 
+  FaEnvelope, 
+  FaBook, 
+  FaPhone, 
+  FaUserFriends, 
+  FaTint, 
+  FaFilePdf, 
+  FaPaperPlane 
+} from "react-icons/fa";
 import api from "../api/api";
 import "../styler/inscricao.css";
 
@@ -14,7 +27,6 @@ const Inscricao = () => {
     telefone_emergencia: "",
     contato_nome: "",
     tipo_sanguineo: ""
-    
   });
 
   const [arquivo, setArquivo] = useState(null);
@@ -29,7 +41,6 @@ const Inscricao = () => {
     e.preventDefault();
     setLoading(true);
 
-    // Preparando o FormData para envio de arquivo + texto
     const data = new FormData();
     Object.keys(formData).forEach((key) => data.append(key, formData[key]));
     if (arquivo) data.append("documento", arquivo);
@@ -39,7 +50,6 @@ const Inscricao = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setMensagem({ tipo: "sucesso", texto: response.data.mensagem });
-      // Redirecionar após 3 segundos para o login
       setTimeout(() => (window.location.href = "/login"), 3000);
     } catch (error) {
       setMensagem({
@@ -50,142 +60,223 @@ const Inscricao = () => {
       setLoading(false);
     }
   };
+
   const buscarcursos = async () => {
     try {
-      const [resCursos] = await Promise.all([
-        api.get("/matricula/cursos"),
-        // Agora está no lugar certo!
-      ]);
-
+      const resCursos = await api.get("/matricula/cursos");
       setCursos(resCursos.data || []);
     } catch (err) {
       console.error("Erro ao carregar dados", err);
     }
   };
+
   useEffect(() => {
     buscarcursos();
   }, []);
 
   return (
     <div className="inscricao-container">
-      <form className="inscricao-form" onSubmit={handleSubmit}>
-        <h2>Formulário de Pré-Inscrição</h2>
-        <p>
-          Preencha os dados abaixo e anexe seu documento (PDF) para iniciar a
-          matrícula.
-        </p>
+      <div className="inscricao-card">
+        <div className="inscricao-header">
+          <div className="inscricao-icon">
+            <FaGraduationCap />
+          </div>
+          <h2 className="inscricao-title">Pré-Inscrição</h2>
+          <p className="inscricao-subtitle">
+            Preencha os dados abaixo e anexe seu documento para iniciar a matrícula.
+          </p>
+        </div>
 
         {mensagem.texto && (
-          <div className={`alert ${mensagem.tipo}`}>{mensagem.texto}</div>
+          <div className={`alert alert-${mensagem.tipo}`}>
+            <span>{mensagem.texto}</span>
+          </div>
         )}
 
-        <div className="form-grid">
-          <div className="input-group">
-            <label>Nome Completo *</label>
-            <input type="text" name="nome" required onChange={handleChange} />
+        <form onSubmit={handleSubmit} className="inscricao-form">
+          <div className="form-grid">
+            {/* Nome Completo */}
+            <div className="input-group">
+              <label>
+                <FaUser /> Nome Completo *
+              </label>
+              <input
+                type="text"
+                name="nome"
+                required
+                onChange={handleChange}
+                placeholder="Digite seu nome completo"
+              />
+            </div>
+
+            {/* Username */}
+            <div className="input-group">
+              <label>
+                <FaUserCircle /> Nome de Usuário *
+              </label>
+              <input
+                type="text"
+                name="username"
+                required
+                onChange={handleChange}
+                placeholder="Escolha um nome de usuário"
+              />
+            </div>
+
+            {/* Curso */}
+            <div className="input-group">
+              <label>
+                <FaGraduationCap /> Curso Pretendido *
+              </label>
+              <select
+                name="cursoId"
+                required
+                onChange={handleChange}
+                value={formData.cursoId}
+              >
+                <option value="">Selecione um curso</option>
+                {cursos.map((curso) => (
+                  <option key={curso.id} value={curso.id}>
+                    {curso.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Senha */}
+            <div className="input-group">
+              <label>
+                <FaLock /> Senha *
+              </label>
+              <input
+                type="password"
+                name="senha"
+                required
+                onChange={handleChange}
+                placeholder="Crie uma senha segura"
+              />
+            </div>
+
+            {/* Email */}
+            <div className="input-group">
+              <label>
+                <FaEnvelope /> Email *
+              </label>
+              <input
+                type="email"
+                name="email"
+                required
+                onChange={handleChange}
+                placeholder="seu@email.com"
+              />
+            </div>
+
+            {/* Última Classe */}
+            <div className="input-group">
+              <label>
+                <FaBook /> Última Classe Concluída *
+              </label>
+              <select name="ultima_classe" onChange={handleChange} required>
+                <option value="">Selecione</option>
+                <option value="10º classe">10º classe</option>
+                <option value="12º classe">12º classe</option>
+                <option value="Outro">Outro</option>
+              </select>
+            </div>
+
+            {/* Telefone Emergência */}
+            <div className="input-group">
+              <label>
+                <FaPhone /> Telefone de Emergência *
+              </label>
+              <input
+                type="tel"
+                name="telefone_emergencia"
+                required
+                onChange={handleChange}
+                placeholder="+244 9XX XXX XXX"
+              />
+            </div>
+
+            {/* Contato Emergência */}
+            <div className="input-group">
+              <label>
+                <FaUserFriends /> Nome do Contato *
+              </label>
+              <input
+                type="text"
+                name="contato_nome"
+                required
+                onChange={handleChange}
+                placeholder="Nome do contato de emergência"
+              />
+            </div>
+
+            {/* Tipo Sanguíneo */}
+            <div className="input-group">
+              <label>
+                <FaTint /> Tipo Sanguíneo
+              </label>
+              <select name="tipo_sanguineo" onChange={handleChange}>
+                <option value="">Selecione</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
           </div>
 
-          <div className="input-group">
-            <label>Nome de Usuário (Login) *</label>
-            <input
-              type="text"
-              name="username"
-              required
-              onChange={handleChange}
-            />
-          </div>
-          <div className="input-group">
-            <label>Curso Pretendido *</label>
-            <select
-              name="cursoId"
-              required
-              onChange={handleChange}
-              value={formData.cursoId}
-            >
-              <option value="">Selecione um curso</option>
-              {cursos.map((curso) => (
-                <option key={curso.id} value={curso.id}>
-                  {curso.nome}
-                </option>
-              ))}
-            </select>
+          {/* Documento */}
+          <div className="input-group full-width">
+            <label>
+              <FaFilePdf /> Documento de Candidatura *
+            </label>
+            <div className="file-upload">
+              <input
+                type="file"
+                accept=".pdf,image/*"
+                onChange={(e) => setArquivo(e.target.files[0])}
+                required
+                id="documento"
+              />
+              <label htmlFor="documento" className="file-label">
+                <FaFilePdf /> {arquivo ? arquivo.name : "Escolher arquivo (PDF ou Imagem)"}
+              </label>
+            </div>
           </div>
 
-          <div className="input-group">
-            <label>Senha*</label>
-            <input
-              type="password"
-              name="senha"
-              required
-              onChange={handleChange}
-            />
+          {/* Botão de Envio */}
+          <button type="submit" disabled={loading} className="btn-enviar">
+            {loading ? (
+              <>
+                <span className="spinner"></span>
+                Processando...
+              </>
+            ) : (
+              <>
+                <FaPaperPlane />
+                Enviar Inscrição
+              </>
+            )}
+          </button>
+
+          <div className="legal-info">
+            <p>
+              <small>* Campos obrigatórios</small>
+            </p>
+            <p>
+              <small>
+                Ao enviar este formulário, você concorda com nossos termos e condições.
+              </small>
+            </p>
           </div>
-
-          <div className="input-group">
-            <label>Email *</label>
-            <input type="text" name="email" required onChange={handleChange} />
-          </div>
-
-          <div className="input-group">
-            <label>Última Classe Concluída *</label>
-            <select name="ultima_classe" onChange={handleChange}>
-              <option value="">Selecione</option>
-              <option value="10º classe">10º classe</option>
-              <option value="12º classe">12º classe</option>
-              <option value="Outro">Outro</option>
-            </select>
-          </div>
-
-          <div className="input-group">
-            <label>Telefone de Emergência *</label>
-            <input
-              type="text"
-              name="telefone_emergencia"
-              required
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="input-group">
-            <label>Nome do Contato de Emergência *</label>
-            <input
-              type="text"
-              name="contato_nome"
-              required
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="input-group">
-            <label>Tipo Sanguíneo</label>
-            <select name="tipo_sanguineo" onChange={handleChange}>
-              <option value="">Selecione</option>
-              <option value="A+">A+</option>
-              <option value="A-">A-</option>
-              <option value="B+">B+</option>
-              <option value="B-">B-</option>
-              <option value="O+">O+</option>
-              <option value="O-">O-</option>
-              <option value="AB+">AB+</option>
-              <option value="AB-">AB-</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="input-group full-width">
-          <label>Documento de Candidatura (PDF ou Imagem) *</label>
-          <input
-            type="file"
-            accept=".pdf,image/*"
-            onChange={(e) => setArquivo(e.target.files[0])}
-            required
-          />
-        </div>
-
-        <button type="submit" disabled={loading} className="btn-enviar">
-          {loading ? "Processando..." : "Enviar Inscrição"}
-        </button>
-      </form>
+        </form>
+      </div>
     </div>
   );
 };

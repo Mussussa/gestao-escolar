@@ -1,80 +1,152 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* VARIÁVEIS */
+:root {
+  --azul-confianca: #2C3E50;
+  --azul-foco: #3498DB;
+  --verde-sucesso: #27AE60;
+  --amarelo-atencao: #F1C40F;
+  --branco-fundo: #F4F7F6;
+  --cinza-borda: #E0E4E8;
+  --cinza-texto: #5D6D7E;
+  --vermelho-erro: #E74C3C;
+  --nav-altura: 80px; /* Ajuste conforme a altura da navbar */
+}
+
+/* CONTAINER PRINCIPAL */
 .inscricao-container {
   display: flex;
   justify-content: center;
-  align-items: center;
-  padding: 40px 20px;
-  background-color: #f4f7f6;
+  align-items: flex-start; /* começa abaixo da navbar */
+  padding: calc(var(--nav-altura) + 20px) 20px 40px;
+  background-color: var(--branco-fundo);
   min-height: 100vh;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.inscricao-form {
+/* CARD DO FORMULÁRIO */
+.inscricao-card {
   background: white;
-  padding: 30px;
+  padding: 3vh 3vw;
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  box-shadow: 0 1vh 2vh rgba(0,0,0,0.1);
   max-width: 800px;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
 }
 
-.inscricao-form h2 {
-  color: #2c3e50;
-  margin-bottom: 10px;
+/* HEADER */
+.inscricao-header {
   text-align: center;
+  margin-bottom: 3vh;
 }
 
-.inscricao-form p {
+.inscricao-icon {
+  font-size: 4vh;
+  color: var(--azul-foco);
+  margin-bottom: 1vh;
+}
+
+.inscricao-title {
+  color: var(--azul-confianca);
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  margin-bottom: 1vh;
+}
+
+.inscricao-subtitle {
+  color: var(--cinza-texto);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+/* ALERTAS */
+.alert {
+  padding: 1vh 2vw;
+  border-radius: 6px;
+  margin-bottom: 2vh;
   text-align: center;
-  color: #7f8c8d;
-  margin-bottom: 30px;
+  font-size: 1rem;
+}
+
+.alert.sucesso {
+  background-color: #d4edda;
+  color: #155724;
+  border: 1px solid #c3e6cb;
+}
+
+.alert.erro {
+  background-color: #f8d7da;
+  color: #721c24;
+  border: 1px solid #f5c6cb;
+}
+
+/* FORMULÁRIO */
+.inscricao-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2vh;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 2vh 2vw;
 }
 
+/* INPUTS */
 .input-group {
   display: flex;
   flex-direction: column;
 }
 
 .input-group label {
-  font-size: 14px;
+  font-size: 0.9rem;
   font-weight: 600;
-  margin-bottom: 6px;
-  color: #34495e;
+  margin-bottom: 0.5vh;
+  color: var(--azul-confianca);
+  display: flex;
+  align-items: center;
+  gap: 0.5vh;
 }
 
-.input-group input, .input-group select {
-  padding: 10px;
-  border: 1px solid #dcdde1;
+.input-group input,
+.input-group select {
+  padding: 1vh 1vw;
+  border: 1px solid var(--cinza-borda);
   border-radius: 6px;
-  font-size: 16px;
+  font-size: 1rem;
   transition: border-color 0.3s;
 }
 
-.input-group input:focus {
-  border-color: #3498db;
+.input-group input:focus,
+.input-group select:focus {
+  border-color: var(--azul-foco);
   outline: none;
 }
 
+/* FULL WIDTH */
 .full-width {
   grid-column: span 2;
-  margin-top: 15px;
 }
 
+/* BOTÃO */
 .btn-enviar {
   width: 100%;
-  padding: 14px;
-  background-color: #27ae60;
+  padding: 1.5vh;
+  background-color: var(--verde-sucesso);
   color: white;
   border: none;
   border-radius: 6px;
-  font-size: 18px;
+  font-size: 1rem;
   font-weight: bold;
   cursor: pointer;
-  margin-top: 30px;
   transition: background 0.3s;
 }
 
@@ -84,19 +156,52 @@
 
 .btn-enviar:disabled {
   background-color: #95a5a6;
+  cursor: not-allowed;
 }
 
-.alert {
-  padding: 15px;
-  border-radius: 6px;
-  margin-bottom: 20px;
+/* LEGAL INFO */
+.legal-info {
+  margin-top: 2vh;
   text-align: center;
+  font-size: 0.8rem;
+  color: var(--cinza-texto);
 }
 
-.alert.sucesso { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-.alert.erro { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+/* FILE UPLOAD */
+.file-upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
 
+.file-upload input[type="file"] {
+  display: none;
+}
+
+.file-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5vw;
+  padding: 1vh 1vw;
+  border: 1px solid var(--cinza-borda);
+  border-radius: 6px;
+  cursor: pointer;
+  background-color: #f4f7f6;
+  font-size: 0.95rem;
+  width: 100%;
+}
+
+/* RESPONSIVO */
 @media (max-width: 600px) {
-  .form-grid { grid-template-columns: 1fr; }
-  .full-width { grid-column: span 1; }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width {
+    grid-column: span 1;
+  }
+
+  .inscricao-card {
+    padding: 4vh 5vw;
+  }
 }

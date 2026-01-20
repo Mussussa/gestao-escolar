@@ -5,6 +5,23 @@ import {
   NavLink,
   Navigate,
 } from "react-router-dom";
+
+// Ícones Profissionais
+import {
+  FaHome,
+  FaUserPlus,
+  FaLock,
+  FaCogs,
+  FaChartBar,
+  FaBell,
+  FaClipboardList,
+  FaChalkboardTeacher,
+  FaMoneyBillWave,
+  FaUserGraduate,
+  FaCalendarAlt,
+  FaSignOutAlt,
+} from "react-icons/fa";
+
 import Login from "./pages/Login";
 import Configuracoes from "./pages/Configuracoes";
 import DiretorDashboard from "./pages/DiretorDashboard";
@@ -15,53 +32,84 @@ import GestaoMatriculas from "./pages/GestaoMatriculas";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Inscricao from "./pages/Inscricao";
 import DashboardAluno from "./pages/DashboardAluno";
-import PainelPropinas from "./pages/PainelPropinas";  
+import PainelPropinas from "./pages/PainelPropinas";
 import "./App.css";
 
 function App() {
   const userJson = localStorage.getItem("usuario");
   const user = userJson ? JSON.parse(userJson) : null;
 
+  // Estilo auxiliar para alinhar ícone e texto
+  const iconStyle = {
+    marginRight: "8px",
+    fontSize: "1.1em",
+    verticalAlign: "middle",
+  };
+
   return (
     <Router>
       {/* Navbar Pública */}
       <nav className="navbar-public no-print">
-        <NavLink to="/" className="nav-link">🏠 Início</NavLink>
-        <NavLink to="/inscricao" className="nav-link">📝 Inscrição</NavLink>
-        {!user && <NavLink to="/login" className="nav-link">🔐 Login</NavLink>}
+        <NavLink to="/" className="nav-link">
+          <FaHome style={iconStyle} /> Início
+        </NavLink>
+        <NavLink to="/inscricao" className="nav-link">
+          <FaUserPlus style={iconStyle} /> Inscrição
+        </NavLink>
+        {!user && (
+          <NavLink to="/login" className="nav-link">
+            <FaLock style={iconStyle} /> Login
+          </NavLink>
+        )}
       </nav>
 
       {/* O Menu Principal (Privado) */}
       {user && (
         <nav className="navbar no-print">
           {user.role === "configuracoes" && (
-            <NavLink to="/configuracoes" className="nav-link">⚙️ Estrutura</NavLink>
+            <NavLink to="/configuracoes" className="nav-link">
+              <FaCogs style={iconStyle} /> Estrutura
+            </NavLink>
           )}
 
           {(user.role === "admin" || user.role === "diretor") && (
             <>
-              <NavLink to="/diretor" className="nav-link">📊 Painel Direção</NavLink>
-              <NavLink to="/diretor/matriculas" className="nav-link">🔔 Pendências</NavLink>
+              <NavLink to="/diretor" className="nav-link">
+                <FaChartBar style={iconStyle} /> Painel Direção
+              </NavLink>
+              <NavLink to="/diretor/matriculas" className="nav-link">
+                <FaBell style={iconStyle} /> Pendências
+              </NavLink>
             </>
           )}
 
           {(user.role === "matricula" || user.role === "admin") && (
-            <NavLink to="/diretor/matriculas" className="nav-link">🔔 Gestão de Matrículas</NavLink>
+            <NavLink to="/diretor/matriculas" className="nav-link">
+              <FaClipboardList style={iconStyle} /> Gestão de Matrículas
+            </NavLink>
           )}
 
           {user.role === "professor" && (
-            <NavLink to="/professor" className="nav-link">📝 Meu Diário</NavLink>
+            <NavLink to="/professor" className="nav-link">
+              <FaChalkboardTeacher style={iconStyle} /> Meu Diário
+            </NavLink>
           )}
 
           {/* AJUSTE AQUI: Role 'propina' ou 'admin' podem ver o financeiro */}
           {(user.role === "propina" || user.role === "admin") && (
-            <NavLink to="/propinas" className="nav-link">💰 Gestão Financeira</NavLink>
+            <NavLink to="/propinas" className="nav-link">
+              <FaMoneyBillWave style={iconStyle} /> Gestão Financeira
+            </NavLink>
           )}
 
           {user.role === "aluno" && (
             <>
-              <NavLink to="/dashboard-aluno" className="nav-link">🎓 Meu Painel</NavLink>
-              <NavLink to="/meu-horario" className="nav-link">📅 Horário</NavLink>
+              <NavLink to="/dashboard-aluno" className="nav-link">
+                <FaUserGraduate style={iconStyle} /> Meu Painel
+              </NavLink>
+              <NavLink to="/meu-horario" className="nav-link">
+                <FaCalendarAlt style={iconStyle} /> Horário
+              </NavLink>
             </>
           )}
 
@@ -71,9 +119,8 @@ function App() {
               window.location.href = "/";
             }}
             className="nav-link btn-sair"
-            style={{ marginLeft: "auto", background: "transparent", border: "none", color: "white", cursor: "pointer" }}
           >
-            Sair (Logout)
+            <FaSignOutAlt /> Sair
           </button>
         </nav>
       )}
@@ -114,7 +161,7 @@ function App() {
             }
           />
 
-          {/* PAINEL DE PROPINAS (Acessível por Admin e Role Propina) */}
+          {/* PAINEL DE PROPINAS */}
           <Route
             path="/propinas"
             element={

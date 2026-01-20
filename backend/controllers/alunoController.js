@@ -1,8 +1,19 @@
-const { Aluno, Turma, Curso, Disciplina, Horario, Professor, Nota , Presenca , Aviso, Op, Sequelize} = require("../models");
+const {
+  Aluno,
+  Turma,
+  Curso,
+  Disciplina,
+  Horario,
+  Professor,
+  Nota,
+  Presenca,
+  Aviso,
+  Op,
+  Sequelize,
+} = require("../models");
 
 exports.obterPainelAcademico = async (req, res) => {
   try {
-    // O id vem do middleware de autenticação (req.usuarioId)
     const usuarioId = req.usuarioId;
 
     const aluno = await Aluno.findOne({
@@ -20,6 +31,11 @@ exports.obterPainelAcademico = async (req, res) => {
             }
           ]
         }
+      ],
+      // Garante que o JSON venha ordenado por dia e tempo
+      order: [
+        [{ model: Turma, as: 'turma' }, { model: Horario, as: 'horarios' }, 'dia_semana', 'ASC'],
+        [{ model: Turma, as: 'turma' }, { model: Horario, as: 'horarios' }, 'ordem_tempo', 'ASC']
       ]
     });
 
@@ -36,11 +52,11 @@ exports.obterPainelAcademico = async (req, res) => {
 exports.obterNotasAluno = async (req, res) => {
   try {
     const aluno = await Aluno.findOne({ where: { usuarioId: req.usuarioId } });
-    
+
     const notas = await Nota.findAll({
       where: { alunoId: aluno.id },
       include: [{ model: Disciplina, as: "disciplina", attributes: ["nome"] }],
-      order: [["createdAt", "DESC"]]
+      order: [["createdAt", "DESC"]],
     });
 
     res.json(notas);
@@ -49,34 +65,31 @@ exports.obterNotasAluno = async (req, res) => {
   }
 };
 
-
-
-
 exports.obterFaltasAluno = async (req, res) => {
   try {
     const aluno = await Aluno.findOne({ where: { usuarioId: req.usuarioId } });
-    
+
     if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
 
     const resumoFaltas = await Presenca.findAll({
-      where: { 
+      where: {
         alunoId: aluno.id,
-        status: 'F' 
+        status: "F",
       },
       attributes: [
-        'disciplinaId',
+        "disciplinaId",
         // MUDANÇA AQUI: Usamos o nome da tabela no COUNT para evitar ambiguidade
-        [Sequelize.fn('COUNT', Sequelize.col('Presenca.id')), 'totalFaltas']
+        [Sequelize.fn("COUNT", Sequelize.col("Presenca.id")), "totalFaltas"],
       ],
       include: [
-        { 
-          model: Disciplina, 
-          as: 'disciplina', 
-          attributes: ['nome'] 
-        }
+        {
+          model: Disciplina,
+          as: "disciplina",
+          attributes: ["nome"],
+        },
       ],
       // MUDANÇA AQUI: Garantimos que o Group By use o caminho completo
-      group: ['Presenca.disciplinaId', 'disciplina.id']
+      group: ["Presenca.disciplinaId", "disciplina.id"],
     });
 
     res.json(resumoFaltas);
@@ -85,7 +98,6 @@ exports.obterFaltasAluno = async (req, res) => {
     res.status(500).json({ erro: "Erro ao carregar resumo de faltas." });
   }
 };
-
 
 exports.obterAvisosAluno = async (req, res) => {
   try {
@@ -97,12 +109,12 @@ exports.obterAvisosAluno = async (req, res) => {
       where: {
         [Sequelize.Op.or]: [
           { cursoId: null, turmaId: null }, // Avisos para toda a escola
-          { cursoId: aluno.cursoId },       // Avisos do curso dele
-          { turmaId: aluno.turmaId }        // Avisos da turma dele
-        ]
+          { cursoId: aluno.cursoId }, // Avisos do curso dele
+          { turmaId: aluno.turmaId }, // Avisos da turma dele
+        ],
       },
-      order: [['createdAt', 'DESC']],
-      limit: 10 // Mostrar apenas os 10 mais recentes
+      order: [["createdAt", "DESC"]],
+      limit: 10, // Mostrar apenas os 10 mais recentes
     });
 
     res.json(avisos);
