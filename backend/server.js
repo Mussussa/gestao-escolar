@@ -22,6 +22,7 @@ app.use(express.urlencoded({ extended: true }));
 // --- ARQUIVOS ESTÁTICOS ---
 // Mantendo seu padrão: o front acessa via http://localhost:5000/files/matriculas/arquivo.pdf
 app.use('/files', express.static(path.join(__dirname, 'uploads')));
+app.use('/comprovativos', express.static(path.join(__dirname, 'uploads/comprovativos')));
 
 // --- SINCRONIZAÇÃO COM O BANCO ---
 async function syncDB() {

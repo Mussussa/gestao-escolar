@@ -1,0 +1,155 @@
+/* Container Principal */
+.financeiro-aluno-container {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: #f9f9f9;
+    min-height: 80vh;
+}
+
+.fin-header {
+    margin-bottom: 30px;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
+}
+
+.fin-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.fin-header p {
+    color: #7f8c8d;
+    margin-top: 5px;
+}
+
+/* Tabela Responsiva */
+.tabela-scroll {
+    overflow-x: auto;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}
+
+.tabela-fin {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tabela-fin th {
+    background-color: #f4f6f8;
+    color: #5d6d7e;
+    padding: 15px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+}
+
+.tabela-fin td {
+    padding: 15px;
+    border-bottom: 1px solid #f0f0f0;
+    vertical-align: middle;
+}
+
+/* Cores por Status na Linha */
+.linha-pago { background-color: rgba(46, 204, 113, 0.02); }
+.linha-atrasado { background-color: rgba(231, 76, 60, 0.02); }
+
+/* Badges de Status */
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.status-badge.pago { background: #d4edda; color: #155724; }
+.status-badge.atrasado { background: #f8d7da; color: #721c24; }
+.status-badge.pendente { background: #fff3cd; color: #856404; }
+
+/* Valores e Multas */
+.valor-original {
+    text-decoration: line-through;
+    color: #95a5a6;
+    font-size: 0.85rem;
+    margin-right: 5px;
+}
+
+.multa-aviso {
+    color: #e74c3c;
+    font-size: 0.7rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+/* Botão de Download PDF */
+.btn-recibo {
+    background-color: #e74c3c;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.3s;
+    font-weight: 500;
+}
+
+.btn-recibo:hover {
+    background-color: #c0392b;
+}
+
+/* Referência de Pagamento */
+.ref-pagamento {
+    background: #f8f9fa;
+    padding: 8px;
+    border-radius: 5px;
+    border: 1px dashed #ced4da;
+    text-align: center;
+}
+
+.ref-pagamento code {
+    display: block;
+    font-size: 1rem;
+    color: #2c3e50;
+    font-weight: bold;
+    margin-top: 3px;
+}
+
+/* Informativo Final */
+.informativo-fin {
+    margin-top: 30px;
+    background: #e9ecef;
+    padding: 15px;
+    border-radius: 8px;
+    color: #495057;
+}
+
+.informativo-fin h4 {
+    margin: 0 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.informativo-fin ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 0.9rem;
+}
+
+.loader {
+    text-align: center;
+    padding: 50px;
+    font-size: 1.2rem;
+    color: #3498db;
+}

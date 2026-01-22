@@ -1,6 +1,6 @@
 const { Pagamento, Aluno, Curso, Sequelize } = require('../models');
 const { Op } = Sequelize;
-
+const { gerarReciboOficial } = require('../utils/geradorPdf');
 // Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
 const aplicarMultasProgressivas = async () => {
   const hoje = new Date();
@@ -152,25 +152,45 @@ exports.listarPagamentosMural = async (req, res) => {
   }
 };
 // 3. Aprovar Pagamento (Manual pelo Diretor)
+
 exports.aprovarPagamento = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const pagamento = await Pagamento.findByPk(id);
+    try {
+        const { id } = req.params;
 
-    if (!pagamento) return res.status(404).json({ erro: "Registro não encontrado." });
-    if (pagamento.status === 'pago') return res.status(400).json({ erro: "Este pagamento já foi aprovado." , mensagem: "Este pagamento já foi aprovado." });
+        // Buscamos o pagamento incluindo os dados do Aluno para o PDF
+        const pagamento = await Pagamento.findByPk(id, {
+            include: [{ model: Aluno, as: 'aluno' }]
+        });
 
-    await pagamento.update({
-      status: 'pago',
-      valor_pago: pagamento.valor_atual, // O valor final é o que estava calculado no momento
-      data_confirmacao: new Date()
-    });
+        if (!pagamento) return res.status(404).json({ erro: "Registro não encontrado." });
+        if (pagamento.status === 'pago') return res.status(400).json({ erro: "Este pagamento já foi liquidado." });
 
-    res.json({ mensagem: "Pagamento aprovado com sucesso!", valorRecebido: pagamento.valor_atual });
-  } catch (error) {
-    console.error("Erro ao aprovar pagamento:", error);
-    res.status(400).json({ erro: "Erro ao processar aprovação."  , mensagem: "Erro ao processar aprovação."});
-  }
+        const valorFinal = pagamento.valor_atual;
+
+        // 1. Geramos o PDF fisicamente no servidor
+        // Passamos os dados necessários para o layout
+        const urlRelativaPdf = await gerarReciboOficial(
+            { ...pagamento.dataValues, valor_pago: valorFinal }, 
+            pagamento.aluno
+        );
+
+        // 2. Atualizamos o banco de dados com o status e o caminho do arquivo
+        await pagamento.update({
+            status: 'pago',
+            valor_pago: valorFinal,
+            data_confirmacao: new Date(),
+            talao_url: urlRelativaPdf // Aqui o sistema guarda o link do PDF gerado
+        });
+
+        res.json({ 
+            mensagem: "Pagamento confirmado e recibo gerado!", 
+            recibo: urlRelativaPdf 
+        });
+
+    } catch (error) {
+        console.error("Erro na aprovação:", error);
+        res.status(500).json({ erro: "Falha ao processar pagamento e gerar recibo." });
+    }
 };
 
 // Função para gerar fatura inicial ou mensal

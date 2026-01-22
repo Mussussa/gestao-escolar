@@ -24,8 +24,18 @@ exports.getAlunosPorTurma = async (req, res) => {
     const { turmaId } = req.params;
     const alunos = await Aluno.findAll({
       where: { turmaId },
+      // Definimos apenas os campos que o frontend REALMENTE precisa
+      attributes: [
+        'id', 
+        'nome', 
+        'status', 
+        'progresso', 
+        'pago', 
+        'numero_chamada'
+      ],
       order: [['nome', 'ASC']]
     });
+    
     res.json(alunos);
   } catch (e) {
     res.status(400).json({ erro: e.message });

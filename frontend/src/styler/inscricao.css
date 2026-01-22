@@ -70,11 +70,35 @@
 .alert {
   padding: 1vh 2vw;
   border-radius: 6px;
-  margin-bottom: 2vh;
   text-align: center;
   font-size: 1rem;
+  color: var(--amarelo-atencao);
+  background-color: #34495e;
+  /* Posicionamento fixo no topo para deslizar */
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  min-width: 300px;
+  box-shadow: 0 4px 6px rgba(124, 92, 241, 0.1);
+
+  /* Animação: 0.5s para entrar, fica parado, e você pode controlar a saída */
+  animation: slideDown 0.5s ease-out forwards;
 }
 
+@keyframes slideDown {
+  from {
+    top: -100px; /* Começa fora da tela (em cima) */
+    opacity: 0;
+  }
+  to {
+    top: 15vh;   /* Para na posição final */
+    opacity: 1;
+  }
+}
+
+/* Mantenha suas cores de sucesso e erro */
 .alert.sucesso {
   background-color: #d4edda;
   color: #155724;
@@ -82,9 +106,9 @@
 }
 
 .alert.erro {
-  background-color: #f8d7da;
-  color: #721c24;
-  border: 1px solid #f5c6cb;
+  background-color: #ca3340;
+  color: #d8c6c8;
+  border: 1px solid #1d1b1b;
 }
 
 /* FORMULÁRIO */

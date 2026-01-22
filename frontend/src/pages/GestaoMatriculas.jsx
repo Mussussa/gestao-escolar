@@ -72,7 +72,7 @@ const GestaoMatriculas = () => {
             <tr>
               <th>Nome Completo</th>
               <th>Usuário</th>
-              <th>Progresso</th>
+              {/* <th>Progresso</th> */}
               <th>Documento</th>
               <th>Ação</th>
             </tr>
@@ -82,7 +82,7 @@ const GestaoMatriculas = () => {
               <tr key={user.id}>
                 <td>{user.aluno?.nome}</td>
                 <td>{user.username}</td>
-                <td>{user.aluno?.progresso || 25}%</td>
+                {/* <td>{user.aluno?.progresso || 25}%</td> */}
                 <td>
                   {user.aluno?.documento_url && (
                     <a

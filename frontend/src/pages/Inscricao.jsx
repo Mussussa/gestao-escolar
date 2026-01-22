@@ -26,7 +26,8 @@ const Inscricao = () => {
     ultima_classe: "",
     telefone_emergencia: "",
     contato_nome: "",
-    tipo_sanguineo: ""
+    tipo_sanguineo: "",
+    alergias: "",
   });
 
   const [arquivo, setArquivo] = useState(null);
@@ -73,6 +74,20 @@ const Inscricao = () => {
   useEffect(() => {
     buscarcursos();
   }, []);
+
+  // Dentro do seu componente MeusPagamentos
+
+
+// Este useEffect monitora quando uma mensagem é escrita
+useEffect(() => {
+  if (mensagem.texto) {
+    const timer = setTimeout(() => {
+      setMensagem({ texto: '', tipo: '' }); // Limpa a mensagem após 5s
+    }, 5000);
+
+    return () => clearTimeout(timer); // Limpa o timer se o componente desmontar
+  }
+}, [mensagem]);
 
   return (
     <div className="inscricao-container">
@@ -231,6 +246,19 @@ const Inscricao = () => {
             </div>
           </div>
 
+                      {/* Nome Completo */}
+            <div className="input-group">
+              <label>
+                <FaUser /> Descreva suas alergias ou doenças crônicas
+              </label>
+              <input
+                type="text"
+                name="alergias"
+                onChange={handleChange}
+                placeholder="Digite suas alergias ou doenças crônicas"
+              />
+            </div>
+
           {/* Documento */}
           <div className="input-group full-width">
             <label>
@@ -245,7 +273,7 @@ const Inscricao = () => {
                 id="documento"
               />
               <label htmlFor="documento" className="file-label">
-                <FaFilePdf /> {arquivo ? arquivo.name : "Escolher arquivo (PDF ou Imagem)"}
+                <FaFilePdf /> {arquivo ? arquivo.name : "Escolher arquivo (PDF)"}
               </label>
             </div>
           </div>

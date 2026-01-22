@@ -35,7 +35,7 @@ module.exports = (sequelize) => {
       type: DataTypes.ENUM('pendente', 'doc_aprovado', 'aguardando_pagamento', 'matriculado', 'concluido'),
       defaultValue: 'pendente' 
     },
-    progresso: { type: DataTypes.INTEGER, defaultValue: 25 }, // Começa em 25% ao enviar
+    progresso: { type: DataTypes.INTEGER, defaultValue: 75 }, // Começa em 75% ao enviar
     pago: { type: DataTypes.BOOLEAN, defaultValue: false },
     
     // --- RELAÇÕES ---

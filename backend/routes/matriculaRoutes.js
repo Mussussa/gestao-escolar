@@ -106,7 +106,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
     }
 
     // Trava de segurança: Aluno já matriculado
-    if (aluno.status === "matriculado" || aluno.turmaId) {
+    if (aluno.status === "doc_aprovado" || aluno.turmaId) {
       await t.rollback();
       return res.status(400).json({ 
         erro: "Este aluno já foi aprovado e alocado anteriormente." 
@@ -141,7 +141,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
     }
 
     // 6. EFETUAR A MATRÍCULA
-    aluno.status = "matriculado"; 
+    aluno.status = "doc_aprovado"; 
     aluno.progresso = 100;
     aluno.turmaId = turmaSelecionada.id; 
     await aluno.save({ transaction: t });

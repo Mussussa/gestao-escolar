@@ -42,7 +42,7 @@ const StatusMatricula = ({ usuarioId }) => {
 
   // CONFIGURAÇÃO DE STATUS ATUALIZADA PARA O SEU BACKEND
   const statusConfig = {
-    matriculado: {
+    doc_aprovado: {
       texto: 'Matrícula Concluída',
       detalhe: 'Você já possui acesso total ao sistema.',
       icone: <FaCheckCircle />,
@@ -54,12 +54,7 @@ const StatusMatricula = ({ usuarioId }) => {
       icone: <FaHourglassHalf />,
       cor: 'warning'
     },
-    doc_aprovado: {
-      texto: 'Documento Aprovado',
-      detalhe: 'Aguardando alocação de turma',
-      icone: <FaCheckCircle />,
-      cor: 'info'
-    }
+
   };
 
   const status = statusConfig[aluno.status] || {

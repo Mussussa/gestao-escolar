@@ -10,7 +10,8 @@ exports.inscreverCandidato = async (req, res) => {
       nome, username, senha, 
       email, ultima_classe, 
       telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId, // Pegando do req.body
+      cursoId,
+      alergias, // Pegando do req.body
     } = req.body;
 
     // 1. Verificar se o username já existe
@@ -46,7 +47,8 @@ exports.inscreverCandidato = async (req, res) => {
       usuarioId: novoUsuario.id,
       documento_url: documentoPath,
       status: 'pendente',
-      pago: false
+      pago: false,
+      alergias, // Salvando alergias no banco
     }, { transaction: t });
 
     // Se tudo deu certo, confirma no banco

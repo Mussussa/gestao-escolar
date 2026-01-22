@@ -8,6 +8,7 @@ const {
   Nota,
   Presenca,
   Aviso,
+  Pagamento,
   Sequelize,
 } = require("../models");
 
