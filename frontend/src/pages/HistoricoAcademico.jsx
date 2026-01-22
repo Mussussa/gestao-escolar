@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import api from '../api/api';
-import '../styler/dashboard.css'; // Reutilizando os estilos base
+import React, { useEffect, useState } from "react";
+import api from "../api/api";
+import "../styler/dashboard.css"; // Reutilizando os estilos base
 
 const HistoricoAcademico = () => {
   const [dados, setDados] = useState({ notas: [], faltas: [] });
@@ -16,12 +16,12 @@ const HistoricoAcademico = () => {
       // Enviamos o ano como query parameter para o backend filtrar
       const [notasRes, faltasRes] = await Promise.all([
         api.get(`/aluno/notas?ano=${ano}`),
-        api.get(`/aluno/faltas?ano=${ano}`)
+        api.get(`/aluno/faltas?ano=${ano}`),
       ]);
 
       setDados({
         notas: notasRes.data,
-        faltas: faltasRes.data
+        faltas: faltasRes.data,
       });
     } catch (error) {
       console.error("Erro ao carregar histórico:", error);
@@ -41,8 +41,10 @@ const HistoricoAcademico = () => {
         <div className="filtro-ano">
           <label>Filtrar por Ano: </label>
           <select value={ano} onChange={(e) => setAno(e.target.value)}>
-            {anosDisponiveis.map(a => (
-              <option key={a} value={a}>{a}</option>
+            {anosDisponiveis.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
             ))}
           </select>
         </div>
@@ -53,8 +55,13 @@ const HistoricoAcademico = () => {
       ) : (
         <div className="dash-grid">
           {/* TABELA DE NOTAS DETALHADA */}
-          <section className="dash-card notas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
-            <h3><i className="fas fa-graduation-cap"></i> Notas de {ano}</h3>
+          <section
+            className="dash-card notas"
+            style={{ gridColumn: "1 / -1", maxHeight: "none" }}
+          >
+            <h3>
+              <i className="fas fa-graduation-cap"></i> Notas de {ano}
+            </h3>
             <div className="table-responsive">
               <table className="mini-table">
                 <thead>
@@ -70,17 +77,25 @@ const HistoricoAcademico = () => {
                     dados.notas.map((n, idx) => (
                       <tr key={idx}>
                         <td>{n.disciplina?.nome}</td>
-                        <td>{n.tipo || 'Avaliação'}</td>
+                        <td>{n.tipo || "Avaliação"}</td>
                         <td>{new Date(n.createdAt).toLocaleDateString()}</td>
                         <td>
-                          <b className={Number(n.valor) < 10 ? 'nota-baixa' : 'nota-alta'}>
+                          <b
+                            className={
+                              Number(n.valor) < 10 ? "nota-baixa" : "nota-alta"
+                            }
+                          >
                             {n.valor}
                           </b>
                         </td>
                       </tr>
                     ))
                   ) : (
-                    <tr><td colSpan="4" className="vazio">Nenhuma nota encontrada para este ano.</td></tr>
+                    <tr>
+                      <td colSpan="4" className="vazio">
+                        Nenhuma nota encontrada para este ano.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>
@@ -88,14 +103,19 @@ const HistoricoAcademico = () => {
           </section>
 
           {/* RESUMO DE FALTAS */}
-          <section className="dash-card faltas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
-            <h3><i className="fas fa-user-times"></i> Faltas Acumuladas em {ano}</h3>
+          <section
+            className="dash-card faltas"
+            style={{ gridColumn: "1 / -1", maxHeight: "none" }}
+          >
+            <h3>
+              <i className="fas fa-user-times"></i> Faltas Acumuladas em {ano}
+            </h3>
             <div className="table-responsive">
               <table className="mini-table">
                 <thead>
                   <tr>
-                    <th>Disciplina</th>
-                    <th>Total de Faltas</th>
+                    <th>Disciplina / Datas</th>
+                    <th style={{ textAlign: "center" }}>Total</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -103,13 +123,73 @@ const HistoricoAcademico = () => {
                   {dados.faltas.length > 0 ? (
                     dados.faltas.map((f, idx) => (
                       <tr key={idx}>
-                        <td>{f.disciplina?.nome}</td>
-                        <td className={f.totalFaltas > 10 ? 'critico' : ''}>{f.totalFaltas}</td>
-                        <td>{f.totalFaltas > 15 ? 'Risco de Reprovação' : 'Regular'}</td>
+                        <td>
+                          <div style={{ fontWeight: "bold", color: "#333" }}>
+                            {f.disciplina?.nome}
+                          </div>
+                          {/* Lista de datas formatadas em tamanho menor */}
+                          <div
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "#666",
+                              marginTop: "4px",
+                            }}
+                          >
+                            <i
+                              className="far fa-calendar-alt"
+                              style={{ marginRight: "5px" }}
+                            ></i>
+                            {f.datasFaltas && f.datasFaltas.length > 0
+                              ? f.datasFaltas
+                                  .map((d) =>
+                                    new Date(d).toLocaleDateString("pt-BR"),
+                                  )
+                                  .join(", ")
+                              : "Sem datas registradas"}
+                          </div>
+                        </td>
+                        <td
+                          className={
+                            parseInt(f.totalFaltas) > 10 ? "critico" : ""
+                          }
+                          style={{ textAlign: "center", fontWeight: "bold" }}
+                        >
+                          {f.totalFaltas}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${parseInt(f.totalFaltas) > 15 ? "erro" : "sucesso"}`}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "4px",
+                              fontSize: "0.8rem",
+                              backgroundColor:
+                                parseInt(f.totalFaltas) > 15
+                                  ? "#f8d7da"
+                                  : "#d4edda",
+                              color:
+                                parseInt(f.totalFaltas) > 15
+                                  ? "#721c24"
+                                  : "#155724",
+                            }}
+                          >
+                            {parseInt(f.totalFaltas) > 15
+                              ? "Risco de Reprovação"
+                              : "Regular"}
+                          </span>
+                        </td>
                       </tr>
                     ))
                   ) : (
-                    <tr><td colSpan="3" className="vazio">Nenhuma falta registrada.</td></tr>
+                    <tr>
+                      <td
+                        colSpan="3"
+                        className="vazio"
+                        style={{ textAlign: "center", padding: "20px" }}
+                      >
+                        Nenhuma falta registrada.
+                      </td>
+                    </tr>
                   )}
                 </tbody>
               </table>

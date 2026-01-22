@@ -26,23 +26,39 @@ exports.obterPainelAcademico = async (req, res) => {
           as: "turma",
           include: [
             { model: Curso, as: "curso", attributes: ["nome", "duracao_anos"] },
-            { 
-              model: Horario, 
+            {
+              model: Horario,
               as: "horarios",
-              include: [{ model: Disciplina, as: "disciplina", attributes: ["nome"] }]
-            }
-          ]
-        }
+              include: [
+                { model: Disciplina, as: "disciplina", attributes: ["nome"] },
+              ],
+            },
+          ],
+        },
       ],
       // Garante que o JSON venha ordenado por dia e tempo
       order: [
-        [{ model: Turma, as: 'turma' }, { model: Horario, as: 'horarios' }, 'dia_semana', 'ASC'],
-        [{ model: Turma, as: 'turma' }, { model: Horario, as: 'horarios' }, 'ordem_tempo', 'ASC']
-      ]
+        [
+          { model: Turma, as: "turma" },
+          { model: Horario, as: "horarios" },
+          "dia_semana",
+          "ASC",
+        ],
+        [
+          { model: Turma, as: "turma" },
+          { model: Horario, as: "horarios" },
+          "ordem_tempo",
+          "ASC",
+        ],
+      ],
     });
 
-    if (!aluno) return res.status(404).json({ erro: "Perfil de aluno não encontrado." });
-    if (!aluno.turmaId) return res.status(403).json({ erro: "Aluno ainda não vinculado a uma turma." });
+    if (!aluno)
+      return res.status(404).json({ erro: "Perfil de aluno não encontrado." });
+    if (!aluno.turmaId)
+      return res
+        .status(403)
+        .json({ erro: "Aluno ainda não vinculado a uma turma." });
 
     res.json(aluno);
   } catch (error) {
@@ -70,18 +86,18 @@ exports.obterNotasAluno = async (req, res) => {
     if (ano) {
       filtro.createdAt = {
         [Op.gte]: new Date(`${ano}-01-01T00:00:00.000Z`),
-        [Op.lte]: new Date(`${ano}-12-31T23:59:59.999Z`)
+        [Op.lte]: new Date(`${ano}-12-31T23:59:59.999Z`),
       };
     }
 
     const notas = await Nota.findAll({
       where: filtro,
       include: [
-        { 
-          model: Disciplina, 
-          as: "disciplina", 
-          attributes: ["nome"] 
-        }
+        {
+          model: Disciplina,
+          as: "disciplina",
+          attributes: ["nome"],
+        },
       ],
       order: [["createdAt", "DESC"]],
     });
@@ -102,9 +118,10 @@ exports.obterFaltasAluno = async (req, res) => {
     let filtro = { alunoId: aluno.id, status: "F" };
 
     if (ano) {
-      filtro.createdAt = {
-        [Op.gte]: new Date(`${ano}-01-01T00:00:00.000Z`),
-        [Op.lte]: new Date(`${ano}-12-31T23:59:59.999Z`)
+      // Dica: Use o campo 'data' diretamente se ele for DATEONLY no banco
+      filtro.data = {
+        [Op.gte]: `${ano}-01-01`,
+        [Op.lte]: `${ano}-12-31`,
       };
     }
 
@@ -113,11 +130,18 @@ exports.obterFaltasAluno = async (req, res) => {
       attributes: [
         "disciplinaId",
         [Sequelize.fn("COUNT", Sequelize.col("Presenca.id")), "totalFaltas"],
+        // ARRAY_AGG cria uma lista com todas as datas das faltas daquela disciplina
+        [Sequelize.fn("ARRAY_AGG", Sequelize.col("Presenca.data")), "datasFaltas"],
       ],
       include: [
-        { model: Disciplina, as: "disciplina", attributes: ["nome"] },
+        { 
+          model: Disciplina, 
+          as: "disciplina", 
+          attributes: ["nome"] 
+        }
       ],
-      group: ["Presenca.disciplinaId", "disciplina.id"],
+      // Importante: No PostgreSQL, campos incluídos devem estar no Group By
+      group: ["Presenca.disciplinaId", "disciplina.id", "disciplina.nome"],
     });
 
     res.json(resumoFaltas);
@@ -152,8 +176,6 @@ exports.obterAvisosAluno = async (req, res) => {
   }
 };
 
-
-
 // Adicione esta função ao seu arquivo alunoController.js
 
 exports.obterHistoricoPagamentos = async (req, res) => {
@@ -167,20 +189,28 @@ exports.obterHistoricoPagamentos = async (req, res) => {
 
     // 2. Atualiza multas antes de mostrar (opcional, mas garante precisão)
     // Se a função aplicarMultasProgressivas estiver no mesmo arquivo, chame-a
-    // await aplicarMultasProgressivas(); 
+    // await aplicarMultasProgressivas();
 
     // 3. Busca todos os pagamentos
     const pagamentos = await Pagamento.findAll({
       where: { alunoId: aluno.id },
       order: [
-        ['ano', 'DESC'],
-        ['data_vencimento', 'DESC']
+        ["ano", "DESC"],
+        ["data_vencimento", "DESC"],
       ],
       attributes: [
-        'id', 'mes', 'ano', 'valor_original', 'valor_atual', 
-        'valor_pago', 'status', 'data_vencimento', 'data_confirmacao', 
-        'referencia', 'talao_url'
-      ]
+        "id",
+        "mes",
+        "ano",
+        "valor_original",
+        "valor_atual",
+        "valor_pago",
+        "status",
+        "data_vencimento",
+        "data_confirmacao",
+        "referencia",
+        "talao_url",
+      ],
     });
 
     res.json(pagamentos);
