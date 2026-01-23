@@ -6,7 +6,7 @@ const Home = () => (
     <div>
       <FaGraduationCap size="10vw" color="#3498db" />
     </div>
-
+    <h1>UBUMTU - SIGE</h1>
     <h1>Bem-vindo ao Portal Acadêmico</h1>
 
     <p>

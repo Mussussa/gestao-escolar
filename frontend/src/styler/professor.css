@@ -642,3 +642,206 @@ thead {
     display: none !important;
   }
 }
+
+.active-fj {
+  background-color: #f59e0b !important; /* Laranja para alertar que é justificada */
+  color: white;
+}
+
+.input-justificativa {
+  margin-left: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 0.8rem;
+  width: 120px;
+}
+
+.status-selector {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.buscar-faltas-section {
+  margin-top: 20px;
+}
+
+.filtros-faltas {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.filtro-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.tabela-faltas th,
+.tabela-faltas td {
+  padding: 8px;
+}
+
+.btn-justificar {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+/* --- CONFIGURAÇÃO DE PESOS DINÂMICOS --- */
+.config-pesos-area {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border-top: 4px solid #2563eb;
+}
+
+.config-pesos-area h4 {
+  margin-bottom: 1rem;
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.config-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  background: white;
+  padding: 0.5rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.config-row input {
+  padding: 0.4rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+}
+
+.config-row input[type="number"] {
+  width: 70px;
+  text-align: center;
+}
+
+.config-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 1rem;
+}
+
+/* --- TABELA DA PAUTA DINÂMICA --- */
+.tabela-pauta {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  background: white;
+  font-size: 0.9rem;
+}
+
+.tabela-pauta thead th {
+  background: #1e293b;
+  color: white;
+  padding: 12px;
+  text-align: center;
+  border: 1px solid #334155;
+}
+
+.tabela-pauta thead th.bg-blue { background: #1e3a8a; }
+.tabela-pauta thead th.bg-orange { background: #9a3412; }
+.tabela-pauta thead th.bg-green { background: #166534; }
+
+.tabela-pauta tbody td {
+  padding: 10px;
+  border: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.tabela-pauta .nome-aluno {
+  text-align: left;
+  font-weight: 600;
+  color: #334155;
+  background: #f8fafc;
+}
+
+/* --- INPUTS DE NOTAS --- */
+.input-nota-pauta {
+  width: 60px;
+  padding: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  text-align: center;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.input-nota-pauta:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.bg-orange-light {
+  background-color: #fff7ed;
+  border-color: #fdba74;
+}
+
+.input-nota-pauta:disabled {
+  background: #f1f5f9;
+  cursor: not-allowed;
+  color: #94a3b8;
+}
+
+/* --- BADGES E STATUS --- */
+.badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge-green {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.badge-red {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.font-black { font-weight: 900; }
+
+.btn-config {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #64748b;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.btn-config:hover {
+  background: #475569;
+}
+
+.flex-gap {
+  display: flex;
+  gap: 0.8rem;
+}

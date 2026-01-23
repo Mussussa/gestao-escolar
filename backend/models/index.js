@@ -15,7 +15,8 @@ const models = {
   Presenca: require('./Presenca')(sequelize, DataTypes),
   Aviso: require('./Aviso')(sequelize, DataTypes),
   Pagamento: require('./Pagamento')(sequelize, DataTypes), // <--- Agora vai funcionar!
-};
+  ConfiguracaoAvaliacao:  require('./ConfiguracaoAvaliacao')(sequelize , DataTypes)
+}; 
 
 // 2. O LOOP QUE ATIVA AS RELAÇÕES
 Object.keys(models).forEach((modelName) => {

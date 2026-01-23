@@ -1,4 +1,6 @@
-const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario} = require("../models");
+const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Op} = require("../models");
+
+const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
 
 // 1. Ver o horário do próprio professor
 exports.getMeusHorarios = async (req, res) => {
@@ -61,15 +63,121 @@ const XLSX = require("xlsx");
 exports.salvarPresencas = async (req, res) => {
   try {
     const { presencas } = req.body; 
-    // O Sequelize vai criar ou atualizar se houver conflito de aluno/disciplina/data
+    
+    // Adicionei "justificativa" no updateOnDuplicate
     await Presenca.bulkCreate(presencas, { 
-      updateOnDuplicate: ["status"] 
+      updateOnDuplicate: ["status", "justificativa"] 
     });
+    
     res.json({ mensagem: "Chamada salva com sucesso!" });
   } catch (e) {
     res.status(400).json({ erro: "Erro ao salvar presenças: " + e.message });
   }
 };
+
+
+exports.justificarFalta = async (req, res) => {
+  try {
+    // 1. Tenta pegar o ID da URL (req.params.id) OU do corpo (req.body.presencaId)
+    const id = req.params.id || req.body.presencaId;
+    
+    // 2. O Frontend envia "justificativa", mas seu código antigo esperava "motivo". 
+    // Vamos aceitar os dois para evitar erros.
+    const { justificativa, motivo, status } = req.body;
+    const textoJustificativa = justificativa || motivo;
+
+    if (!id) {
+      return res.status(400).json({ erro: "ID da presença é obrigatório." });
+    }
+
+    if (!textoJustificativa) {
+      return res.status(400).json({ erro: "A justificativa é obrigatória." });
+    }
+
+    // 3. Busca a presença pelo ID
+    const presenca = await Presenca.findByPk(id);
+
+    if (!presenca) {
+      return res.status(404).json({ erro: "Registro de falta não encontrado." });
+    }
+
+    // 4. Atualiza o registro
+    await presenca.update({
+      status: status || 'FJ', // Se não vier status, assume FJ
+      justificativa: textoJustificativa
+    });
+
+    res.json({ 
+      mensagem: "Falta justificada com sucesso!",
+      dados: presenca 
+    });
+  } catch (e) {
+    console.error("Erro ao justificar:", e);
+    res.status(500).json({ erro: "Erro ao processar justificativa: " + e.message });
+  }
+};
+
+
+// No topo do professorController.js
+
+
+exports.getFaltasDoAluno = async (req, res) => {
+  try {
+    const { alunoId, disciplinaId } = req.query;
+
+    const faltas = await Presenca.findAll({
+      where: {
+        alunoId: alunoId,
+        disciplinaId: disciplinaId,
+        status: 'F' 
+      },
+      include: [{ model: Aluno, attributes: ['nome'] }], // Opcional: traz o nome do aluno junto
+      order: [['data', 'DESC']]
+    });
+
+    res.json(faltas);
+  } catch (e) {
+    res.status(400).json({ erro: "Erro ao buscar histórico: " + e.message });
+  }
+};
+
+
+
+
+exports.getFaltasPorData = async (req, res) => {
+  try {
+    const { alunoId, disciplinaId, data } = req.query;
+
+    // Tornamos o alunoId OPCIONAL na validação
+    if (!disciplinaId || !data) {
+      return res.status(400).json({ erro: "disciplinaId e data são obrigatórios." });
+    }
+
+    const filtro = {
+      disciplinaId,
+      status: 'F',
+      data: data
+    };
+
+    // Se o professor enviar um alunoId, filtramos por ele, senão, trazemos todos da disciplina
+    if (alunoId) {
+      filtro.alunoId = alunoId;
+    }
+
+    const faltas = await Presenca.findAll({
+      where: filtro,
+      include: [{ model: Aluno, as: 'aluno', attributes: ['nome'] }], 
+      order: [['data', 'DESC']]
+    });
+
+    res.json(faltas);
+  } catch (e) {
+    res.status(400).json({ erro: e.message });
+  }
+};
+
+
+
 
 // --- GERAR MODELO DE EXCEL PARA O PROFESSOR ---
 exports.gerarModeloFaltas = async (req, res) => {
@@ -170,3 +278,153 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
 
 
 
+
+// avalicoes 
+
+
+exports.configurarAvaliacoes = async (req, res) => {
+  try {
+    const { disciplinaId, testes } = req.body; 
+    // testes: [{ nome: "Teste 1", peso: 30 }, { nome: "Teste 2", peso: 70 }]
+
+    if (testes.length > 4) return res.status(400).json({ erro: "Máximo de 4 testes." });
+    
+    const soma = testes.reduce((acc, t) => acc + t.peso, 0);
+    if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
+
+    // Remove configurações antigas e cria novas (ou usa um Upsert)
+    await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
+    const configs = await ConfiguracaoAvaliacao.bulkCreate(
+      testes.map(t => ({ ...t, disciplinaId }))
+    );
+
+    res.json({ mensagem: "Configuração salva!", configs });
+  } catch (e) {
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+
+
+exports.obterPautaDisciplina = async (req, res) => {
+  try {
+    const { disciplinaId, turmaId } = req.params;
+
+    // 1. Busca os alunos e as notas
+    const alunos = await Aluno.findAll({
+      where: { turmaId },
+      include: [{ 
+        model: Nota, 
+        where: { disciplinaId },
+        required: false,
+        include: ['ConfiguracaoAvaliacao'] // Para saber o peso de cada nota
+      }]
+    });
+
+    // 2. Mapeia os alunos aplicando o Util de regras
+    const pauta = alunos.map(aluno => {
+      const notasFormatadas = aluno.Notas.map(n => ({
+        valor: n.valor,
+        peso: n.ConfiguracaoAvaliacao.peso
+      }));
+
+      // AQUI USAMOS O UTIL
+      const resultado = calcularResultadoFinal(notasFormatadas, aluno.notaExame);
+
+      return {
+        id: aluno.id,
+        nome: aluno.nome,
+        notas: aluno.Notas,
+        ...resultado
+      };
+    });
+
+    res.json(pauta);
+  } catch (e) {
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+
+// Renomeie 'configurarAvaliacoes' para 'salvarConfiguracaoNotas'
+exports.salvarConfiguracaoNotas = async (req, res) => {
+  try {
+    const { disciplinaId, testes } = req.body; 
+    
+    if (testes.length > 4) return res.status(400).json({ erro: "Máximo de 4 testes." });
+    
+    const soma = testes.reduce((acc, t) => acc + (Number(t.peso) || 0), 0);
+    if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
+
+    await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
+    const configs = await ConfiguracaoAvaliacao.bulkCreate(
+      testes.map(t => ({ ...t, disciplinaId }))
+    );
+
+    res.json({ mensagem: "Configuração salva!", configs });
+  } catch (e) {
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+// Adicione esta função que está a faltar para a rota GET
+exports.getConfiguracaoNotas = async (req, res) => {
+  try {
+    const { disciplinaId } = req.params;
+    // Se o ID não vier, evitamos consultar o banco
+    if (!disciplinaId || disciplinaId === 'undefined') {
+      return res.status(200).json([]); 
+    }
+    const configs = await ConfiguracaoAvaliacao.findAll({ where: { disciplinaId } });
+    res.json(configs || []);
+  } catch (e) {
+    res.status(500).json({ erro: e.message });
+  }
+};
+
+exports.getPautaCompleta = async (req, res) => {
+  try {
+    const { disciplinaId, turmaId } = req.params;
+
+    const alunos = await Aluno.findAll({
+      where: { turmaId },
+      include: [{ 
+        model: Nota, 
+        as: 'notas', // Verifique se no seu Model a relação está como 'notas' (minúsculo)
+        where: { disciplinaId },
+        required: false,
+        include: [{ model: ConfiguracaoAvaliacao, as: 'ConfiguracaoAvaliacao' }] 
+      }]
+    });
+
+    const pauta = alunos.map(aluno => {
+      // 1. Tratamento seguro das notas
+      const notasDoAluno = aluno.notas || [];
+      
+      const notasFormatadas = notasDoAluno.map(n => ({
+        valor: n.valor,
+        // Uso de Optional Chaining (?.) para evitar o Erro 500
+        peso: n.ConfiguracaoAvaliacao?.peso || 0 
+      }));
+
+      // 2. Chamada segura do utilitário
+      // Certifique-se que calcularResultadoFinal trata valores nulos
+      const resultado = (typeof calcularResultadoFinal === 'function') 
+        ? calcularResultadoFinal(notasFormatadas, aluno.notaExame)
+        : { mf: 0, situacao: 'Erro Calculo' };
+
+      return {
+        id: aluno.id,
+        nome: aluno.nome,
+        notas: notasDoAluno,
+        notaExame: aluno.notaExame || 0,
+        ...resultado
+      };
+    });
+
+    res.json(pauta);
+  } catch (e) {
+    console.error("Erro no GetPauta:", e); // Log para você ver no terminal
+    res.status(500).json({ erro: "Erro interno ao processar pauta: " + e.message });
+  }
+};
