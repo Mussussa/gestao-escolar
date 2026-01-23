@@ -350,23 +350,34 @@ exports.obterPautaDisciplina = async (req, res) => {
 exports.salvarConfiguracaoNotas = async (req, res) => {
   try {
     const { disciplinaId, testes } = req.body; 
+
+    // Verificação de segurança
+    if (!disciplinaId || !Array.isArray(testes)) {
+      return res.status(400).json({ erro: "Dados inválidos." });
+    }
     
     if (testes.length > 4) return res.status(400).json({ erro: "Máximo de 4 testes." });
     
     const soma = testes.reduce((acc, t) => acc + (Number(t.peso) || 0), 0);
     if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
 
+    // Deleta as antigas e cria novas
     await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
+    
     const configs = await ConfiguracaoAvaliacao.bulkCreate(
-      testes.map(t => ({ ...t, disciplinaId }))
+      testes.map(t => ({ 
+        nome: t.nome, 
+        peso: t.peso, 
+        disciplinaId: disciplinaId 
+      }))
     );
 
     res.json({ mensagem: "Configuração salva!", configs });
   } catch (e) {
+    console.error(e);
     res.status(500).json({ erro: e.message });
   }
 };
-
 // Adicione esta função que está a faltar para a rota GET
 exports.getConfiguracaoNotas = async (req, res) => {
   try {
@@ -390,7 +401,7 @@ exports.getPautaCompleta = async (req, res) => {
       where: { turmaId },
       include: [{ 
         model: Nota, 
-        as: 'notas', // Verifique se no seu Model a relação está como 'notas' (minúsculo)
+        as: 'notas', 
         where: { disciplinaId },
         required: false,
         include: [{ model: ConfiguracaoAvaliacao, as: 'ConfiguracaoAvaliacao' }] 
@@ -398,33 +409,72 @@ exports.getPautaCompleta = async (req, res) => {
     });
 
     const pauta = alunos.map(aluno => {
-      // 1. Tratamento seguro das notas
+      // 1. Organiza as notas contínuas (Testes/ACS) para o cálculo da MF
       const notasDoAluno = aluno.notas || [];
       
       const notasFormatadas = notasDoAluno.map(n => ({
         valor: n.valor,
-        // Uso de Optional Chaining (?.) para evitar o Erro 500
+        // Optional chaining para evitar erro se a config sumiu
         peso: n.ConfiguracaoAvaliacao?.peso || 0 
       }));
 
-      // 2. Chamada segura do utilitário
-      // Certifique-se que calcularResultadoFinal trata valores nulos
-      const resultado = (typeof calcularResultadoFinal === 'function') 
-        ? calcularResultadoFinal(notasFormatadas, aluno.notaExame)
-        : { mf: 0, situacao: 'Erro Calculo' };
+      // 2. Chamada do Util com suporte a Exame e Recorrência
+      // Passamos notasFormatadas (para MF), notaExame e notaRecorrencia
+      let resultado = { mf: 0, mediaFinal: 0, situacao: 'Sem Dados' };
+      
+      if (typeof calcularResultadoFinal === 'function') {
+        resultado = calcularResultadoFinal(
+          notasFormatadas, 
+          aluno.notaExame, 
+          aluno.notaRecorrencia // <--- Enviando a recorrência
+        );
+      }
 
       return {
         id: aluno.id,
         nome: aluno.nome,
-        notas: notasDoAluno,
-        notaExame: aluno.notaExame || 0,
-        ...resultado
+        numero_chamada: aluno.numero_chamada,
+        notas: notasDoAluno, // Detalhes das notas individuais
+        notaExame: aluno.notaExame || null,
+        notaRecorrencia: aluno.notaRecorrencia || null,
+        ...resultado // Espalha mf, mediaFinal e situacao
       };
     });
 
     res.json(pauta);
   } catch (e) {
-    console.error("Erro no GetPauta:", e); // Log para você ver no terminal
-    res.status(500).json({ erro: "Erro interno ao processar pauta: " + e.message });
+    console.error("Erro no GetPauta:", e);
+    res.status(500).json({ erro: "Erro ao processar pauta: " + e.message });
+  }
+};
+
+
+// Função para salvar notas de Exame e Recorrência
+exports.salvarNotasFinais = async (req, res) => {
+  try {
+    const { notasFinais } = req.body; 
+    // notasFinais: [{ alunoId: "...", notaExame: 12, notaRecorrencia: 10 }, ...]
+
+    if (!Array.isArray(notasFinais)) {
+      return res.status(400).json({ erro: "Formato de dados inválido." });
+    }
+
+    // Usamos um loop de promises para atualizar cada aluno individualmente
+    const updates = notasFinais.map(item => 
+      Aluno.update(
+        { 
+          notaExame: item.notaExame, 
+          notaRecorrencia: item.notaRecorrencia 
+        },
+        { where: { id: item.alunoId } }
+      )
+    );
+
+    await Promise.all(updates);
+
+    res.json({ mensagem: "Notas de exame/recorrência salvas com sucesso!" });
+  } catch (e) {
+    console.error("Erro ao salvar notas finais:", e);
+    res.status(500).json({ erro: "Erro ao salvar: " + e.message });
   }
 };

@@ -50,5 +50,6 @@ router.get("/pauta/:turmaId/:disciplinaId", professorController.getPautaCompleta
 
 // Rota para importar a planilha preenchida
 router.post("/importar-faltas", professorController.importarFaltasPlanilha);
+router.post('/notas-finais', professorController.salvarNotasFinais);
 
 module.exports = router;
