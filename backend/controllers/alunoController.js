@@ -9,8 +9,11 @@ const {
   Presenca,
   Aviso,
   Pagamento,
+  ConfiguracaoAvaliacao,
   Sequelize,
 } = require("../models");
+
+
 
 // Importação segura do Op caso o seu models/index.js não o forneça
 const { Op } = require("sequelize");
@@ -67,48 +70,92 @@ exports.obterPainelAcademico = async (req, res) => {
   }
 };
 
-exports.obterNotasAluno = async (req, res) => {
-  try {
-    // 1. Localiza o aluno vinculado ao usuário logado
-    const aluno = await Aluno.findOne({ where: { usuarioId: req.usuarioId } });
+// Importe o utilitário de cálculo no topo do arquivo
 
-    if (!aluno) {
-      return res.status(404).json({ erro: "Aluno não encontrado." });
+
+// Função de cálculo (caso não queira importar, pode colar esta lógica no topo do arquivo)
+const calcularMediaFinal = (notas, exame, rec) => {
+  const mf = notas.reduce((acc, n) => acc + (n.valor * (n.peso / 100)), 0);
+  
+  let mediaFinal = mf;
+  let situacao = "";
+
+  if (mf < 10) {
+    situacao = "Excluído";
+  } else {
+    // Se tem exame
+    const notaExame = Number(exame) || 0;
+    const notaRec = Number(rec) || 0;
+    
+    mediaFinal = (mf + Math.max(notaExame, notaRec)) / 2;
+
+    if (mediaFinal >= 10) {
+      situacao = "Aprovado";
+    } else if (notaExame < 10 && notaRec === 0) {
+      situacao = "Admitido a Rec.";
+    } else {
+      situacao = "Reprovado";
     }
-
-    // 2. Captura o ano dos query parameters (ex: /notas?ano=2025)
-    const { ano } = req.query;
-
-    // 3. Define o filtro base
-    let filtro = { alunoId: aluno.id };
-
-    // 4. Se o ano for fornecido, filtramos pelo intervalo de 01/01 a 31/12 daquele ano
-    if (ano) {
-      filtro.createdAt = {
-        [Op.gte]: new Date(`${ano}-01-01T00:00:00.000Z`),
-        [Op.lte]: new Date(`${ano}-12-31T23:59:59.999Z`),
-      };
-    }
-
-    const notas = await Nota.findAll({
-      where: filtro,
-      include: [
-        {
-          model: Disciplina,
-          as: "disciplina",
-          attributes: ["nome"],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
-    });
-
-    res.json(notas);
-  } catch (error) {
-    console.error("Erro no Controller de Notas:", error);
-    res.status(500).json({ erro: "Erro ao buscar notas." });
   }
+
+  return { 
+    mf: mf.toFixed(1), 
+    mediaFinal: mediaFinal.toFixed(1), 
+    situacao 
+  };
 };
 
+exports.obterNotasAlunoConsolidado = async (req, res) => {
+  try {
+    const aluno = await Aluno.findOne({
+      where: { usuarioId: req.usuarioId },
+      include: [{
+        model: Nota,
+        as: 'notas',
+        include: [
+          { model: Disciplina, as: 'disciplina' },
+          { model: ConfiguracaoAvaliacao, as: 'ConfiguracaoAvaliacao' }
+        ]
+      }]
+    });
+
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
+
+    // Agrupar por disciplina
+    const disciplinasMap = {};
+
+    aluno.notas.forEach(n => {
+      const dId = n.disciplinaId;
+      if (!disciplinasMap[dId]) {
+        disciplinasMap[dId] = {
+          nome: n.disciplina?.nome,
+          avaliacoes: []
+        };
+      }
+      disciplinasMap[dId].avaliacoes.push({
+        valor: Number(n.valor),
+        peso: n.ConfiguracaoAvaliacao?.peso || 0
+      });
+    });
+
+    // Gerar resultado final usando a lógica que estava no front
+    const resultado = Object.values(disciplinasMap).map(d => {
+      const calculos = calcularMediaFinal(d.avaliacoes, aluno.notaExame, aluno.notaRecorrencia);
+      
+      return {
+        disciplina: d.nome,
+        testes: d.avaliacoes.map(a => `${a.valor}`).join(" | "),
+        ...calculos,
+        notaExame: aluno.notaExame,
+        notaRecorrencia: aluno.notaRecorrencia
+      };
+    });
+
+    res.json(resultado);
+  } catch (error) {
+    res.status(500).json({ erro: error.message });
+  }
+};
 exports.obterFaltasAluno = async (req, res) => {
   try {
     const aluno = await Aluno.findOne({ where: { usuarioId: req.usuarioId } });

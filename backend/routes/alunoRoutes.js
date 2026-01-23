@@ -10,7 +10,7 @@ router.use(authMiddleware);
 router.get("/dashboard", alunoController.obterPainelAcademico);
 
 // Rota para o boletim
-router.get("/notas", alunoController.obterNotasAluno);
+router.get("/notas", alunoController.obterNotasAlunoConsolidado);
 
 router.get("/faltas", alunoController.obterFaltasAluno);
 // ...

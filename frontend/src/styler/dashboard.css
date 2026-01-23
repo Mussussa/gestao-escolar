@@ -744,3 +744,14 @@
 .link-ver-mais:hover {
   text-decoration: underline;
 }
+
+.badge-status {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+.badge-status.aprovado { background: #d4edda; color: #155724; }
+.badge-status.reprovado { background: #f8d7da; color: #721c24; }
+.badge-status.excluído { background: #343a40; color: #fff; }
+.badge-status.admitido-a-rec { background: #fff3cd; color: #856404; }
