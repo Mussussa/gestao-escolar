@@ -22,13 +22,10 @@ const aplicarMultasProgressivas = async () => {
     let novoNivel = 0;
 
     // Lógica: 10% após 7 dias | 25% após 14 dias
-    if (diasAtraso >= 14) {
-      novoValor = novoValor * 1.25;
+    if (diasAtraso >= 7) {
+      novoValor = novoValor * 1.05;
       novoNivel = 2;
-    } else if (diasAtraso >= 7) {
-      novoValor = novoValor * 1.10;
-      novoNivel = 1;
-    }
+    } 
 
     // Só atualiza se houver mudança de nível ou se o status passar de pendente para atrasado
     if (novoNivel !== p.nivel_multa || (diasAtraso > 0 && p.status === 'pendente')) {
@@ -68,33 +65,50 @@ exports.obterEstatisticasPropinas = async (req, res) => {
   }
 };
 
+
+// Verifique se o nome está correto: listarTodasTurmas
+exports.listarTodasTurmas = async (req, res) => {
+  try {
+    const turmas = await Turma.findAll({
+      attributes: ['id', 'nome', 'turno'],
+      order: [['nome', 'ASC']]
+    });
+    res.json(turmas);
+  } catch (error) {
+    res.status(500).json({ erro: "Erro interno" });
+  }
+};
+
 // 2. Listar todos os pagamentos
 // 2. Listar todos os pagamentos
 // 2. Listar todos os pagamentos com Pesquisa e Filtros
 exports.listarPagamentosMural = async (req, res) => {
   try {
     await aplicarMultasProgressivas();
-    const { status, mes, busca } = req.query;
+    const { status, mes, busca, turmaId } = req.query;
 
-    let filtroAluno = { status: 'doc_aprovado' }; 
-    
-    if (busca) {
-      filtroAluno.nome = { [Op.iLike]: `%${busca}%` };
-    }
+    // 1. DEFINIÇÃO DO MÊS DE REFERÊNCIA
+    // Se não vier mês, pegamos o mês atual em português (ex: "Janeiro")
+    const mesAtual = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date());
+    const mesDefault = mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1);
+    const mesParaFiltrar = mes || mesDefault;
 
-    // --- CONFIGURAÇÃO DO FILTRO DE PAGAMENTO ---
-    let filtroPagamento = {};
-    if (mes) filtroPagamento.mes = mes;
+    let filtroAluno = { status: 'doc_aprovado' };
+    if (busca) filtroAluno.nome = { [Op.iLike]: `%${busca}%` };
+    if (turmaId) filtroAluno.turmaId = turmaId;
+
+    // 2. CONFIGURAÇÃO DO FILTRO DE PAGAMENTO
+    // Agora usamos sempre um mês de referência para a lista não ficar bagunçada
+    let filtroPagamento = { mes: mesParaFiltrar };
     
-    // Se o status for um status "real" do banco (pago, pendente, atrasado), filtramos no SQL
     if (status && status !== 'sem_registro') {
       filtroPagamento.status = status;
     }
 
-    // --- A MÁGICA DO REQUIRED (O PUL DO GATO) ---
-    // Se selecionou um Mês OU um Status Real -> required: true (INNER JOIN - Só traz quem tem)
-    // Se selecionou "Sem Registro" ou nada -> required: false (LEFT JOIN - Traz todos para analisar depois)
-    const isFiltroRigoroso = (status && status !== 'sem_registro') || mes;
+    // A lógica do "Pulo do Gato" continua excelente:
+    // Se o user quer ver um status específico, usamos INNER JOIN (required: true)
+    // Se quer ver a lista geral do mês, usamos LEFT JOIN (required: false) para achar os 'sem_registro'
+    const isFiltroRigoroso = (status && status !== 'sem_registro');
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
@@ -109,7 +123,7 @@ exports.listarPagamentosMural = async (req, res) => {
           model: Pagamento,
           as: 'pagamentos',
           where: filtroPagamento, 
-          required: isFiltroRigoroso, // <--- AQUI ESTAVA O PROBLEMA
+          required: isFiltroRigoroso, 
           limit: 1,
           order: [['createdAt', 'DESC']]
         }
@@ -117,26 +131,20 @@ exports.listarPagamentosMural = async (req, res) => {
       order: [['nome', 'ASC']]
     });
 
-    // --- FORMATAÇÃO E FILTRAGEM FINAL ---
+    // 3. FORMATAÇÃO COM MÊS DE REFERÊNCIA
     let listaFormatada = alunos.map(aluno => {
       const ultimoPagamento = aluno.pagamentos[0] || null;
       
-      let situacaoCalculada = 'sem_registro';
-      if (ultimoPagamento) {
-        situacaoCalculada = ultimoPagamento.status;
-      }
-
       return {
         id_aluno: aluno.id,
         nome: aluno.nome,
         curso: aluno.curso?.nome,
         pagamento: ultimoPagamento,
-        situacao: situacaoCalculada
+        mesReferencia: mesParaFiltrar, // Informamos ao front qual mês está sendo exibido
+        situacao: ultimoPagamento ? ultimoPagamento.status : 'sem_registro'
       };
     });
 
-    // SE O USUÁRIO PEDIU "SEM REGISTRO", FILTRAMOS AGORA
-    // Porque o SQL trouxe todo mundo (required: false), agora removemos quem tem pagamento
     if (status === 'sem_registro') {
       listaFormatada = listaFormatada.filter(item => item.situacao === 'sem_registro');
     }
@@ -145,10 +153,7 @@ exports.listarPagamentosMural = async (req, res) => {
 
   } catch (error) {
     console.error("Erro ao listar mural:", error);
-    res.status(500).json({ 
-      erro: "Erro ao carregar mural financeiro.", 
-      mensagem: "Erro ao carregar mural financeiro." 
-    });
+    res.status(500).json({ erro: "Erro ao carregar mural financeiro." });
   }
 };
 // 3. Aprovar Pagamento (Manual pelo Diretor)

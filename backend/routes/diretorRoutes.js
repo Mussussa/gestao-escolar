@@ -52,6 +52,8 @@ router.get('/propinas/estatisticas', auth, somenteFinanceiro, propinasController
 // 2. Lista de Alunos e Condição Financeira (Mural)
 router.get('/propinas/lista', auth, somenteFinanceiro, propinasController.listarPagamentosMural);
 
+router.get("/turmas", auth, somenteDiretor, propinasController.listarTodasTurmas);
+
 // 3. Rota NOVA: Gerar fatura para aluno que está "Sem Registro"
 router.post('/propinas/gerar-fatura', auth, somenteFinanceiro, propinasController.gerarFaturaAluno);
 
