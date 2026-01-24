@@ -88,3 +88,32 @@ exports.obterCursos = async (req, res) => {
     res.status(400).json({ erro: e.message });
   }
 };
+
+exports.rejeitarMatricula = async (req, res) => {
+  try {
+    const { alunoId } = req.params;
+    const { motivo } = req.body; // Recebemos o motivo do Frontend
+
+    if (!motivo) {
+      return res.status(400).json({ erro: "É obrigatório informar o motivo da rejeição." });
+    }
+
+    const aluno = await Aluno.findByPk(alunoId);
+
+    if (!aluno) {
+      return res.status(404).json({ erro: "Candidato não encontrado." });
+    }
+
+    // Atualiza o status e salva o motivo
+    aluno.status = 'rejeitado';
+    aluno.motivo_rejeicao = motivo;
+    
+    await aluno.save();
+
+    res.json({ mensagem: "Candidato rejeitado. O motivo ficará visível para ele." });
+
+  } catch (error) {
+    console.error("Erro ao rejeitar:", error);
+    res.status(500).json({ erro: "Erro ao processar rejeição." });
+  }
+};

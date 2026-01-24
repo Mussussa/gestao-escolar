@@ -21,6 +21,8 @@ router.post(
 );
 router.get("/cursos", matriculaController.obterCursos);
 
+router.put("/rejeitar/:alunoId", matriculaController.rejeitarMatricula);
+
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
 router.get("/meu-status/:usuarioId", async (req, res) => {
   try {
@@ -40,6 +42,7 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
         "alergias",
         "contato_nome",
         "telefone_emergencia",
+        "motivo_rejeicao",
 
         "createdAt",
       ],
@@ -58,7 +61,7 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
 
 // 3. Listar todos os pendentes (Para a tabela do Diretor)
 // No React: api.get('/matricula/pendentes')
-router.get("/pendentes",auth ,somenteMatricula, async (req, res) => {
+router.get("/pendentes", auth, somenteMatricula, async (req, res) => {
   try {
     const pendentes = await Usuario.findAll({
       where: { role: "pendente" },
@@ -66,13 +69,17 @@ router.get("/pendentes",auth ,somenteMatricula, async (req, res) => {
       include: [
         {
           model: Aluno,
-          as: "aluno", // Use o 'alias' que está definido no seu arquivo de associações
-          attributes: ["id", "documento_url", "nome", "ultima_classe"], // Escolha os campos do aluno que quer levar
+          as: "aluno",
+          where: { 
+            status: "pendente" // 🔥 FILTRO: Só traz se o status no Aluno for 'pendente'
+          },
+          attributes: ["id", "documento_url", "nome", "ultima_classe", "status"], 
         },
       ],
     });
     res.json(pendentes);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ erro: "Erro ao listar pendentes" });
   }
 });

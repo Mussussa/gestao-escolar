@@ -50,8 +50,37 @@ const GestaoMatriculas = () => {
       carregarCandidatos();
       carregarTurmasAlocadas();
     } catch (error) {
-      // Pega a mensagem de erro específica do Backend (aquela que definimos na trava)
       const erroServidor = error.response?.data?.detalhes || error.response?.data?.erro || "Falha na comunicação";
+      setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
+    }
+  };
+
+  // --- NOVA FUNÇÃO DE REJEIÇÃO ---
+  const rejeitarCandidato = async (alunoId) => {
+    // 1. Abre uma caixa nativa do navegador pedindo o texto
+    const motivo = window.prompt("Digite o motivo da rejeição (será visível para o aluno):");
+
+    // Se clicar em Cancelar (null) ou deixar vazio, para a execução
+    if (motivo === null) return;
+    if (motivo.trim() === "") {
+      alert("É obrigatório informar um motivo para rejeitar.");
+      return;
+    }
+
+    try {
+      // 2. Envia o PUT com o motivo no corpo da requisição
+      const res = await api.put(`/matricula/rejeitar/${alunoId}`, { motivo });
+
+      setMensagem({ 
+        texto: `⛔ ${res.data.mensagem}`, 
+        tipo: "sucesso" // 'sucesso' aqui para ficar verde indicando que a ação funcionou
+      });
+
+      // Recarrega a lista para remover o aluno rejeitado da tela
+      carregarCandidatos();
+
+    } catch (error) {
+      const erroServidor = error.response?.data?.erro || "Erro ao rejeitar candidato.";
       setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
     }
   };
@@ -72,7 +101,6 @@ const GestaoMatriculas = () => {
             <tr>
               <th>Nome Completo</th>
               <th>Usuário</th>
-              {/* <th>Progresso</th> */}
               <th>Documento</th>
               <th>Ação</th>
             </tr>
@@ -82,7 +110,6 @@ const GestaoMatriculas = () => {
               <tr key={user.id}>
                 <td>{user.aluno?.nome}</td>
                 <td>{user.username}</td>
-                {/* <td>{user.aluno?.progresso || 25}%</td> */}
                 <td>
                   {user.aluno?.documento_url && (
                     <a
@@ -97,18 +124,53 @@ const GestaoMatriculas = () => {
                     </a>
                   )}
                 </td>
+                
+                {/* --- CÉLULA DE AÇÃO ATUALIZADA --- */}
                 <td>
                   {user.aluno?.id && (
-                    <button
-                      className="btn-validar"
-                      onClick={() => aprovarDocumento(user.aluno.id)}
-                    >
-                      ✅ Validar Documento
-                    </button>
+                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                      
+                      {/* Botão Validar */}
+                      <button
+                        className="btn-validar"
+                        onClick={() => aprovarDocumento(user.aluno.id)}
+                        title="Aprovar e Matricular"
+                      >
+                        ✅ Validar
+                      </button>
+
+                      {/* Botão Rejeitar (Novo) */}
+                      <button
+                        className="btn-rejeitar"
+                        onClick={() => rejeitarCandidato(user.aluno.id)}
+                        title="Rejeitar Matrícula"
+                        style={{
+                          backgroundColor: "#dc3545", // Vermelho
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: "4px",
+                          cursor: "pointer",
+                          fontWeight: "bold",
+                          fontSize: "0.9rem"
+                        }}
+                      >
+                        ❌ Rejeitar
+                      </button>
+
+                    </div>
                   )}
                 </td>
+
               </tr>
             ))}
+            {lista.length === 0 && (
+                <tr>
+                    <td colSpan="4" style={{textAlign: "center", padding: "20px"}}>
+                        Nenhum candidato pendente no momento.
+                    </td>
+                </tr>
+            )}
           </tbody>
         </table>
       </div>

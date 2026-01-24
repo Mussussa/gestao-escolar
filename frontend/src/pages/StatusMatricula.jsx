@@ -59,7 +59,7 @@ const StatusMatricula = ({ usuarioId }) => {
 
   const status = statusConfig[aluno.status] || {
     texto: aluno.status,
-    detalhe: 'Verifique com a secretaria',
+    detalhe: aluno.motivo_rejeicao,
     icone: <FaHourglassHalf />,
     cor: 'warning'
   };
