@@ -1,16 +1,16 @@
-const { Pagamento, Aluno, Curso, Sequelize } = require('../models');
+const { Pagamento, Aluno, Curso, Sequelize } = require("../models");
 const { Op } = Sequelize;
-const { gerarReciboOficial } = require('../utils/geradorPdf');
+const { gerarReciboOficial } = require("../utils/geradorPdf");
 // Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
 const aplicarMultasProgressivas = async () => {
   const hoje = new Date();
-  
+
   // Apenas busca pagamentos de meses LECTIVOS que não estão pagos
-  const pendentes = await Pagamento.findAll({ 
-    where: { 
-      status: { [Op.ne]: 'pago' },
-      tipo_mes: 'lectivo' 
-    } 
+  const pendentes = await Pagamento.findAll({
+    where: {
+      status: { [Op.ne]: "pago" },
+      tipo_mes: "lectivo",
+    },
   });
 
   for (const p of pendentes) {
@@ -21,18 +21,21 @@ const aplicarMultasProgressivas = async () => {
     let novoValor = parseFloat(p.valor_original);
     let novoNivel = 0;
 
-    // Lógica: 10% após 7 dias | 25% após 14 dias
-    if (diasAtraso >= 7) {
+    // Lógica: 10% após 1 dias | 25% após 14 dias
+    if (diasAtraso >= 1) {
       novoValor = novoValor * 1.05;
       novoNivel = 2;
-    } 
+    }
 
     // Só atualiza se houver mudança de nível ou se o status passar de pendente para atrasado
-    if (novoNivel !== p.nivel_multa || (diasAtraso > 0 && p.status === 'pendente')) {
+    if (
+      novoNivel !== p.nivel_multa ||
+      (diasAtraso > 0 && p.status === "pendente")
+    ) {
       await p.update({
         valor_atual: novoValor,
         nivel_multa: novoNivel,
-        status: diasAtraso > 0 ? 'atrasado' : 'pendente'
+        status: diasAtraso > 0 ? "atrasado" : "pendente",
       });
     }
   }
@@ -41,37 +44,42 @@ const aplicarMultasProgressivas = async () => {
 // 1. Obter Estatísticas
 exports.obterEstatisticasPropinas = async (req, res) => {
   try {
-    await aplicarMultasProgressivas(); 
+    await aplicarMultasProgressivas();
 
     // CORREÇÃO: Usando 'status' e o valor 'matriculado' que existe no seu ENUM
-    const totalMatriculados = await Aluno.count({ 
-      where: { status: 'doc_aprovado' } 
+    const totalMatriculados = await Aluno.count({
+      where: { status: "doc_aprovado" },
     });
-    
-    const pagaram = await Pagamento.count({ where: { status: 'pago' } });
-    const emAtraso = await Pagamento.count({ where: { status: 'atrasado' } });
-    const pendentes = await Pagamento.count({ where: { status: 'pendente' } });
+
+    const pagaram = await Pagamento.count({ where: { status: "pago" } });
+    const emAtraso = await Pagamento.count({ where: { status: "atrasado" } });
+    const pendentes = await Pagamento.count({ where: { status: "pendente" } });
 
     res.json({
       totalMatriculados,
       pagaram,
       emAtraso,
       pendentes,
-      taxaPagamento: totalMatriculados > 0 ? ((pagaram / totalMatriculados) * 100).toFixed(1) : 0
+      taxaPagamento:
+        totalMatriculados > 0
+          ? ((pagaram / totalMatriculados) * 100).toFixed(1)
+          : 0,
     });
   } catch (error) {
     console.error("Erro ao obter estatísticas financeiras:", error);
-    res.status(500).json({ erro: "Erro ao carregar estatísticas financeiras." , mensagem: "Erro ao carregar estatísticas financeiras." });
+    res.status(500).json({
+      erro: "Erro ao carregar estatísticas financeiras.",
+      mensagem: "Erro ao carregar estatísticas financeiras.",
+    });
   }
 };
-
 
 // Verifique se o nome está correto: listarTodasTurmas
 exports.listarTodasTurmas = async (req, res) => {
   try {
     const turmas = await Turma.findAll({
-      attributes: ['id', 'nome', 'turno'],
-      order: [['nome', 'ASC']]
+      attributes: ["id", "nome", "turno"],
+      order: [["nome", "ASC"]],
     });
     res.json(turmas);
   } catch (error) {
@@ -89,68 +97,71 @@ exports.listarPagamentosMural = async (req, res) => {
 
     // 1. DEFINIÇÃO DO MÊS DE REFERÊNCIA
     // Se não vier mês, pegamos o mês atual em português (ex: "Janeiro")
-    const mesAtual = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date());
+    const mesAtual = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(
+      new Date(),
+    );
     const mesDefault = mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1);
     const mesParaFiltrar = mes || mesDefault;
 
-    let filtroAluno = { status: 'doc_aprovado' };
+    let filtroAluno = { status: "doc_aprovado" };
     if (busca) filtroAluno.nome = { [Op.iLike]: `%${busca}%` };
     if (turmaId) filtroAluno.turmaId = turmaId;
 
     // 2. CONFIGURAÇÃO DO FILTRO DE PAGAMENTO
     // Agora usamos sempre um mês de referência para a lista não ficar bagunçada
     let filtroPagamento = { mes: mesParaFiltrar };
-    
-    if (status && status !== 'sem_registro') {
+
+    if (status && status !== "sem_registro") {
       filtroPagamento.status = status;
     }
 
     // A lógica do "Pulo do Gato" continua excelente:
     // Se o user quer ver um status específico, usamos INNER JOIN (required: true)
     // Se quer ver a lista geral do mês, usamos LEFT JOIN (required: false) para achar os 'sem_registro'
-    const isFiltroRigoroso = (status && status !== 'sem_registro');
+    const isFiltroRigoroso = status && status !== "sem_registro";
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
-      attributes: ['id', 'nome'],
+      attributes: ["id", "nome"],
       include: [
         {
           model: Curso,
-          as: 'curso',
-          attributes: ['nome']
+          as: "curso",
+          attributes: ["nome"],
         },
         {
           model: Pagamento,
-          as: 'pagamentos',
-          where: filtroPagamento, 
-          required: isFiltroRigoroso, 
+          as: "pagamentos",
+          where: filtroPagamento,
+          required: isFiltroRigoroso,
           limit: 1,
-          order: [['createdAt', 'DESC']]
-        }
+          order: [["createdAt", "DESC"]],
+        },
       ],
-      order: [['nome', 'ASC']]
+      order: [["nome", "ASC"]],
     });
 
     // 3. FORMATAÇÃO COM MÊS DE REFERÊNCIA
-    let listaFormatada = alunos.map(aluno => {
+    let listaFormatada = alunos.map((aluno) => {
       const ultimoPagamento = aluno.pagamentos[0] || null;
-      
+
       return {
         id_aluno: aluno.id,
         nome: aluno.nome,
         curso: aluno.curso?.nome,
         pagamento: ultimoPagamento,
         mesReferencia: mesParaFiltrar, // Informamos ao front qual mês está sendo exibido
-        situacao: ultimoPagamento ? ultimoPagamento.status : 'sem_registro'
+        situacao: ultimoPagamento ? ultimoPagamento.status : "sem_registro",
       };
     });
 
-    if (status === 'sem_registro') {
-      listaFormatada = listaFormatada.filter(item => item.situacao === 'sem_registro');
+    if (status === "sem_registro") {
+      listaFormatada = listaFormatada.filter(
+        (item) => item.situacao === "sem_registro",
+      );
     }
 
     res.json(listaFormatada);
-
   } catch (error) {
     console.error("Erro ao listar mural:", error);
     res.status(500).json({ erro: "Erro ao carregar mural financeiro." });
@@ -159,43 +170,46 @@ exports.listarPagamentosMural = async (req, res) => {
 // 3. Aprovar Pagamento (Manual pelo Diretor)
 
 exports.aprovarPagamento = async (req, res) => {
-    try {
-        const { id } = req.params;
+  try {
+    const { id } = req.params;
 
-        // Buscamos o pagamento incluindo os dados do Aluno para o PDF
-        const pagamento = await Pagamento.findByPk(id, {
-            include: [{ model: Aluno, as: 'aluno' }]
-        });
+    // Buscamos o pagamento incluindo os dados do Aluno para o PDF
+    const pagamento = await Pagamento.findByPk(id, {
+      include: [{ model: Aluno, as: "aluno" }],
+    });
 
-        if (!pagamento) return res.status(404).json({ erro: "Registro não encontrado." });
-        if (pagamento.status === 'pago') return res.status(400).json({ erro: "Este pagamento já foi liquidado." });
+    if (!pagamento)
+      return res.status(404).json({ erro: "Registro não encontrado." });
+    if (pagamento.status === "pago")
+      return res.status(400).json({ erro: "Este pagamento já foi liquidado." });
 
-        const valorFinal = pagamento.valor_atual;
+    const valorFinal = pagamento.valor_atual;
 
-        // 1. Geramos o PDF fisicamente no servidor
-        // Passamos os dados necessários para o layout
-        const urlRelativaPdf = await gerarReciboOficial(
-            { ...pagamento.dataValues, valor_pago: valorFinal }, 
-            pagamento.aluno
-        );
+    // 1. Geramos o PDF fisicamente no servidor
+    // Passamos os dados necessários para o layout
+    const urlRelativaPdf = await gerarReciboOficial(
+      { ...pagamento.dataValues, valor_pago: valorFinal },
+      pagamento.aluno,
+    );
 
-        // 2. Atualizamos o banco de dados com o status e o caminho do arquivo
-        await pagamento.update({
-            status: 'pago',
-            valor_pago: valorFinal,
-            data_confirmacao: new Date(),
-            talao_url: urlRelativaPdf // Aqui o sistema guarda o link do PDF gerado
-        });
+    // 2. Atualizamos o banco de dados com o status e o caminho do arquivo
+    await pagamento.update({
+      status: "pago",
+      valor_pago: valorFinal,
+      data_confirmacao: new Date(),
+      talao_url: urlRelativaPdf, // Aqui o sistema guarda o link do PDF gerado
+    });
 
-        res.json({ 
-            mensagem: "Pagamento confirmado e recibo gerado!", 
-            recibo: urlRelativaPdf 
-        });
-
-    } catch (error) {
-        console.error("Erro na aprovação:", error);
-        res.status(500).json({ erro: "Falha ao processar pagamento e gerar recibo." });
-    }
+    res.json({
+      mensagem: "Pagamento confirmado e recibo gerado!",
+      recibo: urlRelativaPdf,
+    });
+  } catch (error) {
+    console.error("Erro na aprovação:", error);
+    res
+      .status(500)
+      .json({ erro: "Falha ao processar pagamento e gerar recibo." });
+  }
 };
 
 // Função para gerar fatura inicial ou mensal
@@ -203,34 +217,70 @@ exports.gerarFaturaAluno = async (req, res) => {
   try {
     const { alunoId } = req.body;
     const hoje = new Date();
-    const mesAtual = hoje.toLocaleString('pt-PT', { month: 'long' });
+    const mesAtual = hoje.toLocaleString("pt-PT", { month: "long" });
     const anoAtual = hoje.getFullYear();
 
     // 1. Verificar se já existe fatura para este mês
     const existe = await Pagamento.findOne({
-      where: { alunoId, mes: mesAtual, ano: anoAtual }
+      where: { alunoId, mes: mesAtual, ano: anoAtual },
     });
 
-    if (existe) return res.status(400).json({ erro: "Fatura deste mês já existe para este aluno." , mensagem: "Fatura deste mês já existe para este aluno." });
+    if (existe)
+      return res.status(400).json({
+        erro: "Fatura deste mês já existe para este aluno.",
+        mensagem: "Fatura deste mês já existe para este aluno.",
+      });
 
     // 2. Buscar dados do aluno para saber o curso (pode-se definir o valor pelo curso)
-    const aluno = await Aluno.findByPk(alunoId);
-    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado.", mensagem: "Aluno não encontrado." });
+    const alunoComCurso = await Aluno.findByPk(alunoId, {
+      include: [
+        {
+          model: Curso,
+          as: "curso",
+          attributes: ["id", "nome", "regime" , "duracao_anos"], // Filtra apenas as colunas necessárias
+        },
+      ],
+    });
+
+    // Validação de segurança
+    if (!alunoComCurso) {
+      return res
+        .status(404)
+        .json({ mensagem: "Aluno não encontrado no sistema." });
+    }
+
+    if (!alunoComCurso.curso) {
+      return res
+        .status(400)
+        .json({ mensagem: "Este aluno não possui um curso vinculado." });
+    }
+
+    const nomeCurso = alunoComCurso.curso.nome;
+    const regimeDoAluno = alunoComCurso.curso.regime;
+    const duracaoDoaluno = alunoComCurso.curso.duracao_anos
+    let valor_original= 0.0;
+    if (duracaoDoaluno === 3){
+      valor_original = 2500.0
+    } else {
+      valor_original = 1000
+    }
 
     // 3. Criar o pagamento (Valor fixo de exemplo: 3500 MT - ajuste conforme sua lógica)
     const novoPagamento = await Pagamento.create({
       alunoId,
       mes: mesAtual,
       ano: anoAtual,
-      valor_original: 3500.00,
-      valor_atual: 3500.00,
-      status: 'pendente',
-      tipo_mes: 'ferias',
+      valor_original: valor_original,
+      valor_atual: valor_original,
+      status: "pendente",
+      tipo_mes: "ferias",
       data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10), // Vence dia 10
-      referencia: `REF${Date.now().toString().slice(-8)}`
+      referencia: `REF${Date.now().toString().slice(-8)}`,
     });
 
-    res.status(201).json({ mensagem: "Fatura gerada com sucesso!", novoPagamento });
+    res
+      .status(201)
+      .json({ mensagem: "Fatura gerada com sucesso!", novoPagamento });
   } catch (error) {
     console.error("Erro ao gerar fatura:", error);
     res.status(500).json({ erro: "Erro interno ao gerar fatura." });

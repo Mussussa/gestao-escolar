@@ -105,7 +105,7 @@ const MeusPagamentos = () => {
         <h4><FaExclamationCircle /> Observações:</h4>
         <ul>
           <li>Os recibos ficam disponíveis para download imediatamente após a confirmação da secretaria.</li>
-          <li>Pagamentos após o vencimento sofrem acréscimo automático de multa (10% após 7 dias, 25% após 14 dias).</li>
+          <li>Pagamentos após o vencimento sofrem acréscimo automático de multa (5%).</li>
         </ul>
       </div>
     </div>

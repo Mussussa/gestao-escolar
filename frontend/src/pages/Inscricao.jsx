@@ -152,7 +152,7 @@ useEffect(() => {
                 <option value="">Selecione um curso</option>
                 {cursos.map((curso) => (
                   <option key={curso.id} value={curso.id}>
-                    {curso.nome}
+                    {curso.nome } ({curso.regime})
                   </option>
                 ))}
               </select>

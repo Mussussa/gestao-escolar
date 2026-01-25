@@ -73,21 +73,23 @@ exports.obterCursos = async (req, res) => {
   try {
     // Busca todos os cursos cadastrados no banco
     const cursos = await Curso.findAll({
-      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
-      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+      // Adicionamos 'regime' aos atributos retornados
+      attributes: ['id', 'nome', 'regime'], 
+      order: [['nome', 'ASC']]
     });
 
-    // Se não houver cursos, retorna array vazio para evitar erro no Frontend
-    if (!cursos || cursos.length === 0) {
-      return res.status(200).json([]);
+    // Se não houver cursos, retorna array vazio (Status 200 é melhor que 404 aqui)
+    if (!cursos) {
+      return res.json([]);
     }
 
     res.json(cursos);
   } catch (e) {
     console.error("Erro ao buscar cursos:", e);
-    res.status(400).json({ erro: e.message });
+    res.status(500).json({ erro: "Erro interno ao buscar cursos." });
   }
 };
+
 
 exports.rejeitarMatricula = async (req, res) => {
   try {

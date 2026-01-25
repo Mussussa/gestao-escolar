@@ -21,6 +21,11 @@ static associate(models) {
     nome: { type: DataTypes.STRING, allowNull: false },
     duracao_anos: { type: DataTypes.INTEGER, defaultValue: 3 },
     codigo: { type: DataTypes.STRING, unique: true },
+    regime: { 
+    type: DataTypes.ENUM('Normal', 'Semi-presencial'), 
+    defaultValue: 'Normal',
+    allowNull: false 
+  },
     configuracaoId: { 
       type: DataTypes.UUID, 
       allowNull: true 
