@@ -27,7 +27,7 @@ router.get('/cursos', auth, somenteDiretor, diretorController.obtercurso);
 router.get('/turmas', auth, somenteFinanceiro, diretorController.obterturmas);
 router.get('/professores', auth, somenteDiretor, diretorController.obterProfessores);
 router.post('/professores', auth, upload.single('bi'), somenteDiretor, diretorController.registarProfessor);
-router.post('/turmas', auth, somenteDiretor, diretorController.criarTurma);
+//router.post('/turmas', auth, somenteDiretor, diretorController.criarTurma);
 router.delete('/professores/:id', auth, somenteDiretor, diretorController.deletarProfessor);
 
 // Gestão de Horários e Disciplinas

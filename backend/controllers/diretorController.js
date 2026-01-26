@@ -29,7 +29,7 @@ exports.obtercurso = async (req, res) => {
   try {
     // Busca todos os cursos cadastrados no banco
     const cursos = await Curso.findAll({
-      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
+      attributes: ['id', 'nome' , 'regime'], // Retorna apenas o que é necessário
       order: [['nome', 'ASC']]    // Organiza por ordem alfabética
     });
 
@@ -255,6 +255,7 @@ exports.salvarDisciplinas = async (req, res) => {
           defaults: { 
             ...dispData, 
             id: undefined, // IMPORTANTE: Remove o ID vindo do front para o banco gerar um novo
+            aulas_planejadas: dispData.aulas_planejadas || 30,
             cursoId 
           },
           transaction: t,
