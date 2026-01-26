@@ -14,15 +14,27 @@ module.exports = (sequelize) => {
       });
     }
   }
-  // Nota.js (Atualizado)
+
   Nota.init(
     {
-      valor: { type: DataTypes.DECIMAL(4, 2) },
+      // Alterado para 5,2 para aceitar 100.00 sem erro de overflow
+      valor: { type: DataTypes.DECIMAL(5, 2) },
       alunoId: { type: DataTypes.UUID, allowNull: false },
-      configuracaoId: { type: DataTypes.UUID, allowNull: false }, // FK para ConfiguracaoAvaliacao
+      configuracaoId: { type: DataTypes.UUID, allowNull: false },
       disciplinaId: { type: DataTypes.UUID, allowNull: false },
     },
-    { sequelize, modelName: "Nota" },
+    { 
+      sequelize, 
+      modelName: "Nota",
+      tableName: "Nota", // Força o nome da tabela
+      indexes: [
+        {
+          unique: true,
+          fields: ['alunoId', 'disciplinaId', 'configuracaoId'],
+          name: 'nota_unica_aluno_disciplina_config' // Nome para o índice no banco
+        }
+      ]
+    }
   );
 
   return Nota;
