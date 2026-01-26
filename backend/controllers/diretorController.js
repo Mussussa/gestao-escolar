@@ -51,7 +51,7 @@ exports.obterturmas = async (req, res) => {
   try {
     // Busca todas as turmas cadastradas no banco
     const turmas = await Turma.findAll({
-      attributes: ['id', 'nome' , 'turno'], // Retorna apenas o que é necessário
+      attributes: ['id', 'nome' , 'turno' , 'cursoId'], // Retorna apenas o que é necessário
       order: [['nome', 'ASC']]    // Organiza por ordem alfabética
     });
 
@@ -206,16 +206,28 @@ exports.deletarProfessor = async (req, res) => {
 };
 
 // Dentro do useEffect, a chamada deve ser assim:
-// CORREÇÃO: Esta função agora é um Controller de verdade para o Express
 exports.buscarDisciplinas = async (req, res) => {
   try {
+    const { cursoId } = req.query;
+
+    let filtro = {};
+    
+    // Verifica se cursoId existe e se não é a string "undefined" ou "null"
+    if (cursoId && cursoId !== 'undefined' && cursoId !== 'null') {
+      filtro = { where: { cursoId } };
+    }
+
+    console.log(cursoId)
+
     const disciplinas = await Disciplina.findAll({
+      ...filtro,
       order: [['nome', 'ASC']]
     });
+
     res.json(disciplinas);
   } catch (e) {
     console.error("Erro ao buscar disciplinas:", e);
-    res.status(500).json({ erro: e.message });
+    res.status(500).json({ erro: "Erro interno ao buscar disciplinas" });
   }
 };
 
