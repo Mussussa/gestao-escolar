@@ -15,7 +15,13 @@ const alunoRoutes = require("./routes/alunoRoutes");
 const app = express();
 
 // --- MIDDLEWARES ---
-app.use(cors());
+app.use(cors({
+  origin: [
+    'http://localhost:5173',
+    'https://ubuntu-web-solution-hila.onrender.com' // COLOQUE O LINK DA VERCEL AQUI
+  ],
+  credentials: true
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
