@@ -7,9 +7,13 @@ const {
   Usuario,
   Turma,
   Curso,
+  Nota,
   Pagamento,
+  Disciplina, // Faltava este
+  ConfiguracaoAvaliacao, 
   sequelize,
 } = require("../models");
+const { Op } = require("sequelize");
 const auth = require("../middleware/auth");
 const somenteMatricula = (req, res, next) => {
   if (req.role !== "matricula") {
@@ -29,6 +33,8 @@ router.post(
 router.get("/cursos", matriculaController.obterCursos);
 
 router.put("/rejeitar/:alunoId", matriculaController.rejeitarMatricula);
+
+router.get("/busca-global", auth, somenteMatricula, matriculaController.buscaGlobal);
 
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
 router.get("/meu-status/:usuarioId", async (req, res) => {
@@ -63,6 +69,7 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
     res.status(500).json({ erro: "Erro ao buscar status" });
   }
 });
+
 
 // --- ROTAS DO DIRETOR (GESTÃO) ---
 
@@ -246,6 +253,55 @@ router.get("/turmas-alocadas", async (req, res) => {
   } catch (error) {
     console.error("Erro ao buscar alunos por turma:", error);
     res.status(500).json({ erro: "Erro ao buscar alunos por turma" });
+  }
+});
+
+
+router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
+  try {
+    const { busca } = req.query;
+
+    // Criamos um objeto de filtro dinâmico
+    let filtroWhere = {};
+
+    if (busca) {
+      const condicoes = [
+        { nome: { [Op.iLike]: `%${busca}%` } }
+      ];
+
+      // Verificamos se o que foi digitado é um formato válido de UUID
+      // para evitar o erro de "operator does not exist: uuid"
+      const isUUID = /^[0-9a-fA-F-]{36}$/.test(busca);
+      
+      if (isUUID) {
+        condicoes.push({ id: busca });
+      }
+
+      filtroWhere = { [Op.or]: condicoes };
+    }
+
+    const alunos = await Aluno.findAll({
+      where: filtroWhere,
+      include: [
+        { model: Curso, as: "curso" },
+        { model: Turma, as: "turma" },
+        { 
+          model: Nota, 
+          as: "notas",
+          include: [
+            { model: Disciplina, as: "disciplina" },
+            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao" }
+          ]
+        },
+        { model: Pagamento, as: "pagamentos" }
+      ],
+      order: [["nome", "ASC"]]
+    });
+
+    res.json(alunos);
+  } catch (error) {
+    console.error("Erro na pesquisa acadêmica:", error);
+    res.status(500).json({ erro: "Erro interno na busca." });
   }
 });
 

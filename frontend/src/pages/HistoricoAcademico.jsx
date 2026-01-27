@@ -60,9 +60,7 @@ const HistoricoAcademico = () => {
                   <tr>
                     <th>Disciplina</th>
                     <th className="text-center">Avaliações</th>
-                    <th className="text-center">MF</th>
-                    <th className="text-center">Exame</th>
-                    <th className="text-center">Rec.</th>
+                                      
                     <th className="text-center">Média Final</th>
                     <th className="text-center">Situação</th>
                   </tr>
@@ -73,15 +71,15 @@ const HistoricoAcademico = () => {
                       <tr key={idx}>
                         <td style={{ fontWeight: "600" }}>{n.disciplina}</td>
                         <td className="text-center" style={{ color: "#666" }}>{n.testes}</td>
-                        <td className="text-center font-bold">{n.mf}</td>
-                        <td className="text-center">{n.notaExame || "-"}</td>
-                        <td className="text-center">{n.notaRecorrencia || "-"}</td>
+                        
+                        
+                        
                         <td className="text-center" style={{ fontWeight: "bold", color: "#2c3e50" }}>
                           {n.mediaFinal}
                         </td>
                         <td className="text-center">
                           <span className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, '-')}`}>
-                            {n.situacao}
+                            {n.status}
                           </span>
                         </td>
                       </tr>

@@ -376,19 +376,23 @@ exports.salvarConfiguracaoNotas = async (req, res) => {
   try {
     const { disciplinaId, testes } = req.body; 
 
-    // Verificação de segurança
-    if (!disciplinaId || !Array.isArray(testes)) {
-      return res.status(400).json({ erro: "Dados inválidos." });
-    }
-    
-    if (testes.length > 4) return res.status(400).json({ erro: "Máximo de 4 testes." });
-    
+    // Validações básicas
+    if (!disciplinaId || !Array.isArray(testes)) return res.status(400).json({ erro: "Dados inválidos." });
     const soma = testes.reduce((acc, t) => acc + (Number(t.peso) || 0), 0);
     if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
 
-    // Deleta as antigas e cria novas
+    // --- SOLUÇÃO AQUI ---
+    // 1. Deletar as notas que referenciam as configurações desta disciplina
+    // Caso contrário, o banco bloqueia o destroy abaixo
+    const configsAntigas = await ConfiguracaoAvaliacao.findAll({ where: { disciplinaId } });
+    const idsAntigos = configsAntigas.map(c => c.id);
+    
+    await Nota.destroy({ where: { configuracaoId: idsAntigos } });
+
+    // 2. Agora sim, deleta as configurações
     await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
     
+    // 3. Cria as novas
     const configs = await ConfiguracaoAvaliacao.bulkCreate(
       testes.map(t => ({ 
         nome: t.nome, 
@@ -397,7 +401,7 @@ exports.salvarConfiguracaoNotas = async (req, res) => {
       }))
     );
 
-    res.json({ mensagem: "Configuração salva!", configs });
+    res.json({ mensagem: "Configuração e notas resetadas com sucesso!", configs });
   } catch (e) {
     console.error(e);
     res.status(500).json({ erro: e.message });

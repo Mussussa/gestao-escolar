@@ -94,8 +94,8 @@ const StatusMatricula = ({ usuarioId }) => {
       <div className={`status-banner ${status.cor}`}>
         <div className="status-icon">{status.icone}</div>
         <div className="status-content">
-          <h3>Situação: {status.texto}</h3>
-          <p>{status.detalhe}</p>
+          <h3 >Situação: {status.texto}</h3>
+          <p style={{ color: "red" }}>{status.detalhe}</p>
         </div>
       </div>
 

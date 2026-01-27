@@ -37,6 +37,7 @@ import DashboardAluno from "./pages/DashboardAluno";
 import PainelPropinas from "./pages/PainelPropinas";
 import HistoricoAcademico from "./pages/HistoricoAcademico"; // Importado
 import MeusPagamentos from "./pages/MeusPagamentos";
+import HistoricoAluno from "./pages/HistoricoAluno";
 import "./App.css";
 
 function App() {
@@ -87,9 +88,14 @@ function App() {
           )}
 
           {(user.role === "matricula" || user.role === "admin") && (
+          <>
             <NavLink to="/diretor/matriculas" className="nav-link">
               <FaClipboardList style={iconStyle} /> Gestão de Matrículas
             </NavLink>
+            <NavLink to="/diretor/historicoAluno" className="nav-link">
+              <FaHistory style={iconStyle} /> Histórico Acadêmico
+            </NavLink>
+            </>
           )}
 
           {user.role === "professor" && (
@@ -189,6 +195,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["matricula", "admin", "diretor"]}>
                 <GestaoMatriculas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/diretor/historicoAluno"
+            element={
+              <ProtectedRoute allowedRoles={["matricula", "admin", "diretor"]}>
+                <HistoricoAluno />
               </ProtectedRoute>
             }
           />

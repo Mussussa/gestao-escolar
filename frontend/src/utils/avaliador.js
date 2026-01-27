@@ -31,15 +31,15 @@ export const calcularStatusAluno = (
 
   if (reprovadoPorFaltas) {
     situacao = "Excluído (Faltas)";
-    statusFinal = `Reprovado (Faltas ${percPresenca.toFixed(0)}%)`;
+    statusFinal = `Não alcançou (Faltas ${percPresenca.toFixed(0)}%)`;
   } else {
     // Se não há exame, a nota de aprovação costuma ser 50% (10 valores)
     if (mf >= 80) {
-      situacao = "Aprovado";
-      statusFinal = `Aprovado (${mf.toFixed(0)}%)`;
+      situacao = "Alcançou";
+      statusFinal = `Alcançou (${mf.toFixed(0)}%)`;
     } else {
-      situacao = "Reprovado";
-      statusFinal = `Reprovado  (${mf.toFixed(0)}%)`;
+      situacao = "Não alcançou";
+      statusFinal = `Não alcançou  (${mf.toFixed(0)}%)`;
     }
   }
 

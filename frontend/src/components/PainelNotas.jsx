@@ -232,8 +232,8 @@ await api.post("/professor/notas", payload);
                     {aluno.mf ? `${aluno.mf}%` : "0%"}
                   </td>
                   
-                  <td className={`p-4 text-center font-bold border-l ${aluno.statusFinal?.includes("Aprovado") ? "text-green-700" : "text-red-600"}`}>
-                    <span className={`px-3 py-1 rounded-full text-[11px] uppercase ${aluno.statusFinal?.includes("Aprovado") ? "bg-green-100" : "bg-red-100"}`}>
+                  <td className={`p-4 text-center font-bold border-l ${aluno.statusFinal?.includes("Alcançou") ? "text-green-700" : "text-red-600"}`}>
+                    <span className={`px-3 py-1 rounded-full text-[11px] uppercase ${aluno.statusFinal?.includes("Alcançou") ? "bg-green-100" : "bg-red-100"}`}>
                       {aluno.statusFinal || "Pendente"}
                     </span>
                   </td>

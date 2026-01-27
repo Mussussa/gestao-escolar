@@ -11,6 +11,7 @@ module.exports = (sequelize) => {
       Nota.belongsTo(models.ConfiguracaoAvaliacao, {
         foreignKey: "configuracaoId",
         as: "ConfiguracaoAvaliacao",
+        onDelete: 'CASCADE'
       });
     }
   }

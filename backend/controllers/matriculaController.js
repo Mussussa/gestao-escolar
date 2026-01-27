@@ -1,5 +1,6 @@
 // backend/controllers/matriculaController.js
-const { Aluno, Usuario,Curso, sequelize } = require("../models");
+const { Aluno, Usuario,Curso, Nota,Pagamento,Disciplina, ConfiguracaoAvaliacao, sequelize } = require("../models");
+const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
 
 exports.inscreverCandidato = async (req, res) => {
@@ -117,5 +118,103 @@ exports.rejeitarMatricula = async (req, res) => {
   } catch (error) {
     console.error("Erro ao rejeitar:", error);
     res.status(500).json({ erro: "Erro ao processar rejeição." });
+  }
+};
+
+
+
+
+
+
+exports.buscaGlobal = async (req, res) => {
+  try {
+    const { q, cursoId } = req.query;
+
+    let whereAluno = {};
+    if (q) {
+      // Proteção para UUID se o usuário colar o ID na busca
+      const isUUID = /^[0-9a-fA-F-]{36}$/.test(q);
+      whereAluno = isUUID ? { id: q } : { nome: { [Op.iLike]: `%${q}%` } };
+    }
+    if (cursoId) whereAluno.cursoId = cursoId;
+
+    const alunos = await Aluno.findAll({
+      where: whereAluno,
+      include: [
+        { model: Curso, as: "curso", attributes: ["nome"] },
+        {
+          model: Pagamento,
+          as: "pagamentos",
+          attributes: ["mes", "ano", "status", "valor_atual"],
+        },
+        {
+          model: Nota,
+          as: "notas",
+          include: [
+            { model: Disciplina, as: "disciplina", attributes: ["id", "nome", "aulas_planejadas"] },
+            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao", attributes: ["peso"] }
+          ],
+        },
+      ],
+      order: [["nome", "ASC"]],
+    });
+
+    const relatorio = alunos.map((aluno) => {
+      // 1. Lógica Financeira
+      const totalPendentes = aluno.pagamentos.filter(p => p.status !== 'pago').length;
+
+      // 2. Agrupar e Calcular Notas por Disciplina
+      const disciplinasMap = {};
+
+      aluno.notas.forEach(n => {
+        const d = n.disciplina;
+        if (!disciplinasMap[d.id]) {
+          disciplinasMap[d.id] = {
+            nome: d.nome,
+            aulas: d.aulas_planejadas || 30,
+            somaPonderada: 0,
+            notasLançadas: []
+          };
+        }
+        
+        const valor = parseFloat(n.valor) || 0;
+        const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
+        
+        disciplinasMap[d.id].somaPonderada += (valor * (peso / 100));
+        disciplinasMap[d.id].notasLançadas.push({
+          valor: valor.toFixed(0),
+          peso: peso
+        });
+      });
+
+      // 3. Formatar o histórico acadêmico final
+      const desempenhoAcademico = Object.values(disciplinasMap).map(disp => {
+        const mf = disp.somaPonderada;
+        const alcancou = mf >= 80; // Sua regra de 80%
+        
+        return {
+          disciplina: disp.nome,
+          mediaFinal: mf.toFixed(0),
+          notas: disp.notasLançadas,
+          situacao: alcancou ? "Alcançou" : "Não alcançou",
+          cor: alcancou ? "green" : "red"
+        };
+      });
+
+      return {
+        id: aluno.id,
+        nome: aluno.nome,
+        curso: aluno.curso?.nome,
+        statusFinanceiro: totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
+        corFinanceira: totalPendentes > 0 ? "red" : "green",
+        desempenhoAcademico, // Dados limpos e calculados
+        pagamentos: aluno.pagamentos
+      };
+    });
+
+    res.json(relatorio);
+  } catch (error) {
+    console.error("Erro na busca global:", error);
+    res.status(500).json({ erro: "Erro ao processar relatório" });
   }
 };

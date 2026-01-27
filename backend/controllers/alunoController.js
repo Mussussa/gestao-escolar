@@ -87,11 +87,11 @@ const calcularMediaFinal = (notas, exame, rec) => {
     mediaFinal = (mf + Math.max(notaExame, notaRec)) / 2;
 
     if (mediaFinal >= 10) {
-      situacao = "Aprovado";
+      situacao = "Alcançou";
     } else if (notaExame < 10 && notaRec === 0) {
       situacao = "Admitido a Rec.";
     } else {
-      situacao = "Reprovado";
+      situacao = "Não Alcançou";
     }
   }
 
@@ -146,7 +146,7 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
         return acc + curr.valor * (curr.peso / 100);
       }, 0);
 
-      const status = mf >= 80 ? "Aprovado" : "Reprovado";
+      const status = mf >= 80 ? "Alcançou" : "Não Alcançou";
 
       return {
         disciplina: d.nome,
