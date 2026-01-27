@@ -4,17 +4,17 @@ import "../styler/Diretor.css";
 import GradeHorarios from "../components/GradeHorarios";
 
 // Importando os ícones
-import { 
-  FaBook, 
-  FaChalkboardTeacher, 
-  FaPlus, 
-  FaSave, 
-  FaTrashAlt, 
-  FaUserPlus, 
-  FaBullhorn, 
-  FaTimes, 
+import {
+  FaBook,
+  FaChalkboardTeacher,
+  FaPlus,
+  FaSave,
+  FaTrashAlt,
+  FaUserPlus,
+  FaBullhorn,
+  FaTimes,
   FaCheckCircle,
-  FaFileUpload
+  FaFileUpload,
 } from "react-icons/fa";
 
 const DiretorDashboard = () => {
@@ -32,6 +32,7 @@ const DiretorDashboard = () => {
   const [novaDisciplina, setNovaDisciplina] = useState({
     nome: "",
     carga_horaria: "",
+    aulas_planejadas: "",
     tipo: "Geral",
   });
 
@@ -46,7 +47,11 @@ const DiretorDashboard = () => {
   });
 
   const [avisos, setAvisos] = useState([]);
-  const [novoAviso, setNovoAviso] = useState({ titulo: "", conteudo: "", prioridade: "normal" });
+  const [novoAviso, setNovoAviso] = useState({
+    titulo: "",
+    conteudo: "",
+    prioridade: "normal",
+  });
 
   const buscarAvisos = async () => {
     const res = await api.get("/aluno/avisos");
@@ -102,7 +107,7 @@ const DiretorDashboard = () => {
       }
       try {
         const res = await api.get(
-          `/diretor/disciplinas?cursoId=${cursoSelecionadoParaDisc}`
+          `/diretor/disciplinas?cursoId=${cursoSelecionadoParaDisc}`,
         );
         setDisciplinas(res.data || []);
       } catch (err) {
@@ -167,8 +172,13 @@ const DiretorDashboard = () => {
       const resProfs = await api.get("/diretor/professores");
       setListaProfessores(resProfs.data || []);
       setFormProfessor({
-        nome: "", email: "", telefone: "", especialidade: "",
-        nivel_academico: "", estado: "Ativo", arquivoBI: null,
+        nome: "",
+        email: "",
+        telefone: "",
+        especialidade: "",
+        nivel_academico: "",
+        estado: "Ativo",
+        arquivoBI: null,
       });
     } catch (err) {
       setMensagem("❌ Erro ao cadastrar professor.");
@@ -179,7 +189,7 @@ const DiretorDashboard = () => {
     if (window.confirm("Remover este professor?")) {
       try {
         await api.delete(`/diretor/professores/${id}`);
-        setListaProfessores(prev => prev.filter((p) => p.id !== id));
+        setListaProfessores((prev) => prev.filter((p) => p.id !== id));
         setMensagem("🗑️ Professor removido!");
       } catch (err) {
         setMensagem("Erro ao deletar.");
@@ -198,7 +208,9 @@ const DiretorDashboard = () => {
         professorId: professorAlvoId,
       });
       setMensagem("✅ Usuário aprovado!");
-      setUsuariosPendentes(prev => prev.filter((u) => u.id !== usuarioSelecionado));
+      setUsuariosPendentes((prev) =>
+        prev.filter((u) => u.id !== usuarioSelecionado),
+      );
       setUsuarioSelecionado("");
       setProfessorAlvoId("");
     } catch (err) {
@@ -211,7 +223,9 @@ const DiretorDashboard = () => {
       {mensagem && <div className="alerta">{mensagem}</div>}
 
       <section className="secao-dashboard">
-        <h2><FaBook /> Gestão de Disciplinas por Curso</h2>
+        <h2>
+          <FaBook /> Gestão de Disciplinas por Curso
+        </h2>
 
         <div className="form-group" style={{ marginBottom: "20px" }}>
           <label>1º Selecione o Curso:</label>
@@ -221,7 +235,9 @@ const DiretorDashboard = () => {
           >
             <option value="">Escolher curso para gerir disciplinas...</option>
             {cursos.map((c) => (
-              <option key={c.id} value={c.id}>{c.nome}</option>
+              <option key={c.id} value={c.id}>
+                {c.nome} ({c.regime})
+              </option>
             ))}
           </select>
         </div>
@@ -229,24 +245,50 @@ const DiretorDashboard = () => {
         <div className="form-inline">
           <input
             type="text"
-            placeholder="Nome"
+            placeholder="Nome da Disciplina"
             value={novaDisciplina.nome}
-            onChange={(e) => setNovaDisciplina({ ...novaDisciplina, nome: e.target.value })}
+            onChange={(e) =>
+              setNovaDisciplina({ ...novaDisciplina, nome: e.target.value })
+            }
           />
           <input
             type="number"
-            placeholder="Horas"
+            placeholder="Carga Horária (h)"
             value={novaDisciplina.carga_horaria}
-            onChange={(e) => setNovaDisciplina({ ...novaDisciplina, carga_horaria: e.target.value })}
+            onChange={(e) =>
+              setNovaDisciplina({
+                ...novaDisciplina,
+                carga_horaria: e.target.value,
+              })
+            }
+          />
+          {/* NOVO CAMPO ABAIXO */}
+          <input
+            type="number"
+            placeholder="Total de Aulas/Trimestre"
+            title="Necessário para cálculo de faltas (50%)"
+            value={novaDisciplina.aulas_planejadas}
+            onChange={(e) =>
+              setNovaDisciplina({
+                ...novaDisciplina,
+                aulas_planejadas: e.target.value,
+              })
+            }
           />
           <select
             value={novaDisciplina.tipo}
-            onChange={(e) => setNovaDisciplina({ ...novaDisciplina, tipo: e.target.value })}
+            onChange={(e) =>
+              setNovaDisciplina({ ...novaDisciplina, tipo: e.target.value })
+            }
           >
             <option value="Geral">Geral</option>
             <option value="Técnica">Técnica</option>
           </select>
-          <button type="button" onClick={adicionarDisciplinaLocal} disabled={!cursoSelecionadoParaDisc}>
+          <button
+            type="button"
+            onClick={adicionarDisciplinaLocal}
+            disabled={!cursoSelecionadoParaDisc}
+          >
             <FaPlus /> Add
           </button>
         </div>
@@ -254,14 +296,22 @@ const DiretorDashboard = () => {
         <ul className="lista-items-temp">
           {disciplinas.map((d, index) => (
             <li key={index} className="item-temp">
-              {d.nome} - {d.carga_horaria}h ({d.tipo})
-              <button className="btn-remove-small" onClick={() => removerDisciplinaLocal(index)}>
+              {d.nome} - {d.carga_horaria}h |{" "}
+              <strong>{d.aulas_planejadas} aulas</strong> ({d.tipo})
+              <button
+                className="btn-remove-small"
+                onClick={() => removerDisciplinaLocal(index)}
+              >
                 <FaTimes />
               </button>
             </li>
           ))}
         </ul>
-        <button className="btn-primary" onClick={handleSalvarDisciplinas} disabled={!cursoSelecionadoParaDisc}>
+        <button
+          className="btn-primary"
+          onClick={handleSalvarDisciplinas}
+          disabled={!cursoSelecionadoParaDisc}
+        >
           <FaSave /> Salvar Disciplinas deste Curso
         </button>
       </section>
@@ -269,11 +319,19 @@ const DiretorDashboard = () => {
       <hr />
 
       <section className="secao-dashboard">
-        <h2><FaUserPlus /> Inscrever Professor</h2>
+        <h2>
+          <FaUserPlus /> Inscrever Professor
+        </h2>
         <form onSubmit={handleInscricaoProfessor}>
           <div className="form-group">
             <label>Nome:</label>
-            <input type="text" required onChange={(e) => setFormProfessor({ ...formProfessor, nome: e.target.value })} />
+            <input
+              type="text"
+              required
+              onChange={(e) =>
+                setFormProfessor({ ...formProfessor, nome: e.target.value })
+              }
+            />
           </div>
           <div className="form-group">
             <label>Telefone (ex: 841234567):</label>
@@ -291,11 +349,28 @@ const DiretorDashboard = () => {
           </div>
           <div className="form-group">
             <label>Especialidade:</label>
-            <input type="text" required onChange={(e) => setFormProfessor({ ...formProfessor, especialidade: e.target.value })} />
+            <input
+              type="text"
+              required
+              onChange={(e) =>
+                setFormProfessor({
+                  ...formProfessor,
+                  especialidade: e.target.value,
+                })
+              }
+            />
           </div>
           <div className="form-group">
             <label>Nível Académico:</label>
-            <select required onChange={(e) => setFormProfessor({ ...formProfessor, nivel_academico: e.target.value })}>
+            <select
+              required
+              onChange={(e) =>
+                setFormProfessor({
+                  ...formProfessor,
+                  nivel_academico: e.target.value,
+                })
+              }
+            >
               <option value="">Selecione...</option>
               <option value="Médio">Técnico Médio</option>
               <option value="Licenciatura">Licenciatura</option>
@@ -303,24 +378,52 @@ const DiretorDashboard = () => {
           </div>
           <div className="form-group">
             <label>Email:</label>
-            <input type="email" value={formProfessor.email} required onChange={(e) => setFormProfessor({ ...formProfessor, email: e.target.value })} />
+            <input
+              type="email"
+              value={formProfessor.email}
+              required
+              onChange={(e) =>
+                setFormProfessor({ ...formProfessor, email: e.target.value })
+              }
+            />
           </div>
           <div className="form-group">
-            <label><FaFileUpload /> BI (PDF):</label>
-            <input type="file" accept="application/pdf" required onChange={(e) => setFormProfessor({ ...formProfessor, arquivoBI: e.target.files[0] })} />
+            <label>
+              <FaFileUpload /> BI (PDF):
+            </label>
+            <input
+              type="file"
+              accept="application/pdf"
+              required
+              onChange={(e) =>
+                setFormProfessor({
+                  ...formProfessor,
+                  arquivoBI: e.target.files[0],
+                })
+              }
+            />
           </div>
-          <button type="submit" className="btn-primary">Inscrever</button>
+          <button type="submit" className="btn-primary">
+            Inscrever
+          </button>
         </form>
       </section>
 
       <hr />
 
       <div className="lista-professores">
-        <h3><FaChalkboardTeacher /> Professores</h3>
+        <h3>
+          <FaChalkboardTeacher /> Professores
+        </h3>
         {listaProfessores.map((prof) => (
           <div key={prof.id} className="professor-item">
-            <span>{prof.nome} - {prof.especialidade}</span>
-            <button onClick={() => handleDeletarProfessor(prof.id)} className="btn-delete">
+            <span>
+              {prof.nome} - {prof.especialidade}
+            </span>
+            <button
+              onClick={() => handleDeletarProfessor(prof.id)}
+              className="btn-delete"
+            >
               <FaTrashAlt />
             </button>
           </div>
@@ -331,39 +434,59 @@ const DiretorDashboard = () => {
       <GradeHorarios turmas={turmas} professores={listaProfessores} />
 
       <section className="secao-dashboard">
-        <h2><FaBullhorn /> Gerenciar Mural de Avisos</h2>
-        
+        <h2>
+          <FaBullhorn /> Gerenciar Mural de Avisos
+        </h2>
+
         <form onSubmit={handlePostarAviso} className="form-aviso">
-          <input 
-            type="text" 
-            placeholder="Título do Aviso" 
+          <input
+            type="text"
+            placeholder="Título do Aviso"
             value={novoAviso.titulo}
-            onChange={(e) => setNovoAviso({...novoAviso, titulo: e.target.value})}
-            required 
+            onChange={(e) =>
+              setNovoAviso({ ...novoAviso, titulo: e.target.value })
+            }
+            required
           />
-          <textarea 
-            placeholder="Conteúdo da mensagem..." 
+          <textarea
+            placeholder="Conteúdo da mensagem..."
             value={novoAviso.conteudo}
-            onChange={(e) => setNovoAviso({...novoAviso, conteudo: e.target.value})}
-            required 
+            onChange={(e) =>
+              setNovoAviso({ ...novoAviso, conteudo: e.target.value })
+            }
+            required
           />
           <div className="form-inline">
-            <select onChange={(e) => setNovoAviso({...novoAviso, prioridade: e.target.value})}>
+            <select
+              onChange={(e) =>
+                setNovoAviso({ ...novoAviso, prioridade: e.target.value })
+              }
+            >
               <option value="normal">Prioridade: Normal</option>
               <option value="urgente">Prioridade: Urgente 🔥</option>
             </select>
-            <button type="submit" className="btn-primary">Postar no Mural</button>
+            <button type="submit" className="btn-primary">
+              Postar no Mural
+            </button>
           </div>
         </form>
 
         <div className="lista-avisos-admin">
-          {avisos.map(aviso => (
-            <div key={aviso.id} className={`aviso-item-admin ${aviso.prioridade}`}>
+          {avisos.map((aviso) => (
+            <div
+              key={aviso.id}
+              className={`aviso-item-admin ${aviso.prioridade}`}
+            >
               <div>
                 <strong>{aviso.titulo}</strong>
                 <p>{aviso.conteudo.substring(0, 50)}...</p>
               </div>
-              <button onClick={() => handleRemoverAviso(aviso.id)} className="btn-delete"><FaTimes /></button>
+              <button
+                onClick={() => handleRemoverAviso(aviso.id)}
+                className="btn-delete"
+              >
+                <FaTimes />
+              </button>
             </div>
           ))}
         </div>

@@ -134,7 +134,7 @@ useEffect(() => {
                 name="username"
                 required
                 onChange={handleChange}
-                placeholder="Escolha um nome de usuário"
+                placeholder="Escolha um nome de usuário (nome para entrar no sistema"
               />
             </div>
 
@@ -145,14 +145,14 @@ useEffect(() => {
               </label>
               <select
                 name="cursoId"
-                required
+                
                 onChange={handleChange}
                 value={formData.cursoId}
               >
                 <option value="">Selecione um curso</option>
                 {cursos.map((curso) => (
                   <option key={curso.id} value={curso.id}>
-                    {curso.nome}
+                    {curso.nome } ({curso.regime})
                   </option>
                 ))}
               </select>

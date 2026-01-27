@@ -166,3 +166,44 @@
   from { transform: translate(-50%, -100%); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
 }
+/* Novo botão de rejeitar adicionado ao arquivo */
+.btn-rejeitar {
+  padding: 6px 12px;
+  background: #dc3545; /* Vermelho padrão (mesmo do PDF) */
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn-rejeitar:hover {
+  background: #c82333; /* Vermelho mais escuro no hover */
+}
+
+.btn-rejeitar:active {
+  transform: scale(0.95); /* Efeito de clique */
+}
+
+/* Ajuste para alinhar os botões na tabela */
+.admin-table td .btn-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Estilo opcional para destacar o motivo no dashboard (se necessário) */
+.motivo-texto {
+  font-style: italic;
+  color: #666;
+  background: #fdf2f2;
+  padding: 10px;
+  border-left: 4px solid #dc3545;
+  margin-top: 10px;
+}

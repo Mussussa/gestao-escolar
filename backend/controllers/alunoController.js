@@ -13,8 +13,6 @@ const {
   Sequelize,
 } = require("../models");
 
-
-
 // Importação segura do Op caso o seu models/index.js não o forneça
 const { Op } = require("sequelize");
 exports.obterPainelAcademico = async (req, res) => {
@@ -72,11 +70,10 @@ exports.obterPainelAcademico = async (req, res) => {
 
 // Importe o utilitário de cálculo no topo do arquivo
 
-
 // Função de cálculo (caso não queira importar, pode colar esta lógica no topo do arquivo)
 const calcularMediaFinal = (notas, exame, rec) => {
-  const mf = notas.reduce((acc, n) => acc + (n.valor * (n.peso / 100)), 0);
-  
+  const mf = notas.reduce((acc, n) => acc + n.valor * (n.peso / 100), 0);
+
   let mediaFinal = mf;
   let situacao = "";
 
@@ -86,22 +83,22 @@ const calcularMediaFinal = (notas, exame, rec) => {
     // Se tem exame
     const notaExame = Number(exame) || 0;
     const notaRec = Number(rec) || 0;
-    
+
     mediaFinal = (mf + Math.max(notaExame, notaRec)) / 2;
 
     if (mediaFinal >= 10) {
-      situacao = "Aprovado";
+      situacao = "Alcançou";
     } else if (notaExame < 10 && notaRec === 0) {
       situacao = "Admitido a Rec.";
     } else {
-      situacao = "Reprovado";
+      situacao = "Não Alcançou";
     }
   }
 
-  return { 
-    mf: mf.toFixed(1), 
-    mediaFinal: mediaFinal.toFixed(1), 
-    situacao 
+  return {
+    mf: mf.toFixed(1),
+    mediaFinal: mediaFinal.toFixed(1),
+    situacao,
   };
 };
 
@@ -109,92 +106,121 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
   try {
     const aluno = await Aluno.findOne({
       where: { usuarioId: req.usuarioId },
-      include: [{
-        model: Nota,
-        as: 'notas',
-        include: [
-          { model: Disciplina, as: 'disciplina' },
-          { model: ConfiguracaoAvaliacao, as: 'ConfiguracaoAvaliacao' }
-        ]
-      }]
+      include: [
+        {
+          model: Nota,
+          as: "notas",
+          include: [
+            { model: Disciplina, as: "disciplina" },
+            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao" },
+          ],
+        },
+      ],
     });
 
     if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
 
-    // Agrupar por disciplina
+    // 1. Agrupar notas por disciplina
     const disciplinasMap = {};
 
-    aluno.notas.forEach(n => {
+    aluno.notas.forEach((n) => {
       const dId = n.disciplinaId;
       if (!disciplinasMap[dId]) {
         disciplinasMap[dId] = {
           nome: n.disciplina?.nome,
-          avaliacoes: []
+          avaliacoes: [],
         };
       }
       disciplinasMap[dId].avaliacoes.push({
+        nome: n.ConfiguracaoAvaliacao?.nome,
         valor: Number(n.valor),
-        peso: n.ConfiguracaoAvaliacao?.peso || 0
+        peso: Number(n.ConfiguracaoAvaliacao?.peso || 0),
       });
     });
 
-    // Gerar resultado final usando a lógica que estava no front
-    const resultado = Object.values(disciplinasMap).map(d => {
-      const calculos = calcularMediaFinal(d.avaliacoes, aluno.notaExame, aluno.notaRecorrencia);
-      
+    // 2. Gerar resultado consolidado baseado em percentagem
+    const resultado = Object.values(disciplinasMap).map((d) => {
+      // Cálculo da Média Final (MF) ponderada
+      // MF = SOMA(nota * peso) / 100
+      const mf = d.avaliacoes.reduce((acc, curr) => {
+        return acc + curr.valor * (curr.peso / 100);
+      }, 0);
+
+      const status = mf >= 80 ? "Alcançou" : "Não Alcançou";
+
       return {
         disciplina: d.nome,
-        testes: d.avaliacoes.map(a => `${a.valor}`).join(" | "),
-        ...calculos,
-        notaExame: aluno.notaExame,
-        notaRecorrencia: aluno.notaRecorrencia
+        // Lista os valores das notas para exibição ex: "80 | 45 | 60"
+        testes: d.avaliacoes.map((a) => `${a.valor}%`).join(" | "),
+        mediaFinal: mf.toFixed(2),
+        status: status,
+        detalhes: d.avaliacoes, // Envia os pesos se o front precisar mostrar
       };
     });
 
     res.json(resultado);
   } catch (error) {
+    console.error("Erro ao consolidar notas:", error);
     res.status(500).json({ erro: error.message });
   }
 };
+
 exports.obterFaltasAluno = async (req, res) => {
   try {
+    // 1. Busca o aluno apenas para pegar o ID dele
     const aluno = await Aluno.findOne({ where: { usuarioId: req.usuarioId } });
+    
     if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
 
-    const { ano } = req.query;
-    let filtro = { alunoId: aluno.id, status: "F" };
-
-    if (ano) {
-      // Dica: Use o campo 'data' diretamente se ele for DATEONLY no banco
-      filtro.data = {
-        [Op.gte]: `${ano}-01-01`,
-        [Op.lte]: `${ano}-12-31`,
-      };
-    }
-
-    const resumoFaltas = await Presenca.findAll({
-      where: filtro,
-      attributes: [
-        "disciplinaId",
-        [Sequelize.fn("COUNT", Sequelize.col("Presenca.id")), "totalFaltas"],
-        // ARRAY_AGG cria uma lista com todas as datas das faltas daquela disciplina
-        [Sequelize.fn("ARRAY_AGG", Sequelize.col("Presenca.data")), "datasFaltas"],
-      ],
-      include: [
-        { 
-          model: Disciplina, 
-          as: "disciplina", 
-          attributes: ["nome"] 
-        }
-      ],
-      // Importante: No PostgreSQL, campos incluídos devem estar no Group By
-      group: ["Presenca.disciplinaId", "disciplina.id", "disciplina.nome"],
+    // 2. Busca todas as presenças/faltas desse aluno (Removemos o include do Aluno)
+    const presencas = await Presenca.findAll({
+      where: { alunoId: aluno.id },
+      include: [{ 
+        model: Disciplina, 
+        as: "disciplina", 
+        attributes: ["nome", "aulas_planejadas"] 
+      }]
     });
 
-    res.json(resumoFaltas);
+    const resumo = {};
+
+    // 3. Agrupamos os dados
+    presencas.forEach(p => {
+      const d = p.disciplina;
+      if (!resumo[p.disciplinaId]) {
+        resumo[p.disciplinaId] = { 
+          nome: d?.nome || "Disciplina s/ nome", 
+          aulas: d?.aulas_planejadas || 30, 
+          f: 0, fj: 0, datas: [] 
+        };
+      }
+      
+      if (p.status === "F") {
+        resumo[p.disciplinaId].f++;
+        resumo[p.disciplinaId].datas.push(p.data);
+      } else if (p.status === "FJ") {
+        resumo[p.disciplinaId].fj++;
+      }
+    });
+
+    // 4. Calculamos a porcentagem final
+    const resultado = Object.values(resumo).map(d => {
+      const perc = (((d.aulas - d.f) / d.aulas) * 100).toFixed(0);
+      return {
+        disciplina: d.nome,
+        totalFaltas: d.f + d.fj,
+        injustificadas: d.f,
+        justificadas: d.fj,
+        percPresenca: `${perc}%`,
+        status: perc >= 80 ? "Regular" : "Crítico",
+        datas: d.datas
+      };
+    });
+
+    res.json(resultado);
   } catch (error) {
-    console.error("Erro ao buscar faltas:", error);
-    res.status(500).json({ erro: "Erro ao carregar resumo de faltas." });
+    console.error("Erro no controller de faltas:", error);
+    res.status(500).json({ erro: "Erro ao processar faltas." });
   }
 };
 

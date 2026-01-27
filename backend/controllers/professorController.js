@@ -44,14 +44,39 @@ exports.getAlunosPorTurma = async (req, res) => {
   }
 };
 
-// 3. Lançar Notas em Massa
 exports.salvarNotas = async (req, res) => {
   try {
-    const { notas } = req.body; // Array de objetos: [{alunoId, valor, tipo, disciplinaId}]
-    await Nota.bulkCreate(notas, { updateOnDuplicate: ["valor"] });
-    res.json({ mensagem: "Notas lançadas com sucesso!" });
+    const { notas } = req.body; 
+
+    if (!Array.isArray(notas)) {
+      return res.status(400).json({ erro: "Formato de dados inválido." });
+    }
+
+    const promessas = notas.map(nota => {
+      // TRAVA DE SEGURANÇA: Garante que o valor esteja entre 0 e 100
+      // Math.max(0, ...) garante que não seja negativo
+      // Math.min(..., 100) garante que não passe de 100
+      const valorProtegido = Math.min(Math.max(parseFloat(nota.valor) || 0, 0), 100);
+
+      return Nota.upsert({
+        alunoId: nota.alunoId,
+        disciplinaId: nota.disciplinaId,
+        configuracaoId: nota.configuracaoId,
+        valor: valorProtegido, // Salva o valor já validado
+        tipo: nota.tipo || "TESTE"
+      });
+    });
+
+    await Promise.all(promessas);
+
+    res.json({ mensagem: "Notas sincronizadas com sucesso!" });
   } catch (e) {
-    res.status(400).json({ erro: e.message });
+    console.error("Erro ao salvar notas:", e);
+    // Se o erro for o de Unique Constraint que vimos antes, mandamos uma mensagem amigável
+    if (e.name === 'SequelizeUniqueConstraintError') {
+      return res.status(400).json({ erro: "Já existe uma nota registrada para este aluno nesta avaliação." });
+    }
+    res.status(500).json({ erro: "Erro interno ao salvar notas." });
   }
 };
 
@@ -351,19 +376,23 @@ exports.salvarConfiguracaoNotas = async (req, res) => {
   try {
     const { disciplinaId, testes } = req.body; 
 
-    // Verificação de segurança
-    if (!disciplinaId || !Array.isArray(testes)) {
-      return res.status(400).json({ erro: "Dados inválidos." });
-    }
-    
-    if (testes.length > 4) return res.status(400).json({ erro: "Máximo de 4 testes." });
-    
+    // Validações básicas
+    if (!disciplinaId || !Array.isArray(testes)) return res.status(400).json({ erro: "Dados inválidos." });
     const soma = testes.reduce((acc, t) => acc + (Number(t.peso) || 0), 0);
     if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
 
-    // Deleta as antigas e cria novas
+    // --- SOLUÇÃO AQUI ---
+    // 1. Deletar as notas que referenciam as configurações desta disciplina
+    // Caso contrário, o banco bloqueia o destroy abaixo
+    const configsAntigas = await ConfiguracaoAvaliacao.findAll({ where: { disciplinaId } });
+    const idsAntigos = configsAntigas.map(c => c.id);
+    
+    await Nota.destroy({ where: { configuracaoId: idsAntigos } });
+
+    // 2. Agora sim, deleta as configurações
     await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
     
+    // 3. Cria as novas
     const configs = await ConfiguracaoAvaliacao.bulkCreate(
       testes.map(t => ({ 
         nome: t.nome, 
@@ -372,7 +401,7 @@ exports.salvarConfiguracaoNotas = async (req, res) => {
       }))
     );
 
-    res.json({ mensagem: "Configuração salva!", configs });
+    res.json({ mensagem: "Configuração e notas resetadas com sucesso!", configs });
   } catch (e) {
     console.error(e);
     res.status(500).json({ erro: e.message });
@@ -397,54 +426,56 @@ exports.getPautaCompleta = async (req, res) => {
   try {
     const { disciplinaId, turmaId } = req.params;
 
+    const disciplina = await Disciplina.findByPk(disciplinaId);
+    
+    // Usamos .get({ plain: true }) ou raw: true para evitar problemas com objetos circulares do Sequelize
     const alunos = await Aluno.findAll({
       where: { turmaId },
-      include: [{ 
-        model: Nota, 
-        as: 'notas', 
-        where: { disciplinaId },
-        required: false,
-        include: [{ model: ConfiguracaoAvaliacao, as: 'ConfiguracaoAvaliacao' }] 
-      }]
+      include: [
+        { 
+          model: Nota, 
+          as: 'notas', 
+          where: { disciplinaId }, 
+          required: false 
+        },
+        {
+          model: Presenca,
+          as: 'presencas',
+          where: { disciplinaId },
+          required: false
+        }
+      ]
     });
 
-    const pauta = alunos.map(aluno => {
-      // 1. Organiza as notas contínuas (Testes/ACS) para o cálculo da MF
-      const notasDoAluno = aluno.notas || [];
+    const pauta = alunos.map(alunoInstance => {
+      // Converte a instância do Sequelize em um objeto JS puro
+      const aluno = alunoInstance.get({ plain: true });
       
-      const notasFormatadas = notasDoAluno.map(n => ({
-        valor: n.valor,
-        // Optional chaining para evitar erro se a config sumiu
-        peso: n.ConfiguracaoAvaliacao?.peso || 0 
-      }));
+      const presencasDoAluno = aluno.presencas || [];
+      const aulasPlanejadas = disciplina?.aulas_planejadas || 30;
 
-      // 2. Chamada do Util com suporte a Exame e Recorrência
-      // Passamos notasFormatadas (para MF), notaExame e notaRecorrencia
-      let resultado = { mf: 0, mediaFinal: 0, situacao: 'Sem Dados' };
-      
-      if (typeof calcularResultadoFinal === 'function') {
-        resultado = calcularResultadoFinal(
-          notasFormatadas, 
-          aluno.notaExame, 
-          aluno.notaRecorrencia // <--- Enviando a recorrência
-        );
-      }
+      // Filtro de presenças
+      const totalPresencas = presencasDoAluno.filter(p => 
+        p.status === 'P' || p.status === 'FJ'
+      ).length;
 
       return {
         id: aluno.id,
         nome: aluno.nome,
-        numero_chamada: aluno.numero_chamada,
-        notas: notasDoAluno, // Detalhes das notas individuais
-        notaExame: aluno.notaExame || null,
-        notaRecorrencia: aluno.notaRecorrencia || null,
-        ...resultado // Espalha mf, mediaFinal e situacao
+        totalPresencas,
+        aulas_planejadas: aulasPlanejadas,
+        percPresenca: ((totalPresencas / aulasPlanejadas) * 100).toFixed(0),
+        notas: (aluno.notas || []).map(n => ({
+          configuracaoId: n.configuracaoId,
+          valor: parseFloat(n.valor) // Garante que o valor vá como número
+        }))
       };
     });
 
     res.json(pauta);
   } catch (e) {
-    console.error("Erro no GetPauta:", e);
-    res.status(500).json({ erro: "Erro ao processar pauta: " + e.message });
+    console.error("ERRO NA PAUTA:", e);
+    res.status(500).json({ erro: e.message });
   }
 };
 
