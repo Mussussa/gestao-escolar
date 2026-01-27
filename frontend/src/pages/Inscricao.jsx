@@ -134,7 +134,7 @@ useEffect(() => {
                 name="username"
                 required
                 onChange={handleChange}
-                placeholder="Escolha um nome de usuário"
+                placeholder="Escolha um nome de usuário (nome para entrar no sistema"
               />
             </div>
 
