@@ -16,6 +16,7 @@ import {
 } from "react-icons/fa";
 import api from "../api/api";
 import "../styler/Propinas.css";
+ import * as XLSX from "xlsx"; // Importa a biblioteca XLSX
 
 const PainelPropinas = () => {
   const [estatisticas, setEstatisticas] = useState({
@@ -42,6 +43,32 @@ const PainelPropinas = () => {
       setAviso({ exibir: false, texto: "", tipo: "" });
     }, 4000);
   };
+
+ // Importa a biblioteca no topo
+
+// ... dentro do componente PainelPropinas ...
+
+const exportarExcel = () => {
+  // 1. Preparar os dados (formatar para que o Excel fique bonito)
+  const dadosFormatados = listaMural.map((item) => ({
+    Aluno: item.nome,
+    Curso: item.curso || "N/A",
+    Mês: item.pagamento ? item.pagamento.mes : item.mesReferencia,
+    Ano: item.pagamento ? item.pagamento.ano : new Date().getFullYear(),
+    Valor: item.pagamento ? `${item.pagamento.valor_atual} MT` : "---",
+    Situação: item.pagamento ? item.pagamento.status.toUpperCase() : "SEM FATURA",
+  }));
+
+  // 2. Criar a folha de trabalho (Worksheet)
+  const ws = XLSX.utils.json_to_sheet(dadosFormatados);
+
+  // 3. Criar o livro (Workbook)
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Propinas");
+
+  // 4. Gerar o ficheiro e fazer o download 
+  XLSX.writeFile(wb, `Relatorio_Propinas_${mesFiltro || "Geral"}.xlsx`);
+};
 
   const carregarDados = async () => {
     try {
@@ -263,6 +290,9 @@ const PainelPropinas = () => {
 <div className="acoes-impressao no-print">
   <button className="btn-imprimir" onClick={() => window.print()}>
     🖨️ Gerar PDF / Imprimir Lista
+  </button>
+  <button className="btn-excel" onClick={exportarExcel} style={{ backgroundColor: '#27ae60', color: 'white' }}>
+    📊 Exportar Excel
   </button>
 </div>
 
