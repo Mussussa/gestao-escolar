@@ -3,7 +3,7 @@ const { Aluno, Usuario,Curso, Nota,Pagamento,Disciplina, ConfiguracaoAvaliacao, 
 const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
 const supabase = require('../config/supabase');
-
+const path = require('path');
 exports.inscreverCandidato = async (req, res) => {
   const t = await sequelize.transaction();
 
