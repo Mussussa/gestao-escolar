@@ -319,3 +319,53 @@
     from { width: 100%; }
     to { width: 0%; }
 }
+/* Esconde o cabeçalho oficial na tela normal do computador */
+.no-screen {
+  display: none;
+}
+
+@media print {
+  /* 1. Esconde TUDO o que não deve aparecer no papel */
+  .no-print, 
+  .propinas-header, 
+  .propinas-grid, 
+  .filtros-container,
+  .btn-aprovar,
+  .btn-gerar,
+  .toast-alerta {
+    display: none !important;
+  }
+
+  /* 2. Mostra o cabeçalho oficial apenas no papel/PDF */
+  .no-screen {
+    display: block !important;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  /* 3. Ajusta a tabela para ocupar a folha A4 inteira */
+  .tabela-container {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+  }
+
+  .tabela-propinas {
+    width: 100% !important;
+    border-collapse: collapse;
+    font-size: 11pt;
+  }
+
+  /* Remove cores de fundo pesadas para economizar tinta, mas mantém as cores dos badges */
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Opcional: Adiciona uma margem na página */
+  @page {
+    margin: 1.5cm;
+  }
+}

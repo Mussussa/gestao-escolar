@@ -259,6 +259,22 @@ const PainelPropinas = () => {
 
       {/* Tabela de Dados */}
       <div className="tabela-container">
+        {/* Botão de Impressão - Visível apenas na tela */}
+<div className="acoes-impressao no-print">
+  <button className="btn-imprimir" onClick={() => window.print()}>
+    🖨️ Gerar PDF / Imprimir Lista
+  </button>
+</div>
+
+{/* Cabeçalho de Documento - Visível apenas no PDF/Impressão */}
+<div className="cabecalho-oficial no-screen">
+ 
+  <h2> Instituto Politécnico de Emprego e Gestão de Negócios - Hinstec</h2>
+  <h3>Relatório Financeiro de Propinas</h3>
+   <h5>UBUNTO - SISTEMA DE GESTÃO ESCOLAR</h5>
+  <p>Data de Emissão: {new Date().toLocaleDateString()}</p>
+  <hr />
+</div>
         <table className="tabela-propinas">
           <thead>
             <tr>
@@ -281,6 +297,7 @@ const PainelPropinas = () => {
           </thead>
           <tbody>
             {listaMural.length > 0 ? (
+            
               listaMural.map((item) => (
                 <tr
                   key={item.id_aluno}
@@ -402,6 +419,7 @@ const PainelPropinas = () => {
                     </>
                   )}
                 </tr>
+                
               ))
             ) : (
               <tr>
