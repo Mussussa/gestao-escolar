@@ -43,12 +43,12 @@ async function syncDB() {
 syncDB();
 
 // --- USO DAS ROTAS ---
-app.use('/api/auth', authRoutes);
-app.use('/api/diretor', diretorRoutes);
-app.use('/api/configuracoes', configRoutes);
-app.use("/api/professor", professorRoutes);
-app.use("/api/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
-app.use("/api/aluno", alunoRoutes);
+app.use('/auth', authRoutes);
+app.use('/diretor', diretorRoutes);
+app.use('/configuracoes', configRoutes);
+app.use("/professor", professorRoutes);
+app.use("/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
+app.use("/aluno", alunoRoutes);
 
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;
