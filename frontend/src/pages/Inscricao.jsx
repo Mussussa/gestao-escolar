@@ -145,6 +145,7 @@ useEffect(() => {
               </label>
               <select
                 name="cursoId"
+                
                 onChange={handleChange}
                 value={formData.cursoId}
               >
