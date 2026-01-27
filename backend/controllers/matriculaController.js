@@ -2,6 +2,7 @@
 const { Aluno, Usuario,Curso, Nota,Pagamento,Disciplina, ConfiguracaoAvaliacao, sequelize } = require("../models");
 const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
+const supabase = require('../config/supabase');
 
 exports.inscreverCandidato = async (req, res) => {
   const t = await sequelize.transaction();
@@ -12,17 +13,52 @@ exports.inscreverCandidato = async (req, res) => {
       email, ultima_classe, 
       telefone_emergencia, contato_nome, tipo_sanguineo,
       cursoId,
-      alergias, // Pegando do req.body
+      alergias, 
     } = req.body;
 
     // 1. Verificar se o username já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
     
     if (usuarioExistente) {
-      // Se o usuário existe, cancelamos a transação e paramos aqui
       await t.rollback(); 
       return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
+
+    // --- LÓGICA DE UPLOAD PARA O SUPABASE ---
+    let publicUrl = null;
+
+    if (req.file) {
+      // a) Formatar o nome do arquivo (sua lógica antiga)
+      const nomeFormatado = String(nome)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, "") 
+        .replace(/\s+/g, '-')
+        .toLowerCase();
+      
+      const dataStr = new Date().toISOString().split('T')[0];
+      const sufixo = Math.round(Math.random() * 1E4);
+      const extensao = path.extname(req.file.originalname);
+      
+      // b) Definir o caminho dentro do bucket (pasta matriculas)
+      const fileName = `matriculas/${nomeFormatado}-${dataStr}-${sufixo}${extensao}`;
+
+      // c) Fazer o Upload para o Bucket 'documentos'
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('documentos') 
+        .upload(fileName, req.file.buffer, {
+          contentType: req.file.mimetype,
+          upsert: true
+        });
+
+      if (uploadError) throw uploadError;
+
+      // d) Obter a URL Pública
+      const { data: urlData } = supabase.storage
+        .from('documentos')
+        .getPublicUrl(fileName);
+
+      publicUrl = urlData.publicUrl;
+    }
+    // ---------------------------------------
 
     // 2. Criar o Usuário
     const novoUsuario = await Usuario.create({
@@ -33,23 +69,19 @@ exports.inscreverCandidato = async (req, res) => {
       deve_alterar_senha: false
     }, { transaction: t });
 
-    const documentoPath = req.file ? req.file.path : null;
-
     // 3. Criar o registro do Aluno vinculado
-    // IMPORTANTE: cursoId e turno devem ser salvos no ALUNO, não no usuário
     const novoAluno = await Aluno.create({
       nome,
       ultima_classe,
       telefone_emergencia,
       contato_nome,
       tipo_sanguineo,
-      cursoId,    // Vincula o curso
-     // turno,      // Vincula o turno
+      cursoId,
       usuarioId: novoUsuario.id,
-      documento_url: documentoPath,
+      documento_url: publicUrl, // Agora salvamos a URL do Supabase aqui
       status: 'pendente',
       pago: false,
-      alergias, // Salvando alergias no banco
+      alergias,
     }, { transaction: t });
 
     // Se tudo deu certo, confirma no banco
@@ -57,16 +89,16 @@ exports.inscreverCandidato = async (req, res) => {
 
     res.status(201).json({ 
       mensagem: "Inscrição realizada com sucesso!",
-      alunoId: novoAluno.id
+      alunoId: novoAluno.id,
+      urlDocumento: publicUrl
     });
 
   } catch (error) {
-    // Se a transação ainda não foi finalizada (commit/rollback), desfazemos aqui
     if (t && !t.finished) {
         await t.rollback();
     }
     console.error("Erro na matrícula:", error);
-    res.status(500).json({ erro: "Falha ao processar matrícula." });
+    res.status(500).json({ erro: "Falha ao processar matrícula.", detalhes: error.message });
   }
 };
 
