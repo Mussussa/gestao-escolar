@@ -18,8 +18,9 @@ const app = express();
 app.use(cors({
   origin: [
     'http://localhost:5173',
-    'https://ubuntu-web-solution-hila.onrender.com' // COLOQUE O LINK DA VERCEL AQUI
+    'https://ubuntu-web-solution-sige-hila.vercel.app' // URL exata que apareceu no seu erro
   ],
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
   credentials: true
 }));
 app.use(express.json());
