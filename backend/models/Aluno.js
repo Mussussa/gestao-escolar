@@ -67,6 +67,15 @@ module.exports = (sequelize) => {
       type: DataTypes.TEXT, // Usamos TEXT para caber uma mensagem longa
       allowNull: true
     },
+    // No seu model Aluno
+isAntigo: {
+  type: DataTypes.BOOLEAN,
+  defaultValue: false
+},
+saldoDevedorInicial: {
+  type: DataTypes.DECIMAL(10, 2),
+  defaultValue: 0.00
+}
     },
     
     { sequelize, modelName: "Aluno" },

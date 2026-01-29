@@ -23,7 +23,12 @@ module.exports = (sequelize) => {
       alunoId: { type: DataTypes.UUID, allowNull: false },
       configuracaoId: { type: DataTypes.UUID, allowNull: false },
       disciplinaId: { type: DataTypes.UUID, allowNull: false },
+      observacao: { 
+      type: DataTypes.STRING, 
+      allowNull: true // Pode ser vazio para notas normais
+    }
     },
+    
     { 
       sequelize, 
       modelName: "Nota",

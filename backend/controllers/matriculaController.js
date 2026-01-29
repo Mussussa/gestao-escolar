@@ -218,3 +218,96 @@ exports.buscaGlobal = async (req, res) => {
     res.status(500).json({ erro: "Erro ao processar relatório" });
   }
 };
+
+
+exports.regularizarSituacaoHistorica = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { alunoId, saldoDevedor, notasAntigas } = req.body; // notasAntigas: [{disciplinaId, media}]
+
+    // 1. Atualizar o Aluno
+    await Aluno.update(
+      { saldoDevedorInicial: saldoDevedor, isAntigo: true },
+      { where: { id: alunoId }, transaction: t }
+    );
+
+    // 2. Lançar Notas Históricas
+    // Precisamos de uma Configuração de Avaliação do tipo "Média Final Histórica" (peso 100)
+    if (notasAntigas && notasAntigas.length > 0) {
+      for (const item of notasAntigas) {
+        await Nota.create({
+          alunoId,
+          disciplinaId: item.disciplinaId,
+          valor: item.media,
+          configuracaoAvaliacaoId: item.configId, // Uma config de peso 100%
+          observacao: "Migração de Histórico Antigo"
+        }, { transaction: t });
+      }
+    }
+
+    await t.commit();
+    res.json({ mensagem: "Situação regularizada com sucesso!" });
+  } catch (error) {
+    await t.rollback();
+    res.status(500).json({ erro: "Erro ao regularizar" });
+  }
+};
+
+// const { Aluno, Nota, ConfiguracaoAvaliacao, sequelize } = require("../models");
+
+exports.regularizarVeterano = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { alunoId, saldoDevedor, notasAntigas } = req.body;
+
+    // 1. Atualiza o status do Aluno e o Saldo Inicial
+    await Aluno.update(
+      { 
+        saldoDevedorInicial: saldoDevedor, 
+        isAntigo: true 
+      },
+      { where: { id: alunoId }, transaction: t }
+    );
+
+    // 2. Lançar as notas para cada disciplina enviada
+    if (notasAntigas && notasAntigas.length > 0) {
+      for (const n of notasAntigas) {
+        // Ignora se a nota estiver vazia
+        if (n.media === "" || n.media === null || n.media === undefined) continue;
+
+        // Como o seu model exige disciplinaId na configuração, 
+        // buscamos/criamos a config de 100% específica para esta disciplina
+        const [config] = await ConfiguracaoAvaliacao.findOrCreate({
+          where: { 
+            peso: 100, 
+            disciplinaId: n.disciplinaId 
+          },
+          defaults: {
+            nome: "Média de Transição (Veterano)",
+            peso: 100,
+            ordem: 99, // Fica no final da lista
+            disciplinaId: n.disciplinaId
+          },
+          transaction: t
+        });
+
+        // 3. Cria a nota vinculada a essa configuração encontrada/criada
+        await Nota.create({
+          alunoId: alunoId,
+          disciplinaId: n.disciplinaId,
+          valor: n.media,
+          configuracaoAvaliacaoId: config.id,
+          observacao: "Migração de Histórico (Veterano)"
+        }, { transaction: t });
+      }
+    }
+
+    await t.commit();
+    res.status(200).json({ mensagem: "Histórico e saldo regularizados com sucesso!" });
+
+  } catch (error) {
+    if (t) await t.rollback();
+    console.error("Erro na regularização:", error);
+    res.status(500).json({ erro: error.message || "Erro interno ao salvar dados." });
+  }
+};

@@ -10,7 +10,7 @@ const {
   Nota,
   Pagamento,
   Disciplina, // Faltava este
-  ConfiguracaoAvaliacao, 
+  ConfiguracaoAvaliacao,
   sequelize,
 } = require("../models");
 const { Op } = require("sequelize");
@@ -34,7 +34,19 @@ router.get("/cursos", matriculaController.obterCursos);
 
 router.put("/rejeitar/:alunoId", matriculaController.rejeitarMatricula);
 
-router.get("/busca-global", auth, somenteMatricula, matriculaController.buscaGlobal);
+router.get(
+  "/busca-global",
+  auth,
+  somenteMatricula,
+  matriculaController.buscaGlobal,
+);
+
+router.post(
+  "/regularizar-veterano",
+  auth,
+  somenteMatricula,
+  matriculaController.regularizarVeterano,
+);
 
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
 router.get("/meu-status/:usuarioId", async (req, res) => {
@@ -69,7 +81,6 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
     res.status(500).json({ erro: "Erro ao buscar status" });
   }
 });
-
 
 // --- ROTAS DO DIRETOR (GESTÃO) ---
 
@@ -109,9 +120,35 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // 1. Localizar o aluno e incluir o curso
+    // --- 1. CAPTURAR E VALIDAR REFERÊNCIA MANUAL ---
+    const { referenciaManual } = req.body;
+    const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
+
+    if (!referenciaManual) {
+      await t.rollback();
+      return res
+        .status(400)
+        .json({
+          erro: "A referência do pagamento é obrigatória para validar a matrícula.",
+        });
+    }
+    if (!referenciaManual) {
+      await t.rollback();
+      return res
+        .status(400)
+        .json({ erro: "A referência do pagamento é obrigatória." });
+    }
+
+    if (!regexReferencia.test(referenciaManual)) {
+      await t.rollback();
+      return res.status(400).json({
+        erro: "Formato de referência inválido. Use: 8chars.4chars.6chars (Ex: 12345678.ABCD.123456)",
+      });
+    }
+
+    // 2. Localizar o aluno
     const aluno = await Aluno.findByPk(req.params.id, {
-      include: [{ model: Curso, as: "curso" }], // Agora vai funcionar porque importaste o Curso
+      include: [{ model: Curso, as: "curso" }],
       transaction: t,
     });
 
@@ -120,117 +157,82 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
       return res.status(404).json({ erro: "Aluno não encontrado." });
     }
 
-    // 2. VALIDAÇÃO NOVA: O aluno tem curso escolhido?
     if (!aluno.cursoId) {
       await t.rollback();
-      return res.status(400).json({
-        erro: "O aluno não selecionou um curso durante a inscrição. Edite o aluno e associe um curso antes de aprovar.",
-      });
+      return res.status(400).json({ erro: "O aluno não tem curso associado." });
     }
 
-    // Trava de segurança: Aluno já matriculado
     if (aluno.status === "doc_aprovado" || aluno.turmaId) {
       await t.rollback();
-      return res.status(400).json({
-        erro: "Este aluno já foi aprovado e alocado anteriormente.",
-      });
+      return res.status(400).json({ erro: "Este aluno já foi aprovado." });
     }
 
-    // 3. BUSCAR TURMAS
+    // 3. Buscar Turmas e Lógica de Alocação
     const turmasDoCurso = await Turma.findAll({
-      where: { cursoId: aluno.cursoId }, // Agora sabemos que aluno.cursoId existe
+      where: { cursoId: aluno.cursoId },
       order: [["createdAt", "ASC"]],
       transaction: t,
     });
 
-    if (!turmasDoCurso || turmasDoCurso.length === 0) {
-      await t.rollback();
-      return res
-        .status(400)
-        .json({ erro: "Não existem turmas criadas para o curso deste aluno." });
-    }
-
-    // 4. LÓGICA DE ALOCAÇÃO
     let turmaSelecionada = turmasDoCurso.find(
-      (turma) => turma.vagas_ocupadas < turma.vagas,
+      (t) => t.vagas_ocupadas < t.vagas,
     );
 
     if (!turmaSelecionada) {
       await t.rollback();
       return res
         .status(400)
-        .json({ erro: "Todas as turmas para este curso estão cheias." });
+        .json({ erro: "Não há vagas em nenhuma turma para este curso." });
     }
 
-    // 5. ATUALIZAR O USUÁRIO
+    // 4. Atualizar Role e Status
     const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
     if (usuario) {
       usuario.role = "aluno";
       await usuario.save({ transaction: t });
     }
 
-    // 6. EFETUAR A MATRÍCULA
     aluno.status = "doc_aprovado";
     aluno.progresso = 100;
     aluno.turmaId = turmaSelecionada.id;
     await aluno.save({ transaction: t });
 
-    // 7. INCREMENTAR VAGA NA TURMA
     await turmaSelecionada.increment("vagas_ocupadas", {
       by: 1,
       transaction: t,
     });
 
-    // ---------------------------------------------------------
-    // 8. GERAR PROPINA (Sincronizado com a lógica de faturamento)
-    // ---------------------------------------------------------
+    // 5. Gerar Pagamento com a Referência Manual
     const hoje = new Date();
-    const anoAtual = hoje.getFullYear();
-
-    // Usar a mesma lógica de formatação de mês da outra função para evitar duplicados
     const mesAtualRaw = hoje.toLocaleString("pt-PT", { month: "long" });
     const mesAtual = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
 
-    // LÓGICA DE PREÇO BASEADA NA DURACÃO (Conforme definiste antes)
-    let valorCalculado = 1000.0; // Padrão para cursos curtos
-    if (aluno.curso && aluno.curso.duracao_anos === 3) {
-      valorCalculado = 2500.0; // Valor para cursos de 3 anos
-    }
-
-    // Opcional: Se quiseres aplicar a lógica de Regime aqui também
-    if (aluno.curso && aluno.curso.regime === "Semi-presencial") {
-      // valorCalculado = ... (ajuste se necessário)
-    }
+    let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
 
     await Pagamento.create(
       {
         alunoId: aluno.id,
         mes: mesAtual,
-        ano: anoAtual,
+        ano: hoje.getFullYear(),
         valor_original: valorCalculado,
         valor_atual: valorCalculado,
         status: "pendente",
         tipo_mes: "lectivo",
-        data_vencimento: new Date(anoAtual, hoje.getMonth(), 10),
-        referencia: `MAT-${aluno.id.substring(0, 4)}-${Date.now().toString().slice(-4)}`,
+        data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10),
+        referencia: referenciaManual, // <--- Aqui entra o que veio do frontend
       },
       { transaction: t },
     );
 
     await t.commit();
-
     res.json({
-      mensagem: "Matrícula concluída e primeira propina gerada!",
-      dados: {
-        aluno: aluno.nome,
-        turma: turmaSelecionada.nome,
-        curso: aluno.curso ? aluno.curso.nome : "N/A",
-      },
+      mensagem: "Matrícula aprovada e pagamento confirmado!",
+      dados: { aluno: aluno.nome, turma: turmaSelecionada.nome },
     });
   } catch (err) {
     if (t) await t.rollback();
-    console.error("Erro na aprovação/alocação:", err);
-    res.status(500).json({ erro: "Erro interno no processo de matrícula." });
+    console.error(err);
+    res.status(500).json({ erro: "Erro interno no servidor." });
   }
 });
 
@@ -256,7 +258,6 @@ router.get("/turmas-alocadas", async (req, res) => {
   }
 });
 
-
 router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
   try {
     const { busca } = req.query;
@@ -265,14 +266,12 @@ router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
     let filtroWhere = {};
 
     if (busca) {
-      const condicoes = [
-        { nome: { [Op.iLike]: `%${busca}%` } }
-      ];
+      const condicoes = [{ nome: { [Op.iLike]: `%${busca}%` } }];
 
       // Verificamos se o que foi digitado é um formato válido de UUID
       // para evitar o erro de "operator does not exist: uuid"
       const isUUID = /^[0-9a-fA-F-]{36}$/.test(busca);
-      
+
       if (isUUID) {
         condicoes.push({ id: busca });
       }
@@ -285,17 +284,17 @@ router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
       include: [
         { model: Curso, as: "curso" },
         { model: Turma, as: "turma" },
-        { 
-          model: Nota, 
+        {
+          model: Nota,
           as: "notas",
           include: [
             { model: Disciplina, as: "disciplina" },
-            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao" }
-          ]
+            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao" },
+          ],
         },
-        { model: Pagamento, as: "pagamentos" }
+        { model: Pagamento, as: "pagamentos" },
       ],
-      order: [["nome", "ASC"]]
+      order: [["nome", "ASC"]],
     });
 
     res.json(alunos);

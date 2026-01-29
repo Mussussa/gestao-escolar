@@ -168,47 +168,64 @@ exports.listarPagamentosMural = async (req, res) => {
   }
 };
 // 3. Aprovar Pagamento (Manual pelo Diretor)
-
 exports.aprovarPagamento = async (req, res) => {
   try {
     const { id } = req.params;
+    const { referenciaManual } = req.body; // Captura a referência vinda do input de quadradinhos
 
-    // Buscamos o pagamento incluindo os dados do Aluno para o PDF
+    // 1. Validação básica da referência
+    if (!referenciaManual) {
+      return res.status(400).json({ erro: "É necessário inserir a referência do pagamento." });
+    }
+
+    // 2. Busca o pagamento
     const pagamento = await Pagamento.findByPk(id, {
       include: [{ model: Aluno, as: "aluno" }],
     });
 
     if (!pagamento)
       return res.status(404).json({ erro: "Registro não encontrado." });
+    
     if (pagamento.status === "pago")
-      return res.status(400).json({ erro: "Este pagamento já foi liquidado." });
+      return res.status(400).json({ erro: "Este pagamento já foi liquidado anteriormente." });
+
+    // 3. Verificar se ESSA referência já foi usada em outro pagamento (Unique Check)
+    const refExiste = await Pagamento.findOne({ where: { referencia: referenciaManual } });
+    if (refExiste) {
+      return res.status(400).json({ 
+        erro: "Esta referência já consta no sistema. Verifique se o talão é duplicado." 
+      });
+    }
 
     const valorFinal = pagamento.valor_atual;
 
-    // 1. Geramos o PDF fisicamente no servidor
-    // Passamos os dados necessários para o layout
+    // 4. Gerar o PDF (Passando a referência manual para o recibo)
     const urlRelativaPdf = await gerarReciboOficial(
-      { ...pagamento.dataValues, valor_pago: valorFinal },
+      { 
+        ...pagamento.dataValues, 
+        valor_pago: valorFinal, 
+        referencia: referenciaManual // Garante que a ref apareça no PDF
+      },
       pagamento.aluno,
     );
 
-    // 2. Atualizamos o banco de dados com o status e o caminho do arquivo
+    // 5. Atualizar o banco de dados
     await pagamento.update({
       status: "pago",
       valor_pago: valorFinal,
       data_confirmacao: new Date(),
-      talao_url: urlRelativaPdf, // Aqui o sistema guarda o link do PDF gerado
+      referencia: referenciaManual, // Guarda a referência inserida manualmente
+      talao_url: urlRelativaPdf,
     });
 
     res.json({
       mensagem: "Pagamento confirmado e recibo gerado!",
       recibo: urlRelativaPdf,
     });
+
   } catch (error) {
     console.error("Erro na aprovação:", error);
-    res
-      .status(500)
-      .json({ erro: "Falha ao processar pagamento e gerar recibo." });
+    res.status(500).json({ erro: "Falha ao processar pagamento e gerar recibo." });
   }
 };
 

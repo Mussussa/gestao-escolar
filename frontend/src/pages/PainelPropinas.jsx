@@ -37,6 +37,59 @@ const PainelPropinas = () => {
 
   const [aviso, setAviso] = useState({ exibir: false, texto: "", tipo: "" });
 
+  // Novos estados para a validação manual
+const [editandoId, setEditandoId] = useState(null);
+const [celulas, setCelulas] = useState(Array(18).fill(""));
+const inputsRef = React.useRef([]); // Para controlar o foco automático
+
+const handleCellChange = (e, index) => {
+  const val = e.target.value.toUpperCase();
+  const novasCelulas = [...celulas];
+
+  if (val === "") {
+    novasCelulas[index] = "";
+    setCelulas(novasCelulas);
+    return;
+  }
+
+  const caractere = val.slice(-1);
+  novasCelulas[index] = caractere;
+  setCelulas(novasCelulas);
+
+  // Pula para o próximo input
+  if (index < 17 && caractere !== "") {
+    inputsRef.current[index + 1].focus();
+  }
+};
+
+const handleKeyDown = (e, index) => {
+  if (e.key === "Backspace" && !celulas[index] && index > 0) {
+    inputsRef.current[index - 1].focus();
+  }
+};
+
+// Nova versão do handleAprovar que envia a referência
+const confirmarComReferencia = async (id) => {
+  const p1 = celulas.slice(0, 8).join("");
+  const p2 = celulas.slice(8, 12).join("");
+  const p3 = celulas.slice(12, 18).join("");
+  const referenciaManual = `${p1}.${p2}.${p3}`;
+
+  if (referenciaManual.length < 18) {
+    return mostrarMensagem("Preencha a referência completa (18 caracteres).", "erro");
+  }
+
+  try {
+    const res = await api.patch(`/diretor/propinas/aprovar/${id}`, { referenciaManual });
+    mostrarMensagem(res.data.mensagem, "sucesso");
+    setEditandoId(null);
+    setCelulas(Array(18).fill(""));
+    carregarDados();
+  } catch (err) {
+    mostrarMensagem(err.response?.data?.erro || "Erro ao aprovar", "erro");
+  }
+};
+
   const mostrarMensagem = (texto, tipo = "sucesso") => {
     setAviso({ exibir: true, texto, tipo });
     setTimeout(() => {
@@ -391,20 +444,56 @@ const exportarExcel = () => {
                       </td>
 
                       {/* COLUNA: AÇÕES */}
-                      <td>
-                        {item.pagamento.status !== "pago" ? (
-                          <button
-                            onClick={() => handleAprovar(item.pagamento.id)}
-                            className="btn-aprovar"
-                          >
-                            <FaCheck /> Validar Pagamento
-                          </button>
-                        ) : (
-                          <span className="texto-pago">
-                            <FaCheckCircle /> Confirmado
-                          </span>
-                        )}
-                      </td>
+<td>
+  {item.pagamento ? (
+    item.pagamento.status !== "pago" ? (
+      editandoId === item.pagamento.id ? (
+        /* MODO EDIÇÃO: Inputs de quadradinhos */
+        <div className="validacao-manual-container">
+          <div className="grid-referencia-mini">
+            {celulas.map((valor, i) => (
+              <React.Fragment key={i}>
+                <input
+                  ref={(el) => (inputsRef.current[i] = el)}
+                  className="input-referencia-celula"
+                  value={valor}
+                  onChange={(e) => handleCellChange(e, i)}
+                  onKeyDown={(e) => handleKeyDown(e, i)}
+                  maxLength={1}
+                />
+                {(i === 7 || i === 11) && <span className="separador">.</span>}
+              </React.Fragment>
+            ))}
+          </div>
+          <div className="botoes-confirmacao-mini">
+            <button className="btn-v-ok" onClick={() => confirmarComReferencia(item.pagamento.id)}>
+              <FaCheck />
+            </button>
+            <button className="btn-v-cancel" onClick={() => setEditandoId(null)}>
+              <FaPlusCircle style={{ transform: 'rotate(45deg)' }} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        /* MODO NORMAL: Botão de Validar */
+        <button
+          onClick={() => setEditandoId(item.pagamento.id)}
+          className="btn-aprovar"
+        >
+          <FaCheck /> Validar Pagamento
+        </button>
+      )
+    ) : (
+      <span className="texto-pago">
+        <FaCheckCircle /> Confirmado
+      </span>
+    )
+  ) : (
+    <button onClick={() => handleGerarFatura(item.id_aluno)} className="btn-gerar">
+      <FaPlusCircle /> Gerar Fatura
+    </button>
+  )}
+</td>
                     </>
                   ) : (
                     <>

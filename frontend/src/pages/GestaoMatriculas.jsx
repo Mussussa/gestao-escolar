@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../api/api";
 import "../styler/matricula.css";
 
@@ -6,6 +6,11 @@ const GestaoMatriculas = () => {
   const [lista, setLista] = useState([]);
   const [turmasAlocadas, setTurmasAlocadas] = useState([]);
   const [mensagem, setMensagem] = useState({ texto: "", tipo: "" });
+
+  const [editandoId, setEditandoId] = useState(null);
+  // Criamos um array de 18 posições vazias para as 18 células (8+4+6)
+  const [celulas, setCelulas] = useState(Array(18).fill(""));
+  const inputsRef = useRef([]);
 
   const carregarCandidatos = async () => {
     try {
@@ -30,7 +35,6 @@ const GestaoMatriculas = () => {
     carregarTurmasAlocadas();
   }, []);
 
-  // Timer para limpar a mensagem automaticamente
   useEffect(() => {
     if (mensagem.texto) {
       const timer = setTimeout(() => setMensagem({ texto: "", tipo: "" }), 4000);
@@ -38,60 +42,103 @@ const GestaoMatriculas = () => {
     }
   }, [mensagem]);
 
-  const aprovarDocumento = async (alunoId) => {
-    try {
-      const res = await api.put(`/matricula/aprovar-doc/${alunoId}`);
-      
-      setMensagem({ 
-        texto: `✅ ${res.data.mensagem} Alocado em: ${res.data.dados.turma_alocada}`, 
-        tipo: "sucesso" 
-      });
+  // --- LÓGICA DE PULOS (AUTOFOCUS) ---
+const handleInput = (e, index) => {
+    const val = e.target.value.toUpperCase();
+    
+    // Criamos a cópia do estado atual
+    const novasCelulas = [...celulas];
+    
+    // Se o valor for vazio (apagado), atualizamos o estado
+    if (val === "") {
+      novasCelulas[index] = "";
+      setCelulas(novasCelulas);
+      return;
+    }
 
-      carregarCandidatos();
-      carregarTurmasAlocadas();
-    } catch (error) {
-      const erroServidor = error.response?.data?.detalhes || error.response?.data?.erro || "Falha na comunicação";
-      setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
+    // Se digitou algo, pega apenas o último caractere
+    const caractere = val.slice(-1);
+    novasCelulas[index] = caractere;
+    setCelulas(novasCelulas);
+
+    // Pular para o próximo se não for o último
+    if (index < 17 && caractere !== "") {
+      inputsRef.current[index + 1].focus();
     }
   };
 
-  // --- NOVA FUNÇÃO DE REJEIÇÃO ---
-  const rejeitarCandidato = async (alunoId) => {
-    // 1. Abre uma caixa nativa do navegador pedindo o texto
-    const motivo = window.prompt("Digite o motivo da rejeição (será visível para o aluno):");
+  const handleKeyDown = (e, index) => {
+    if (e.key === "Backspace") {
+      if (!celulas[index] && index > 0) {
+        // Se a célula já está vazia, volta e apaga a anterior
+        const novasCelulas = [...celulas];
+        novasCelulas[index - 1] = "";
+        setCelulas(novasCelulas);
+        inputsRef.current[index - 1].focus();
+      } else {
+        // Se tem algo, apenas apaga a atual (o onChange cuida disso)
+        const novasCelulas = [...celulas];
+        novasCelulas[index] = "";
+        setCelulas(novasCelulas);
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      inputsRef.current[index - 1].focus();
+    } else if (e.key === "ArrowRight" && index < 17) {
+      inputsRef.current[index + 1].focus();
+    }
+  };
 
-    // Se clicar em Cancelar (null) ou deixar vazio, para a execução
-    if (motivo === null) return;
-    if (motivo.trim() === "") {
-      alert("É obrigatório informar um motivo para rejeitar.");
+  const confirmarAprovacao = async (alunoId) => {
+    // Monta a string no formato XXXXXXXX.XXXX.XXXXXX
+    const parte1 = celulas.slice(0, 8).join("");
+    const parte2 = celulas.slice(8, 12).join("");
+    const parte3 = celulas.slice(12, 18).join("");
+    const referenciaFinal = `${parte1}.${parte2}.${parte3}`;
+
+    const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
+    
+    if (!regexReferencia.test(referenciaFinal)) {
+      alert("Por favor, preencha todos os campos da referência.");
       return;
     }
 
     try {
-      // 2. Envia o PUT com o motivo no corpo da requisição
-      const res = await api.put(`/matricula/rejeitar/${alunoId}`, { motivo });
-
-      setMensagem({ 
-        texto: `⛔ ${res.data.mensagem}`, 
-        tipo: "sucesso" // 'sucesso' aqui para ficar verde indicando que a ação funcionou
+      const res = await api.put(`/matricula/aprovar-doc/${alunoId}`, {
+        referenciaManual: referenciaFinal,
       });
 
-      // Recarrega a lista para remover o aluno rejeitado da tela
-      carregarCandidatos();
+      setMensagem({
+        texto: `✅ ${res.data.mensagem} Alocado em: ${res.data.dados.turma}`,
+        tipo: "sucesso",
+      });
 
+      setEditandoId(null);
+      setCelulas(Array(18).fill(""));
+      carregarCandidatos();
+      carregarTurmasAlocadas();
     } catch (error) {
-      const erroServidor = error.response?.data?.erro || "Erro ao rejeitar candidato.";
+      const erroServidor = error.response?.data?.erro || "Falha na comunicação";
       setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
+    }
+  };
+
+  const rejeitarCandidato = async (alunoId) => {
+    const motivo = window.prompt("Digite o motivo da rejeição:");
+    if (!motivo) return;
+
+    try {
+      const res = await api.put(`/matricula/rejeitar/${alunoId}`, { motivo });
+      setMensagem({ texto: `⛔ ${res.data.mensagem}`, tipo: "sucesso" });
+      carregarCandidatos();
+    } catch (error) {
+      setMensagem({ texto: "⚠️ Erro ao rejeitar", tipo: "erro" });
     }
   };
 
   return (
     <>
-      {/* EXIBIÇÃO DA MENSAGEM */}
       {mensagem.texto && (
-        <div className={`alerta-sistema ${mensagem.tipo}`}>
-          {mensagem.texto}
-        </div>
+        <div className={`alerta-sistema ${mensagem.tipo}`}>{mensagem.texto}</div>
       )}
 
       <div className="admin-container">
@@ -100,22 +147,18 @@ const GestaoMatriculas = () => {
           <thead>
             <tr>
               <th>Nome Completo</th>
-              <th>Usuário</th>
               <th>Documento</th>
-              <th>Ação</th>
+              <th style={{ width: "500px" }}>Ação / Referência</th>
             </tr>
           </thead>
           <tbody>
             {lista.map((user) => (
               <tr key={user.id}>
                 <td>{user.aluno?.nome}</td>
-                <td>{user.username}</td>
                 <td>
                   {user.aluno?.documento_url && (
                     <a
-                      href={`http://localhost:5000/files/${user.aluno.documento_url
-                        .replace(/\\/g, "/")
-                        .replace("uploads/", "")}`}
+                      href={`http://localhost:5000/files/${user.aluno.documento_url.replace(/\\/g, "/").replace("uploads/", "")}`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn-pdf"
@@ -124,83 +167,59 @@ const GestaoMatriculas = () => {
                     </a>
                   )}
                 </td>
-                
-                {/* --- CÉLULA DE AÇÃO ATUALIZADA --- */}
+
                 <td>
-                  {user.aluno?.id && (
-                    <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  {editandoId === user.aluno?.id ? (
+                    <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+                      <div className="grid-inputs" style={{ display: "flex", gap: "2px", alignItems: "center" }}>
+                        {/* Renderiza os 18 inputs usando o array de estado */}
+                        {celulas.map((valor, i) => (
+                          <React.Fragment key={i}>
+                            <input
+                              ref={(el) => (inputsRef.current[i] = el)}
+                              className="celula-input"
+                              maxLength={1}
+                              value={valor}
+                              onChange={(e) => handleInput(e, i)}
+                              onKeyDown={(e) => handleKeyDown(e, i)}
+                              style={{ width: "20px", textAlign: "center", textTransform: "uppercase" }}
+                            />
+                            {/* Adiciona o ponto visual nos lugares certos */}
+                            {(i === 7 || i === 11) && <span style={{ fontWeight: "bold" }}>.</span>}
+                          </React.Fragment>
+                        ))}
+                      </div>
                       
-                      {/* Botão Validar */}
-                      <button
-                        className="btn-validar"
-                        onClick={() => aprovarDocumento(user.aluno.id)}
-                        title="Aprovar e Matricular"
-                      >
-                        ✅ Validar
-                      </button>
-
-                      {/* Botão Rejeitar (Novo) */}
-                      <button
-                        className="btn-rejeitar"
-                        onClick={() => rejeitarCandidato(user.aluno.id)}
-                        title="Rejeitar Matrícula"
-                        style={{
-                          backgroundColor: "#dc3545", // Vermelho
-                          color: "#fff",
-                          border: "none",
-                          padding: "8px 12px",
-                          borderRadius: "4px",
-                          cursor: "pointer",
-                          fontWeight: "bold",
-                          fontSize: "0.9rem"
-                        }}
-                      >
-                        ❌ Rejeitar
-                      </button>
-
+                      <button onClick={() => confirmarAprovacao(user.aluno.id)} className="btn-ok">OK</button>
+                      <button onClick={() => { setEditandoId(null); setCelulas(Array(18).fill("")); }} className="btn-cancel">X</button>
+                    </div>
+                  ) : (
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button className="btn-validar" onClick={() => setEditandoId(user.aluno.id)}>✅ Validar</button>
+                      <button className="btn-rejeitar" onClick={() => rejeitarCandidato(user.aluno.id)} style={{ backgroundColor: "#dc3545", color: "#fff", border: "none", padding: "8px 12px", borderRadius: "4px" }}>❌ Rejeitar</button>
                     </div>
                   )}
                 </td>
-
               </tr>
             ))}
-            {lista.length === 0 && (
-                <tr>
-                    <td colSpan="4" style={{textAlign: "center", padding: "20px"}}>
-                        Nenhum candidato pendente no momento.
-                    </td>
-                </tr>
-            )}
           </tbody>
         </table>
       </div>
 
-      <div className="admin-container" style={{ marginTop: '50px' }}>
-        <h2>📊 Distribuição de Alunos por Turma</h2>
-        {turmasAlocadas.map(turma => (
+      <div className="admin-container" style={{ marginTop: "50px" }}>
+        <h2>📊 Distribuição por Turma</h2>
+        {turmasAlocadas.map((turma) => (
           <div key={turma.id} className="turma-section">
-            <h3>{turma.nome} - {turma.turno} ({turma.vagas_ocupadas}/{turma.vagas} vagas)</h3>
+            <h3>{turma.nome} ({turma.vagas_ocupadas}/{turma.vagas})</h3>
             <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Nome do Aluno</th>
-                  <th>Curso</th>
-                  <th>Ações</th>
-                </tr>
-              </thead>
               <tbody>
-                {turma.alunos?.map(aluno => (
+                {turma.alunos?.map((aluno) => (
                   <tr key={aluno.id}>
                     <td>{aluno.nome}</td>
-                    <td>{aluno.curso || "Não definido"}</td>
-                    <td>
-                      <button className="btn-remanejar">🔄 Mover Turma</button>
-                    </td>
+                    <td>{aluno.curso}</td>
+                    <td><button className="btn-remanejar">🔄 Mover</button></td>
                   </tr>
                 ))}
-                {(!turma.alunos || turma.alunos.length === 0) && (
-                  <tr><td colSpan="3">Nenhum aluno nesta turma ainda.</td></tr>
-                )}
               </tbody>
             </table>
           </div>

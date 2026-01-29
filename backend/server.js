@@ -12,6 +12,8 @@ const professorRoutes = require("./routes/professorRoutes");
 const authRoutes = require('./routes/authRoutes');
 const matriculaRoutes = require('./routes/matriculaRoutes'); // 1. Nova rota
 const alunoRoutes = require("./routes/alunoRoutes");
+const publicasRoutes = require("./routes/publicasRoutes");
+
 const app = express();
 
 // --- MIDDLEWARES ---
@@ -42,6 +44,7 @@ app.use('/api/configuracoes', configRoutes);
 app.use("/api/professor", professorRoutes);
 app.use("/api/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
 app.use("/api/aluno", alunoRoutes);
+app.use("/validar", publicasRoutes);
 
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;

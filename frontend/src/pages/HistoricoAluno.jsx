@@ -8,11 +8,15 @@ const HistoricoAluno = () => {
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // --- NOVOS ESTADOS PARA REGULARIZAÇÃO ---
+  const [showModal, setShowModal] = useState(false);
+  const [saldoDevedor, setSaldoDevedor] = useState(0);
+  const [notasManuais, setNotasManuais] = useState([]); // [{disciplinaId, nome, media}]
+
   const pesquisar = async () => {
     if (!busca) return;
     setLoading(true);
     try {
-      // Usando a rota de busca global que agora retorna dados processados
       const res = await api.get(`/matricula/busca-global?q=${busca}`);
       setAlunos(res.data);
       setAlunoSelecionado(null);
@@ -20,6 +24,22 @@ const HistoricoAluno = () => {
       console.error("Erro na pesquisa:", err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // --- FUNÇÃO PARA SALVAR REGULARIZAÇÃO ---
+  const salvarRegularizacao = async () => {
+    try {
+      await api.post("/matricula/regularizar-veterano", {
+        alunoId: alunoSelecionado.id,
+        saldoDevedor,
+        notasAntigas: notasManuais
+      });
+      alert("Histórico atualizado com sucesso!");
+      setShowModal(false);
+      pesquisar(); // Recarrega os dados
+    } catch (err) {
+      alert("Erro ao salvar regularização.");
     }
   };
 
@@ -42,7 +62,6 @@ const HistoricoAluno = () => {
       </header>
 
       <div className="main-content">
-        {/* Lado Esquerdo: Lista de Resultados */}
         <aside className="alunos-lista no-print">
           {alunos.length === 0 && <p className="empty-msg">Nenhum aluno encontrado.</p>}
           {alunos.map(aluno => (
@@ -60,7 +79,6 @@ const HistoricoAluno = () => {
           ))}
         </aside>
 
-        {/* Lado Direito: Ficha Detalhada */}
         <main className="ficha-detalhada">
           {alunoSelecionado ? (
             <div className="ficha-print">
@@ -69,6 +87,14 @@ const HistoricoAluno = () => {
               <section className="bloco-info">
                 <div className="header-ficha">
                   <h2>Ficha de Rendimento Acadêmico</h2>
+                  {/* BOTÃO INTEGRADO AQUI */}
+                  <button 
+                    className="btn-edit-historico no-print" 
+                    onClick={() => setShowModal(true)}
+                    style={{ marginLeft: '10px', fontSize: '12px', padding: '5px 10px' }}
+                  >
+                    ⚙️ Regularizar Veterano
+                  </button>
                   <span className={`badge-financeiro ${alunoSelecionado.corFinanceira}`}>
                     {alunoSelecionado.statusFinanceiro}
                   </span>
@@ -145,6 +171,40 @@ const HistoricoAluno = () => {
           )}
         </main>
       </div>
+
+      {/* --- MODAL DE REGULARIZAÇÃO INTEGRADO --- */}
+      {showModal && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h2>Regularizar Aluno: {alunoSelecionado?.nome}</h2>
+            <div className="modal-body">
+              <label>Saldo Devedor Inicial (MT):</label>
+              <input 
+                type="number" 
+                value={saldoDevedor} 
+                onChange={(e) => setSaldoDevedor(e.target.value)} 
+              />
+              
+              <p style={{ marginTop: '15px' }}><strong>Lançar Notas de Transição:</strong></p>
+              <small>Insira a média final das disciplinas já cursadas.</small>
+              
+              <div className="lista-disciplinas-modal">
+                {/* Aqui você mapearia as disciplinas do curso */}
+                {alunoSelecionado.desempenhoAcademico.map(d => (
+                   <div key={d.disciplina} className="input-nota-row">
+                      <span>{d.disciplina}</span>
+                      <input type="number" placeholder="Média final %" />
+                   </div>
+                ))}
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button onClick={() => setShowModal(false)}>Cancelar</button>
+              <button className="btn-save" onClick={salvarRegularizacao}>Salvar Alterações</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
