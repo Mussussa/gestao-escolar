@@ -41,12 +41,9 @@ router.get(
   matriculaController.buscaGlobal,
 );
 
-router.post(
-  "/regularizar-veterano",
-  auth,
-  somenteMatricula,
-  matriculaController.regularizarVeterano,
-);
+router.get("/disciplinas-regularizacao/:alunoId", auth, somenteMatricula ,matriculaController.getDisciplinasParaRegularizar);
+
+router.post( "/regularizar-veterano",auth, somenteMatricula, matriculaController.regularizarVeterano);
 
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
 router.get("/meu-status/:usuarioId", async (req, res) => {

@@ -138,9 +138,15 @@ exports.buscaGlobal = async (req, res) => {
     }
     if (cursoId) whereAluno.cursoId = cursoId;
 
-    const alunos = await Aluno.findAll({
+   const alunos = await Aluno.findAll({
       where: whereAluno,
       include: [
+        { 
+          model: Usuario, 
+          as: "usuario", 
+          attributes: ["role"], 
+          where: { role: "aluno" } // <--- ESTA LINHA BLOQUEIA OUTRAS ROLES
+        },
         { model: Curso, as: "curso", attributes: ["nome"] },
         {
           model: Pagamento,
@@ -163,7 +169,7 @@ exports.buscaGlobal = async (req, res) => {
       // 1. Lógica Financeira
       const totalPendentes = aluno.pagamentos.filter(p => p.status !== 'pago').length;
 
-      // 2. Agrupar e Calcular Notas por Disciplina
+      // 2. Agrupar e Calcular Notas por/ Disciplina
       const disciplinasMap = {};
 
       aluno.notas.forEach(n => {
@@ -188,18 +194,19 @@ exports.buscaGlobal = async (req, res) => {
       });
 
       // 3. Formatar o histórico acadêmico final
-      const desempenhoAcademico = Object.values(disciplinasMap).map(disp => {
-        const mf = disp.somaPonderada;
-        const alcancou = mf >= 80; // Sua regra de 80%
-        
-        return {
-          disciplina: disp.nome,
-          mediaFinal: mf.toFixed(0),
-          notas: disp.notasLançadas,
-          situacao: alcancou ? "Alcançou" : "Não alcançou",
-          cor: alcancou ? "green" : "red"
-        };
-      });
+const desempenhoAcademico = Object.entries(disciplinasMap).map(([id, disp]) => {
+  const mf = disp.somaPonderada;
+  const alcancou = mf >= 80; // Regra de 80%
+  
+  return {
+    disciplinaId: id, // O "id" vem da chave do disciplinasMap
+    disciplina: disp.nome,
+    mediaFinal: mf.toFixed(0),
+    notas: disp.notasLançadas,
+    situacao: alcancou ? "Alcançou" : "Não alcançou",
+    cor: alcancou ? "green" : "red"
+  };
+});
 
       return {
         id: aluno.id,
@@ -259,55 +266,90 @@ exports.regularizarVeterano = async (req, res) => {
   const t = await sequelize.transaction();
   try {
     const { alunoId, saldoDevedor, notasAntigas } = req.body;
+    let avisos = []; // Para guardar mensagens de disciplinas ignoradas
 
-    // 1. Atualiza o status do Aluno e o Saldo Inicial
     await Aluno.update(
-      { 
-        saldoDevedorInicial: saldoDevedor, 
-        isAntigo: true 
-      },
+      { saldoDevedorInicial: saldoDevedor, isAntigo: true },
       { where: { id: alunoId }, transaction: t }
     );
 
-    // 2. Lançar as notas para cada disciplina enviada
     if (notasAntigas && notasAntigas.length > 0) {
       for (const n of notasAntigas) {
-        // Ignora se a nota estiver vazia
-        if (n.media === "" || n.media === null || n.media === undefined) continue;
+        if (!n.media && n.media !== 0) continue;
 
-        // Como o seu model exige disciplinaId na configuração, 
-        // buscamos/criamos a config de 100% específica para esta disciplina
+        const notaExistente = await Nota.findOne({
+          where: { alunoId, disciplinaId: n.disciplinaId },
+          transaction: t
+        });
+
+        if (notaExistente) {
+          // Em vez de dar erro, registamos que esta foi pulada
+          avisos.push(` já possui notas e não foi alterada .`);
+          continue; 
+        }
+
         const [config] = await ConfiguracaoAvaliacao.findOrCreate({
-          where: { 
-            peso: 100, 
-            disciplinaId: n.disciplinaId 
-          },
+          where: { peso: 100, disciplinaId: n.disciplinaId },
           defaults: {
             nome: "Média de Transição (Veterano)",
             peso: 100,
-            ordem: 99, // Fica no final da lista
+            ordem: 99,
             disciplinaId: n.disciplinaId
           },
           transaction: t
         });
 
-        // 3. Cria a nota vinculada a essa configuração encontrada/criada
         await Nota.create({
-          alunoId: alunoId,
+          alunoId,
           disciplinaId: n.disciplinaId,
-          valor: n.media,
-          configuracaoAvaliacaoId: config.id,
+          valor: n.media, 
+          configuracaoId: config.id,
           observacao: "Migração de Histórico (Veterano)"
         }, { transaction: t });
       }
     }
 
     await t.commit();
-    res.status(200).json({ mensagem: "Histórico e saldo regularizados com sucesso!" });
+    
+    // Retorna sucesso e a lista de avisos (se houver)
+    res.status(200).json({ 
+      mensagem: "Processo concluído!",
+      avisos: avisos 
+    });
 
   } catch (error) {
     if (t) await t.rollback();
-    console.error("Erro na regularização:", error);
-    res.status(500).json({ erro: error.message || "Erro interno ao salvar dados." });
+    res.status(500).json({ erro: "Erro interno: " + error.message });
+  }
+};
+
+
+// No seu matriculaController.js
+exports.getDisciplinasParaRegularizar = async (req, res) => {
+  try {
+    const { alunoId } = req.params;
+
+    // 1. Buscamos o aluno e verificamos se ele existe
+    const aluno = await Aluno.findByPk(alunoId);
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+
+    // 2. Buscamos as disciplinas DIRETAMENTE pelo cursoId do aluno
+    // Isso evita o erro de "include" aninhado se a associação estiver confusa
+    const disciplinas = await Disciplina.findAll({
+      where: { cursoId: aluno.cursoId },
+      attributes: ["id", "nome"],
+      order: [["nome", "ASC"]]
+    });
+
+    // Se o curso não tiver disciplinas ou o cursoId for nulo
+    if (!disciplinas || disciplinas.length === 0) {
+      return res.status(404).json({ erro: "Nenhuma disciplina encontrada para este curso." });
+    }
+
+    res.json(disciplinas);
+  } catch (error) {
+    // IMPORTANTE: Isso vai mostrar o erro real no console do seu terminal (Node)
+    console.error("ERRO REAL NO SEQUELIZE:", error); 
+    res.status(500).json({ erro: "Erro ao buscar disciplinas no banco de dados" });
   }
 };

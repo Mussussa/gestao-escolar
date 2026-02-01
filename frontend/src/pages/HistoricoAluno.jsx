@@ -11,7 +11,9 @@ const HistoricoAluno = () => {
   // --- NOVOS ESTADOS PARA REGULARIZAÇÃO ---
   const [showModal, setShowModal] = useState(false);
   const [saldoDevedor, setSaldoDevedor] = useState(0);
-  const [notasManuais, setNotasManuais] = useState([]); // [{disciplinaId, nome, media}]
+  const [notasManuais, setNotasManuais] = useState([]);
+  const [disciplinasModal, setDisciplinasModal] = useState([]); // Armazena disciplinas da nova rota
+  const [loadingModal, setLoadingModal] = useState(false);
 
   const pesquisar = async () => {
     if (!busca) return;
@@ -27,19 +29,61 @@ const HistoricoAluno = () => {
     }
   };
 
-  // --- FUNÇÃO PARA SALVAR REGULARIZAÇÃO ---
+  // FUNÇÃO PARA ABRIR O MODAL BUSCANDO TODAS AS DISCIPLINAS DO CURSO
+  const abrirModalRegularizacao = async () => {
+    if (!alunoSelecionado) return;
+    setLoadingModal(true);
+    try {
+      // Chamada à nova rota que criamos para pegar a grade completa
+      const res = await api.get(`/matricula/disciplinas-regularizacao/${alunoSelecionado.id}`);
+      setDisciplinasModal(res.data); 
+      setSaldoDevedor(0);
+      setNotasManuais([]);
+      setShowModal(true);
+    } catch (err) {
+      console.error("Erro ao carregar disciplinas:", err);
+      alert("Erro ao carregar a grade curricular do aluno.");
+    } finally {
+      setLoadingModal(false);
+    }
+  };
+
+  const handleNotaChange = (disciplinaId, valor) => {
+    if (!disciplinaId) return;
+    setNotasManuais((prev) => {
+      const filtradas = prev.filter((n) => n.disciplinaId !== disciplinaId);
+      if (valor === "") return filtradas;
+      return [
+        ...filtradas,
+        { disciplinaId, media: parseFloat(valor) },
+      ];
+    });
+  };
+
   const salvarRegularizacao = async () => {
     try {
-      await api.post("/matricula/regularizar-veterano", {
+      const notasInvalidas = notasManuais.some((n) => n.media < 0 || n.media > 100);
+      if (notasInvalidas) return alert("As notas devem estar entre 0% e 100%");
+      if (notasManuais.length === 0 && saldoDevedor === 0) {
+        return alert("Insira pelo menos uma nota ou um saldo devedor.");
+      }
+
+      const response = await api.post("/matricula/regularizar-veterano", {
         alunoId: alunoSelecionado.id,
-        saldoDevedor,
-        notasAntigas: notasManuais
+        saldoDevedor: parseFloat(saldoDevedor) || 0,
+        notasAntigas: notasManuais,
       });
-      alert("Histórico atualizado com sucesso!");
+
+      if (response.data.avisos && response.data.avisos.length > 0) {
+        alert(`Sucesso parcial!\n\n${response.data.avisos.join("\n")}`);
+      } else {
+        alert("Histórico e saldo atualizados com sucesso!");
+      }
+
       setShowModal(false);
-      pesquisar(); // Recarrega os dados
+      pesquisar(); // Atualiza a ficha após salvar
     } catch (err) {
-      alert("Erro ao salvar regularização.");
+      alert(err.response?.data?.erro || "Erro de conexão.");
     }
   };
 
@@ -48,12 +92,12 @@ const HistoricoAluno = () => {
       <header className="busca-header no-print">
         <h1>🎓 Secretaria: Consulta Acadêmica Integral</h1>
         <div className="search-bar">
-          <input 
-            type="text" 
-            placeholder="Nome ou matrícula..." 
+          <input
+            type="text"
+            placeholder="Nome ou matrícula..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && pesquisar()}
+            onKeyPress={(e) => e.key === "Enter" && pesquisar()}
           />
           <button onClick={pesquisar} disabled={loading}>
             {loading ? "Buscando..." : "Pesquisar"}
@@ -64,10 +108,10 @@ const HistoricoAluno = () => {
       <div className="main-content">
         <aside className="alunos-lista no-print">
           {alunos.length === 0 && <p className="empty-msg">Nenhum aluno encontrado.</p>}
-          {alunos.map(aluno => (
-            <div 
-              key={aluno.id} 
-              className={`aluno-item ${alunoSelecionado?.id === aluno.id ? 'active' : ''}`}
+          {alunos.map((aluno) => (
+            <div
+              key={aluno.id}
+              className={`aluno-item ${alunoSelecionado?.id === aluno.id ? "active" : ""}`}
               onClick={() => setAlunoSelecionado(aluno)}
             >
               <div className={`status-dot ${aluno.corFinanceira}`}></div>
@@ -83,18 +127,18 @@ const HistoricoAluno = () => {
           {alunoSelecionado ? (
             <div className="ficha-print">
               <div className="watermark">SECRETARIA</div>
-              
               <section className="bloco-info">
                 <div className="header-ficha">
                   <h2>Ficha de Rendimento Acadêmico</h2>
-                  {/* BOTÃO INTEGRADO AQUI */}
-                  <button 
-                    className="btn-edit-historico no-print" 
-                    onClick={() => setShowModal(true)}
-                    style={{ marginLeft: '10px', fontSize: '12px', padding: '5px 10px' }}
-                  >
-                    ⚙️ Regularizar Veterano
-                  </button>
+                  <div className="acoes-secretaria no-print">
+                    <button
+                      className="btn-regularizar"
+                      onClick={abrirModalRegularizacao}
+                      disabled={loadingModal}
+                    >
+                      {loadingModal ? "Carregando..." : "⚙️ Regularizar Veterano"}
+                    </button>
+                  </div>
                   <span className={`badge-financeiro ${alunoSelecionado.corFinanceira}`}>
                     {alunoSelecionado.statusFinanceiro}
                   </span>
@@ -106,6 +150,7 @@ const HistoricoAluno = () => {
                 </div>
               </section>
 
+              {/* Tabela de Notas (Mostra apenas o que já existe no banco) */}
               <section className="bloco-notas">
                 <h3>📊 Desempenho por Disciplina</h3>
                 <table className="tabela-notas">
@@ -124,15 +169,13 @@ const HistoricoAluno = () => {
                         <td>
                           <div className="notas-detalhe">
                             {item.notas.map((n, i) => (
-                              <span key={i} title={`Peso: ${n.peso}%`}>
-                                {n.valor}%  ¦ 
-                              </span>
+                              <span key={i}>{n.valor}% ¦ </span>
                             ))}
                           </div>
                         </td>
                         <td className="txt-center"><strong>{item.mediaFinal}%</strong></td>
                         <td>
-                          <span className={`status-tag`} style={{ color: item.cor }}>
+                          <span className="status-tag" style={{ color: item.cor }}>
                             {item.situacao}
                           </span>
                         </td>
@@ -143,21 +186,16 @@ const HistoricoAluno = () => {
               </section>
 
               <section className="bloco-financeiro">
-                <h3>💰 Histórico de Pagamentos (Recentes)</h3>
+                <h3>💰 Histórico de Pagamentos</h3>
                 <div className="pagamentos-grid">
-                  {alunoSelecionado.pagamentos.slice(0, 12).map(pag => (
+                  {alunoSelecionado.pagamentos.slice(0, 12).map((pag) => (
                     <div key={pag.id || `${pag.mes}${pag.ano}`} className={`pag-box ${pag.status}`}>
                       <small>{pag.mes}</small>
-                      <strong>{pag.status === 'pago' ? '✓' : '✗'}</strong>
+                      <strong>{pag.status === "pago" ? "✓" : "✗"}</strong>
                     </div>
                   ))}
                 </div>
               </section>
-              
-              <div className="footer-assinatura no-screen">
-                <div className="linha-assinatura">Assinatura da Secretaria</div>
-                <div className="data-emissao">Data: {new Date().toLocaleDateString()}</div>
-              </div>
 
               <button className="btn-imprimir no-print" onClick={() => window.print()}>
                 🖨️ Gerar PDF / Imprimir
@@ -165,42 +203,46 @@ const HistoricoAluno = () => {
             </div>
           ) : (
             <div className="placeholder">
-              <img src="/search-icon.png" alt="" style={{ opacity: 0.2, width: '100px' }} />
-              <p>Selecione um aluno na lista para visualizar o histórico completo.</p>
+              <p>Selecione um aluno para visualizar os detalhes.</p>
             </div>
           )}
         </main>
       </div>
 
-      {/* --- MODAL DE REGULARIZAÇÃO INTEGRADO --- */}
+      {/* --- MODAL UTILIZANDO A LISTA COMPLETA DA NOVA ROTA --- */}
       {showModal && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h2>Regularizar Aluno: {alunoSelecionado?.nome}</h2>
+            <h2>Regularizar: {alunoSelecionado?.nome}</h2>
             <div className="modal-body">
               <label>Saldo Devedor Inicial (MT):</label>
-              <input 
-                type="number" 
-                value={saldoDevedor} 
-                onChange={(e) => setSaldoDevedor(e.target.value)} 
+              <input
+                type="number"
+                value={saldoDevedor}
+                onChange={(e) => setSaldoDevedor(e.target.value)}
               />
-              
-              <p style={{ marginTop: '15px' }}><strong>Lançar Notas de Transição:</strong></p>
-              <small>Insira a média final das disciplinas já cursadas.</small>
-              
+
+              <p style={{ marginTop: "15px" }}><strong>Grade Curricular do Curso:</strong></p>
               <div className="lista-disciplinas-modal">
-                {/* Aqui você mapearia as disciplinas do curso */}
-                {alunoSelecionado.desempenhoAcademico.map(d => (
-                   <div key={d.disciplina} className="input-nota-row">
-                      <span>{d.disciplina}</span>
-                      <input type="number" placeholder="Média final %" />
-                   </div>
+                {disciplinasModal.map((d) => (
+                  <div key={d.id} className="input-nota-row">
+                    <span>{d.nome}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="Média %"
+                      onChange={(e) => handleNotaChange(d.id, e.target.value)}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
             <div className="modal-footer">
               <button onClick={() => setShowModal(false)}>Cancelar</button>
-              <button className="btn-save" onClick={salvarRegularizacao}>Salvar Alterações</button>
+              <button className="btn-save" onClick={salvarRegularizacao}>
+                Salvar Alterações
+              </button>
             </div>
           </div>
         </div>
