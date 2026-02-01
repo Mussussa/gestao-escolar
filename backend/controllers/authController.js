@@ -4,7 +4,7 @@ const bcrypt = require("bcryptjs");
 
 exports.login = async (req, res) => {
   try {
-    console.log("Dados recebidos no Body:", req.body);
+   // console.log("Dados recebidos no Body:", req.body);
       if (!req.body || Object.keys(req.body).length === 0) {
     return res.status(400).json({ erro: "Dados de login não recebidos pelo servidor." });
   }
