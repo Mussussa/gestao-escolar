@@ -291,7 +291,7 @@ exports.gerarFaturaAluno = async (req, res) => {
       valor_atual: valor_original,
       status: "pendente",
       tipo_mes: "ferias",
-      data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10), // Vence dia 10
+      data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5), // Vence dia 10
       referencia: `REF${Date.now().toString().slice(-8)}`,
     });
 

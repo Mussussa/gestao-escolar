@@ -67,6 +67,9 @@ module.exports = (sequelize) => {
       type: DataTypes.TEXT, // Usamos TEXT para caber uma mensagem longa
       allowNull: true
     },
+    contacto: {
+      type: DataTypes.INTEGER
+    },
     // No seu model Aluno
 isAntigo: {
   type: DataTypes.BOOLEAN,

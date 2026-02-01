@@ -215,7 +215,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
         valor_atual: valorCalculado,
         status: "pendente",
         tipo_mes: "lectivo",
-        data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 10),
+        data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5),
         referencia: referenciaManual, // <--- Aqui entra o que veio do frontend
       },
       { transaction: t },

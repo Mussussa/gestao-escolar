@@ -28,6 +28,7 @@ const Inscricao = () => {
     contato_nome: "",
     tipo_sanguineo: "",
     alergias: "",
+    contacto: "",
   });
 
   const [arquivo, setArquivo] = useState(null);
@@ -38,29 +39,127 @@ const Inscricao = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setMensagem({ tipo: "", texto: "" });
 
-    const data = new FormData();
-    Object.keys(formData).forEach((key) => data.append(key, formData[key]));
-    if (arquivo) data.append("documento", arquivo);
+  // --- VALIDAÇÃO MANUAL NO FRONT-END ---
+  
+  // 1. Validar Nome (mínimo 2 palavras)
+  if (formData.nome.trim().split(" ").length < 2) {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "Por favor, insira o seu nome completo." });
+  }
 
-    try {
-      const response = await api.post("/matricula/inscrever", data, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      setMensagem({ tipo: "sucesso", texto: response.data.mensagem });
-      setTimeout(() => (window.location.href = "/login"), 3000);
-    } catch (error) {
-      setMensagem({
-        tipo: "erro",
-        texto: error.response?.data?.erro || "Erro ao enviar inscrição",
-      });
-    } finally {
-      setLoading(false);
+  // 2. Validar Username (sem espaços e caracteres especiais)
+  const usernameRegex = /^[a-zA-Z0-9_]+$/;
+  if (!usernameRegex.test(formData.username)) {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "O nome de usuário só pode conter letras, números e sublinhados (_)." });
+  }
+
+  // 3. Validar Contactos (apenas números e caracteres de telefone)
+  const phoneRegex = /^[0-9+ ]+$/;
+  if (!phoneRegex.test(formData.contacto) || !phoneRegex.test(formData.telefone_emergencia)) {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "Os números de contacto devem conter apenas algarismos." });
+  }
+
+  // 4. Validar PDF (Tipo e Tamanho)
+  if (!arquivo) {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "É obrigatório anexar o documento de candidatura (PDF)." });
+  }
+
+  if (arquivo.type !== "application/pdf") {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "Formato inválido! O arquivo deve ser obrigatoriamente um PDF." });
+  }
+
+  const tamanhoMaximo = 5 * 1024 * 1024; // 5MB
+  if (arquivo.size > tamanhoMaximo) {
+    setLoading(false);
+    return setMensagem({ tipo: "erro", texto: "O arquivo é muito pesado. O limite máximo é 5MB." });
+  }
+
+  const validarContactoMZ = (contacto) => {
+  // Aceita: 821234567, 841234567, +258841234567, 258851234567
+  const regexMZ = /^(\+258|258)?(8[2-7])\d{7}$/;
+  return regexMZ.test(contacto.replace(/\s/g, "")); // Remove espaços antes de testar
+};
+
+// Dentro do seu handleSubmit:
+if (!validarContactoMZ(formData.contacto)) {
+  setLoading(false);
+  return setMensagem({ 
+    tipo: "erro", 
+    texto: "Contacto inválido! Insira um número válido de Moçambique (ex: 84XXXXXXX)." 
+  });
+}
+
+// --- VALIDAÇÃO DO PDF ---
+  if (!arquivo) {
+    setLoading(false);
+    return setMensagem({ 
+      tipo: "erro", 
+      texto: "Atenção: Você não selecionou o PDF! Por favor, anexe o seu documento de candidatura." 
+    });
+  }
+
+  // Verifica se é PDF mesmo
+  if (arquivo.type !== "application/pdf") {
+    setLoading(false);
+    return setMensagem({ 
+      tipo: "erro", 
+      texto: "O arquivo selecionado não é um PDF. Por favor, escolha um ficheiro .pdf" 
+    });
+  }
+
+if (!validarContactoMZ(formData.telefone_emergencia)) {
+  setLoading(false);
+  return setMensagem({ 
+    tipo: "erro", 
+    texto: "O contacto de emergência deve ser um número de Moçambique." 
+  });
+}
+
+  // --- ENVIO DOS DADOS SE TUDO ESTIVER OK ---
+  const data = new FormData();
+  Object.keys(formData).forEach((key) => data.append(key, formData[key]));
+  data.append("documento", arquivo);
+
+  try {
+    const response = await api.post("/matricula/inscrever", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    setMensagem({ tipo: "sucesso", texto: "Inscrição enviada! Estamos a validar os seus documentos." });
+    setTimeout(() => (window.location.href = "/login"), 3000);
+  } catch (error) {
+  let mensagemErro = "Erro ao enviar inscrição";
+
+  if (error.response?.data?.erro) {
+    const erroRaw = error.response.data.erro;
+
+    // Tradutor de erros comuns do Joi
+    if (erroRaw.includes('"senha" length must be at least 6')) {
+      mensagemErro = "A senha deve ter pelo menos 6 caracteres.";
+    } else if (erroRaw.includes('"username"')) {
+      mensagemErro = "O nome de usuário deve conter apenas letras e números.";
+    } else if (erroRaw.includes('"email"')) {
+      mensagemErro = "Insira um endereço de e-mail válido.";
+    } else if (erroRaw.includes('"contacto"')) {
+      mensagemErro = "O contacto deve ser um número de Moçambique válido.";
+    } else {
+      mensagemErro = erroRaw; // Se não for um dos acima, mostra o que veio
     }
-  };
+  }
+
+  setMensagem({ tipo: "erro", texto: mensagemErro });
+} finally {
+    setLoading(false);
+  }
+};
 
   const buscarcursos = async () => {
     try {
@@ -135,6 +234,18 @@ useEffect(() => {
                 required
                 onChange={handleChange}
                 placeholder="Escolha um nome de usuário"
+              />
+            </div>
+            <div className="input-group">
+              <label>
+                <FaUserCircle /> Contacto *
+              </label>
+              <input
+                type="text"
+                name="contacto"
+                required
+                onChange={handleChange}
+                placeholder="Número de contacto"
               />
             </div>
 
@@ -267,9 +378,10 @@ useEffect(() => {
             <div className="file-upload">
               <input
                 type="file"
+                name="documento"
                 accept=".pdf,image/*"
                 onChange={(e) => setArquivo(e.target.files[0])}
-                required
+                
                 id="documento"
               />
               <label htmlFor="documento" className="file-label">

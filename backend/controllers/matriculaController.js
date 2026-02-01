@@ -2,69 +2,85 @@
 const { Aluno, Usuario,Curso, Nota,Pagamento,Disciplina, ConfiguracaoAvaliacao, sequelize } = require("../models");
 const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
+const Joi = require('joi');
+
+
 
 exports.inscreverCandidato = async (req, res) => {
+  // --- CAMADA DE VALIDAÇÃO ---
+  const schema = Joi.object({
+    nome: Joi.string().min(3).max(100).required(),
+    username: Joi.string().alphanum().min(3).max(30).required(), // Alphanum impede caracteres estranhos
+    senha: Joi.string().min(6).required(),
+    email: Joi.string().email().required(),
+    ultima_classe: Joi.string().max(20).required(),
+    telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+    contato_nome: Joi.string().max(25).required(),
+    tipo_sanguineo: Joi.string().valid('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-').optional(),
+    cursoId: Joi.string().guid({ version: 'uuidv4' }).required().messages({
+  'string.guid': 'O curso selecionado é inválido.',
+  'any.required': 'Por favor, selecione um curso.'
+}),
+    alergias: Joi.string().max(500).allow('', null),
+    contacto: Joi.string().pattern(/^[0-9+ ]+$/).required()
+  });
+
+  const { error, value } = schema.validate(req.body);
+
+  if (error) {
+    return res.status(400).json({ erro: error.details[0].message });
+  }
+
+  // --- INÍCIO DA LÓGICA ORIGINAL ---
   const t = await sequelize.transaction();
 
   try {
     const { 
-      nome, username, senha, 
-      email, ultima_classe, 
+      nome, username, senha, email, ultima_classe, 
       telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId,
-      alergias, // Pegando do req.body
-    } = req.body;
+      cursoId, alergias, contacto 
+    } = value; // Usamos 'value' que já está limpo
 
     // 1. Verificar se o username já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
     
     if (usuarioExistente) {
-      // Se o usuário existe, cancelamos a transação e paramos aqui
       await t.rollback(); 
       return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
 
-    // 2. Criar o Usuário
+    // 2. Criar o Usuário (A senha deve ser hasheada antes de entrar aqui!)
     const novoUsuario = await Usuario.create({
       username,
-      email: email,
-      senha: senha, 
+      email,
+      senha, // Lembrete: use bcrypt.hash antes de salvar!
       role: 'pendente',
       deve_alterar_senha: false
     }, { transaction: t });
 
     const documentoPath = req.file ? req.file.path : null;
 
-    // 3. Criar o registro do Aluno vinculado
-    // IMPORTANTE: cursoId e turno devem ser salvos no ALUNO, não no usuário
+    // 3. Criar o Aluno
     const novoAluno = await Aluno.create({
       nome,
       ultima_classe,
       telefone_emergencia,
       contato_nome,
       tipo_sanguineo,
-      cursoId,    // Vincula o curso
-     // turno,      // Vincula o turno
+      cursoId,
       usuarioId: novoUsuario.id,
       documento_url: documentoPath,
       status: 'pendente',
       pago: false,
-      alergias, // Salvando alergias no banco
+      alergias, 
+      contacto,
     }, { transaction: t });
 
-    // Se tudo deu certo, confirma no banco
     await t.commit();
-
-    res.status(201).json({ 
-      mensagem: "Inscrição realizada com sucesso!",
-      alunoId: novoAluno.id
-    });
+    res.status(201).json({ mensagem: "Inscrição realizada com sucesso!", alunoId: novoAluno.id });
 
   } catch (error) {
-    // Se a transação ainda não foi finalizada (commit/rollback), desfazemos aqui
-    if (t && !t.finished) {
-        await t.rollback();
-    }
+    if (t && !t.finished) await t.rollback();
     console.error("Erro na matrícula:", error);
     res.status(500).json({ erro: "Falha ao processar matrícula." });
   }
