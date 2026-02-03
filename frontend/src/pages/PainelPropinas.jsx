@@ -446,6 +446,7 @@ const exportarExcel = () => {
                       {/* COLUNA: AÇÕES */}
 <td>
   {item.pagamento ? (
+    /* SE EXISTE PAGAMENTO: Nunca mostramos o botão de "Gerar" */
     item.pagamento.status !== "pago" ? (
       editandoId === item.pagamento.id ? (
         /* MODO EDIÇÃO: Inputs de quadradinhos */
@@ -484,11 +485,13 @@ const exportarExcel = () => {
         </button>
       )
     ) : (
+      /* SE JÁ ESTÁ PAGO */
       <span className="texto-pago">
         <FaCheckCircle /> Confirmado
       </span>
     )
   ) : (
+    /* SE NÃO EXISTE PAGAMENTO: Só aqui o botão de gerar aparece */
     <button onClick={() => handleGerarFatura(item.id_aluno)} className="btn-gerar">
       <FaPlusCircle /> Gerar Fatura
     </button>

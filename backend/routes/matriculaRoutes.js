@@ -117,72 +117,44 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // --- 1. CAPTURAR E VALIDAR REFERÊNCIA MANUAL ---
     const { referenciaManual } = req.body;
     const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
 
+    // --- 1. VALIDAÇÃO ---
     if (!referenciaManual) {
       await t.rollback();
-      return res
-        .status(400)
-        .json({
-          erro: "A referência do pagamento é obrigatória para validar a matrícula.",
-        });
-    }
-    if (!referenciaManual) {
-      await t.rollback();
-      return res
-        .status(400)
-        .json({ erro: "A referência do pagamento é obrigatória." });
+      return res.status(400).json({ erro: "A referência é obrigatória." });
     }
 
     if (!regexReferencia.test(referenciaManual)) {
       await t.rollback();
-      return res.status(400).json({
-        erro: "Formato de referência inválido. Use: 8chars.4chars.6chars (Ex: 12345678.ABCD.123456)",
-      });
+      return res.status(400).json({ erro: "Formato de referência inválido (00000000.AAAA.000000)." });
     }
 
-    // 2. Localizar o aluno
+    // --- 2. LOCALIZAR ALUNO ---
     const aluno = await Aluno.findByPk(req.params.id, {
       include: [{ model: Curso, as: "curso" }],
       transaction: t,
     });
 
-    if (!aluno) {
+    if (!aluno || aluno.status === "doc_aprovado") {
       await t.rollback();
-      return res.status(404).json({ erro: "Aluno não encontrado." });
+      return res.status(400).json({ erro: "Aluno não encontrado ou já aprovado." });
     }
 
-    if (!aluno.cursoId) {
-      await t.rollback();
-      return res.status(400).json({ erro: "O aluno não tem curso associado." });
-    }
-
-    if (aluno.status === "doc_aprovado" || aluno.turmaId) {
-      await t.rollback();
-      return res.status(400).json({ erro: "Este aluno já foi aprovado." });
-    }
-
-    // 3. Buscar Turmas e Lógica de Alocação
+    // --- 3. LÓGICA DE TURMA (Vagas) ---
     const turmasDoCurso = await Turma.findAll({
       where: { cursoId: aluno.cursoId },
-      order: [["createdAt", "ASC"]],
       transaction: t,
     });
 
-    let turmaSelecionada = turmasDoCurso.find(
-      (t) => t.vagas_ocupadas < t.vagas,
-    );
-
+    let turmaSelecionada = turmasDoCurso.find(t => t.vagas_ocupadas < t.vagas);
     if (!turmaSelecionada) {
       await t.rollback();
-      return res
-        .status(400)
-        .json({ erro: "Não há vagas em nenhuma turma para este curso." });
+      return res.status(400).json({ erro: "Não há vagas disponíveis." });
     }
 
-    // 4. Atualizar Role e Status
+    // --- 4. ATUALIZAR STATUS E ROLE ---
     const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
     if (usuario) {
       usuario.role = "aluno";
@@ -190,46 +162,53 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
     }
 
     aluno.status = "doc_aprovado";
-    aluno.progresso = 100;
     aluno.turmaId = turmaSelecionada.id;
     await aluno.save({ transaction: t });
 
-    await turmaSelecionada.increment("vagas_ocupadas", {
-      by: 1,
-      transaction: t,
-    });
+    await turmaSelecionada.increment("vagas_ocupadas", { by: 1, transaction: t });
 
-    // 5. Gerar Pagamento com a Referência Manual
+    // --- 5. LÓGICA DE FÉRIAS NO PAGAMENTO ---
     const hoje = new Date();
     const mesAtualRaw = hoje.toLocaleString("pt-PT", { month: "long" });
-    const mesAtual = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
+    const mesFormatado = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
+    
+    // LISTA DE FÉRIAS (Sincronizada com o teu plano)
+    const mesesDeFerias = ["Janeiro", "Dezembro"]; 
+    const eFerias = mesesDeFerias.includes(mesFormatado);
 
-    let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
+    // SE NÃO FOR FÉRIAS, GERA PAGAMENTO. SE FOR FÉRIAS, O ALUNO É APROVADO SEM FATURA.
+    if (!eFerias) {
+      let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
 
-    await Pagamento.create(
-      {
-        alunoId: aluno.id,
-        mes: mesAtual,
-        ano: hoje.getFullYear(),
-        valor_original: valorCalculado,
-        valor_atual: valorCalculado,
-        status: "pendente",
-        tipo_mes: "lectivo",
-        data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5),
-        referencia: referenciaManual, // <--- Aqui entra o que veio do frontend
-      },
-      { transaction: t },
-    );
+      await Pagamento.create(
+        {
+          alunoId: aluno.id,
+          mes: mesFormatado,
+          ano: hoje.getFullYear(),
+          valor_original: valorCalculado,
+          valor_atual: valorCalculado,
+          status: "pendente",
+          tipo_mes: "lectivo",
+          data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5),
+          referencia: referenciaManual,
+        },
+        { transaction: t },
+      );
+    } else {
+        console.log(`Matrícula em mês de férias (${mesFormatado}). Nenhuma propina gerada.`);
+    }
 
     await t.commit();
     res.json({
-      mensagem: "Matrícula aprovada e pagamento confirmado!",
+      mensagem: eFerias 
+        ? "Matrícula aprovada! (Isento de propina por ser mês de férias)" 
+        : "Matrícula aprovada e fatura gerada!",
       dados: { aluno: aluno.nome, turma: turmaSelecionada.nome },
     });
+
   } catch (err) {
     if (t) await t.rollback();
-    console.error(err);
-    res.status(500).json({ erro: "Erro interno no servidor." });
+    res.status(500).json({ erro: "Erro ao aprovar documento." });
   }
 });
 

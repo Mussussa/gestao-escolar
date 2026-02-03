@@ -101,7 +101,8 @@ const HistoricoAcademico = () => {
               <table className="mini-table">
                 <thead>
                   <tr>
-                    <th>Disciplina / Datas</th>
+                    <th>Disciplina</th>
+                    <th>Datas</th>
                     <th className="text-center">Total</th>
                     <th>Status</th>
                   </tr>
@@ -110,19 +111,20 @@ const HistoricoAcademico = () => {
                   {dados.faltas.length > 0 ? (
                     dados.faltas.map((f, idx) => (
                       <tr key={idx}>
+                        <td style={{ fontWeight: "bold", color: "#333" }}>{f.disciplina}</td>
                         <td>
                           <div style={{ fontWeight: "bold", color: "#333" }}>{f.disciplina?.nome}</div>
                           <div style={{ fontSize: "0.75rem", color: "#666", marginTop: "4px" }}>
                             <i className="far fa-calendar-alt" style={{ marginRight: "5px" }}></i>
-                            {f.datasFaltas?.map(d => new Date(d).toLocaleDateString("pt-BR")).join(", ") || "Sem datas"}
+                            {f.datas?.map(d => new Date(d).toLocaleDateString("pt-BR")).join(", ") || "Sem datas"}
                           </div>
                         </td>
-                        <td className={`text-center font-bold ${parseInt(f.totalFaltas) > 10 ? "critico" : ""}`}>
+                        <td className={`text-center font-bold ${parseInt(f.totalFaltas) > 10 ? "critico" : ""} `}>
                           {f.totalFaltas}
                         </td>
                         <td>
                           <span className={`badge ${parseInt(f.totalFaltas) > 15 ? "erro" : "sucesso"}`}>
-                            {parseInt(f.totalFaltas) > 15 ? "Risco de Reprovação" : "Regular"}
+                            {parseInt(f.totalFaltas) > 15 ? "Risco de Reprovação" : "Regular"} ({f.percPresenca})
                           </span>
                         </td>
                       </tr>

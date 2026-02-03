@@ -1,41 +1,48 @@
-/* Container Principal */
+/* --- CONFIGURAÇÕES GERAIS --- */
 .financeiro-aluno-container {
-    padding: 20px;
-    max-width: 1200px;
+    padding: 1.25rem; /* ~20px */
+    max-width: 100%;
     margin: 0 auto;
     background-color: #f9f9f9;
-    min-height: 80vh;
+    min-height: 80vh; /* Ocupa 80% da altura da tela */
 }
 
+/* --- CABEÇALHO --- */
 .fin-header {
-    margin-bottom: 30px;
-    border-bottom: 2px solid #eee;
-    padding-bottom: 10px;
+    margin-bottom: 2rem;
+    border-bottom: 0.125rem solid #eee;
+    padding-bottom: 0.75rem;
 }
 
 .fin-header h2 {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 0.625rem;
     color: #2c3e50;
     margin: 0;
+    font-size: clamp(1.2rem, 4vw, 1.8rem); /* Fonte fluida conforme a tela */
 }
 
 .fin-header p {
     color: #7f8c8d;
-    margin-top: 5px;
+    margin-top: 0.5rem;
+    font-size: 1rem;
 }
 
-/* Tabela Responsiva */
+/* --- TABELA E SCROLL --- */
 .tabela-scroll {
-    overflow-x: auto;
+    overflow-x: auto; /* Ativa scroll lateral se a tabela for maior que o ecrã */
+    -webkit-overflow-scrolling: touch;
     background: white;
-    border-radius: 10px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    border-radius: 0.625rem;
+    box-shadow: 0 0.25rem 1rem rgba(0,0,0,0.05);
+    width: 100%;
+    margin-bottom: 1.5rem;
 }
 
 .tabela-fin {
     width: 100%;
+    min-width: 43.75rem; /* Garante que a tabela não esmague abaixo de 700px */
     border-collapse: collapse;
     text-align: left;
 }
@@ -43,113 +50,93 @@
 .tabela-fin th {
     background-color: #f4f6f8;
     color: #5d6d7e;
-    padding: 15px;
+    padding: 1rem;
     font-weight: 600;
-    text-transform: uppercase;
     font-size: 0.85rem;
+    text-transform: uppercase;
 }
 
 .tabela-fin td {
-    padding: 15px;
-    border-bottom: 1px solid #f0f0f0;
+    padding: 1rem;
+    border-bottom: 0.063rem solid #f0f0f0;
     vertical-align: middle;
+    font-size: 0.95rem;
 }
 
-/* Cores por Status na Linha */
-.linha-pago { background-color: rgba(46, 204, 113, 0.02); }
-.linha-atrasado { background-color: rgba(231, 76, 60, 0.02); }
-
-/* Badges de Status */
+/* --- BADGES E STATUS --- */
 .status-badge {
-    padding: 6px 12px;
-    border-radius: 20px;
+    padding: 0.4rem 0.8rem;
+    border-radius: 1.25rem;
     font-size: 0.75rem;
     font-weight: bold;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 0.35rem;
 }
 
+/* Cores por Status */
 .status-badge.pago { background: #d4edda; color: #155724; }
 .status-badge.atrasado { background: #f8d7da; color: #721c24; }
 .status-badge.pendente { background: #fff3cd; color: #856404; }
 
-/* Valores e Multas */
+/* --- ELEMENTOS DE TEXTO --- */
 .valor-original {
     text-decoration: line-through;
     color: #95a5a6;
-    font-size: 0.85rem;
-    margin-right: 5px;
+    font-size: 0.8rem;
+    margin-right: 0.35rem;
 }
 
 .multa-aviso {
     color: #e74c3c;
     font-size: 0.7rem;
-    font-weight: bold;
-    text-transform: uppercase;
+    font-weight: 800;
 }
 
-/* Botão de Download PDF */
+/* --- BOTÕES E AÇÕES --- */
 .btn-recibo {
     background-color: #e74c3c;
     color: white;
     border: none;
-    padding: 8px 15px;
-    border-radius: 5px;
+    padding: 0.6rem 1rem;
+    border-radius: 0.3rem;
     cursor: pointer;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0.5rem;
     transition: background 0.3s;
     font-weight: 500;
+    font-size: 0.85rem;
 }
 
-.btn-recibo:hover {
-    background-color: #c0392b;
-}
-
-/* Referência de Pagamento */
 .ref-pagamento {
     background: #f8f9fa;
-    padding: 8px;
-    border-radius: 5px;
-    border: 1px dashed #ced4da;
-    text-align: center;
+    padding: 0.5rem;
+    border-radius: 0.4rem;
+    border: 0.063rem dashed #ced4da;
+    max-width: 12rem;
 }
 
-.ref-pagamento code {
-    display: block;
-    font-size: 1rem;
-    color: #2c3e50;
-    font-weight: bold;
-    margin-top: 3px;
-}
-
-/* Informativo Final */
+/* --- INFORMATIVO FINAL --- */
 .informativo-fin {
-    margin-top: 30px;
+    margin-top: 2rem;
     background: #e9ecef;
-    padding: 15px;
-    border-radius: 8px;
-    color: #495057;
+    padding: 1.25rem;
+    border-radius: 0.5rem;
 }
 
-.informativo-fin h4 {
-    margin: 0 0 10px 0;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+/* --- RESPONSIVIDADE (MEDIA QUERIES EM EM) --- */
+@media (max-width: 48em) { /* 768px */
+    .financeiro-aluno-container {
+        padding: 0.75rem;
+    }
+    
+    .tabela-fin th, .tabela-fin td {
+        padding: 0.75rem 0.5rem;
+    }
 
-.informativo-fin ul {
-    margin: 0;
-    padding-left: 20px;
-    font-size: 0.9rem;
-}
-
-.loader {
-    text-align: center;
-    padding: 50px;
-    font-size: 1.2rem;
-    color: #3498db;
+    .btn-recibo {
+        width: 100%;
+        justify-content: center;
+    }
 }

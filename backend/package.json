@@ -2,6 +2,7 @@
   "dependencies": {
     "extenso": "^2.1.0",
     "joi": "^18.0.2",
+    "node-cron": "^4.2.1",
     "qrcode": "^1.5.4"
   }
 }

@@ -1,4 +1,4 @@
-const { Pagamento, Aluno, Curso, Sequelize } = require("../models");
+const { Pagamento, Aluno, Curso, Turma ,Sequelize } = require("../models");
 const { Op } = Sequelize;
 const { gerarReciboOficial } = require("../utils/geradorPdf");
 // Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
@@ -230,74 +230,69 @@ exports.aprovarPagamento = async (req, res) => {
 };
 
 // Função para gerar fatura inicial ou mensal
+// Função para gerar fatura inicial ou mensal (Versão Inteligente)
 exports.gerarFaturaAluno = async (req, res) => {
   try {
     const { alunoId } = req.body;
     const hoje = new Date();
-    const mesAtual = hoje.toLocaleString("pt-PT", { month: "long" });
+    
+    // 1. FORMATAÇÃO DO MÊS
+    const mesAtualNome = hoje.toLocaleString("pt-PT", { month: "long" });
+    const mesFormatado = mesAtualNome.charAt(0).toUpperCase() + mesAtualNome.slice(1);
     const anoAtual = hoje.getFullYear();
 
-    // 1. Verificar se já existe fatura para este mês
+    // 2. CONFIGURAÇÃO DE FÉRIAS (Março e Janeiro incluídos como pediste)
+    const mesesDeFerias = ["Janeiro", "Dezembro"]; 
+    const eFerias = mesesDeFerias.includes(mesFormatado);
+
+    // --- O BLOQUEIO ---
+    if (eFerias) {
+      return res.status(400).json({
+        erro: `Não é possível gerar fatura para ${mesFormatado}.`,
+        mensagem: "Este mês está configurado como período de férias (sem cobranças)."
+      });
+    }
+
+    // 3. VERIFICAR DUPLICADOS
     const existe = await Pagamento.findOne({
-      where: { alunoId, mes: mesAtual, ano: anoAtual },
+      where: { alunoId, mes: mesFormatado, ano: anoAtual },
     });
 
     if (existe)
       return res.status(400).json({
-        erro: "Fatura deste mês já existe para este aluno.",
-        mensagem: "Fatura deste mês já existe para este aluno.",
+        erro: `Fatura de ${mesFormatado} já existe para este aluno.`,
       });
 
-    // 2. Buscar dados do aluno para saber o curso (pode-se definir o valor pelo curso)
+    // 4. BUSCAR DADOS DO ALUNO E CURSO
     const alunoComCurso = await Aluno.findByPk(alunoId, {
-      include: [
-        {
-          model: Curso,
-          as: "curso",
-          attributes: ["id", "nome", "regime" , "duracao_anos"], // Filtra apenas as colunas necessárias
-        },
-      ],
+      include: [{ model: Curso, as: "curso", attributes: ["duracao_anos"] }],
     });
 
-    // Validação de segurança
-    if (!alunoComCurso) {
-      return res
-        .status(404)
-        .json({ mensagem: "Aluno não encontrado no sistema." });
+    if (!alunoComCurso?.curso) {
+      return res.status(400).json({ erro: "Aluno sem curso vinculado." });
     }
 
-    if (!alunoComCurso.curso) {
-      return res
-        .status(400)
-        .json({ mensagem: "Este aluno não possui um curso vinculado." });
-    }
+    // 5. DEFINIR VALOR
+    let valor_original = alunoComCurso.curso.duracao_anos === 3 ? 2500.0 : 1000.0;
 
-    const nomeCurso = alunoComCurso.curso.nome;
-    const regimeDoAluno = alunoComCurso.curso.regime;
-    const duracaoDoaluno = alunoComCurso.curso.duracao_anos
-    let valor_original= 0.0;
-    if (duracaoDoaluno === 3){
-      valor_original = 2500.0
-    } else {
-      valor_original = 1000
-    }
-
-    // 3. Criar o pagamento (Valor fixo de exemplo: 3500 MT - ajuste conforme sua lógica)
+    // 6. CRIAR O REGISTO (Se chegou aqui, é porque NÃO é férias)
     const novoPagamento = await Pagamento.create({
       alunoId,
-      mes: mesAtual,
+      mes: mesFormatado,
       ano: anoAtual,
       valor_original: valor_original,
       valor_atual: valor_original,
       status: "pendente",
-      tipo_mes: "ferias",
-      data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5), // Vence dia 10
-      referencia: `REF${Date.now().toString().slice(-8)}`,
+      tipo_mes: "lectivo", 
+      data_vencimento: new Date(anoAtual, hoje.getMonth(), 5), // Vencimento padrão dia 5
+      referencia: `MANUAL${Date.now().toString().slice(-6)}`,
     });
 
-    res
-      .status(201)
-      .json({ mensagem: "Fatura gerada com sucesso!", novoPagamento });
+    res.status(201).json({ 
+      mensagem: `Fatura de ${mesFormatado} gerada com sucesso!`, 
+      novoPagamento 
+    });
+
   } catch (error) {
     console.error("Erro ao gerar fatura:", error);
     res.status(500).json({ erro: "Erro interno ao gerar fatura." });
