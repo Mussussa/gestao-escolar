@@ -69,6 +69,8 @@ const Inscricao = () => {
       });
     }    
 
+    
+
     // 2. Validar Username (sem espaços e caracteres especiais)
     const usernameRegex = /^[a-zA-Z0-9_]+$/;
     if (!usernameRegex.test(formData.username)) {

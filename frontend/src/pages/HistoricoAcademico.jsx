@@ -55,10 +55,16 @@ const HistoricoAcademico = () => {
           <section className="dash-card notas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
             <h3><i className="fas fa-graduation-cap"></i> Notas Consolidadas - {ano}</h3>
             <div className="table-responsive">
-              <table className="mini-table">
+              <table style={{
+               
+                borderCollapse: "collapse",
+                width: "170%",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+                margin: "0 5px"
+              }}>
                 <thead>
-                  <tr>
-                    <th>Disciplina</th>
+                  <tr >
+                    <th >Disciplina</th>
                     <th className="text-center">Avaliações</th>
                                       
                     <th className="text-center">Média Final</th>
@@ -77,8 +83,10 @@ const HistoricoAcademico = () => {
                         <td className="text-center" style={{ fontWeight: "bold", color: "#2c3e50" }}>
                           {n.mediaFinal}
                         </td>
-                        <td className="text-center">
-                          <span className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, '-')}`}>
+                        <td className="text-center" >
+                          <span style={{
+                          fontSize: "10px"
+                        }} className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, '-')}`}>
                             {n.status}
                           </span>
                         </td>
@@ -98,7 +106,14 @@ const HistoricoAcademico = () => {
           <section className="dash-card faltas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
             <h3><i className="fas fa-user-times"></i> Faltas Acumuladas em {ano}</h3>
             <div className="table-responsive">
-              <table className="mini-table">
+              <table className="mini-table" style={{
+                borderCollapse: "collapse",
+                width: "110%",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+                margin: "0 5px",
+                overflowX: "auto",
+                color: "#080101"
+              }}>
                 <thead>
                   <tr>
                     <th>Disciplina</th>

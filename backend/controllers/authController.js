@@ -4,19 +4,21 @@ const bcrypt = require("bcryptjs");
 
 exports.login = async (req, res) => {
   try {
-   // console.log("Dados recebidos no Body:", req.body);
-      if (!req.body || Object.keys(req.body).length === 0) {
-    return res.status(400).json({ erro: "Dados de login não recebidos pelo servidor." });
-  }
+    // console.log("Dados recebidos no Body:", req.body);
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res
+        .status(400)
+        .json({ erro: "Dados de login não recebidos pelo servidor." });
+    }
     const { username, senha } = req.body;
 
     // 1. Busca o usuário incluindo as duas associações possíveis (Professor ou Aluno)
-    const usuario = await Usuario.findOne({ 
+    const usuario = await Usuario.findOne({
       where: { username },
       include: [
-        { model: Professor, as: 'professor', attributes: ['nome', 'id'] },
-        { model: Aluno, as: 'aluno', attributes: ['nome', 'id'] }
-      ]
+        { model: Professor, as: "professor", attributes: ["nome", "id"] },
+        { model: Aluno, as: "aluno", attributes: ["nome", "id"] },
+      ],
     });
 
     if (!usuario) {
@@ -31,21 +33,22 @@ exports.login = async (req, res) => {
 
     // 3. Define o Nome de Exibição baseado no Role
     let nomeExibicao = "Usuário do Sistema";
-    if (usuario.role === 'admin' || usuario.role === 'configuracoes') nomeExibicao = "Diretor Geral";
+    if (usuario.role === "admin" || usuario.role === "configuracoes")
+      nomeExibicao = "Diretor Geral";
     if (usuario.professor) nomeExibicao = usuario.professor.nome;
     if (usuario.aluno) nomeExibicao = usuario.aluno.nome;
 
     // 4. Gera o Token com todos os IDs de contexto
     const token = jwt.sign(
-      { 
-        id: usuario.id, 
-        role: usuario.role, 
+      {
+        id: usuario.id,
+        role: usuario.role,
         professorId: usuario.professorId,
         alunoId: usuario.alunoId,
-        nome: nomeExibicao
+        nome: nomeExibicao,
       },
-      process.env.JWT_SECRET || "CHAVE_MESTRA_ESCOLAR_2024", 
-      { expiresIn: '8h' }
+      process.env.JWT_SECRET || "CHAVE_MESTRA_ESCOLAR_2024",
+      { expiresIn: "8h" },
     );
 
     // 5. Retorna os dados para o Frontend
@@ -57,10 +60,9 @@ exports.login = async (req, res) => {
         role: usuario.role,
         nome: nomeExibicao,
         // IDs específicos para facilitar o uso no React
-        contextoId: usuario.professorId || usuario.alunoId || null 
-      }
+        contextoId: usuario.professorId || usuario.alunoId || null,
+      },
     });
-
   } catch (e) {
     console.error("Erro no Login:", e);
     res.status(500).json({ erro: "Erro interno no servidor" });
@@ -69,17 +71,19 @@ exports.login = async (req, res) => {
 
 exports.register = async (req, res) => {
   try {
-     if (!req.body || Object.keys(req.body).length === 0) {
-    return res.status(400).json({ erro: "Dados de login não recebidos pelo servidor." });
-  }
+    if (!req.body || Object.keys(req.body).length === 0) {
+      return res
+        .status(400)
+        .json({ erro: "Dados de login não recebidos pelo servidor." });
+    }
     const { username, senha, role } = req.body;
-
-   
 
     // Verifica se o usuário já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
     if (usuarioExistente) {
-      return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
+      return res
+        .status(400)
+        .json({ erro: "Este nome de usuário já está em uso." });
     }
 
     // Cria o usuário
@@ -87,12 +91,16 @@ exports.register = async (req, res) => {
     const novoUsuario = await Usuario.create({
       username,
       senha, // O hook 'beforeCreate' no Model vai criptografar isso com bcrypt
-      role: 'pendente' 
+      role: "pendente",
     });
 
     res.status(201).json({
       mensagem: "Usuário criado com sucesso!",
-      usuario: { id: novoUsuario.id, username: novoUsuario.username, role: novoUsuario.role }
+      usuario: {
+        id: novoUsuario.id,
+        username: novoUsuario.username,
+        role: novoUsuario.role,
+      },
     });
   } catch (e) {
     console.error("Erro no Registro:", e);
@@ -104,14 +112,22 @@ exports.register = async (req, res) => {
 exports.alterarSenhaObrigatoria = async (req, res) => {
   try {
     const { novaSenha } = req.body;
-    const usuarioId = req.id; // Pegamos o ID do token JWT via middleware de auth
+    const usuarioId = req.usuarioId; // Pegamos o ID do token JWT via middleware de auth
+    console.log("Dados recebidos para alteração de senha:", {
+      senhaAtual,
+      novaSenha,
+      usuarioId,
+    });
 
     if (!novaSenha || novaSenha.length < 6) {
-      return res.status(400).json({ erro: "A senha deve ter no mínimo 6 caracteres." });
+      return res
+        .status(400)
+        .json({ erro: "A senha deve ter no mínimo 6 caracteres." });
     }
 
     const usuario = await Usuario.findByPk(usuarioId);
-    if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
+    if (!usuario)
+      return res.status(404).json({ erro: "Usuário não encontrado." });
 
     // O hook beforeCreate/beforeUpdate que você já tem fará o hash
     usuario.senha = novaSenha;
@@ -120,21 +136,32 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
 
     res.json({ mensagem: "Senha atualizada com sucesso!" });
   } catch (error) {
+    console.error("Erro ao atualizar senha obrigatória:", error);
     res.status(500).json({ erro: "Erro ao atualizar senha." });
   }
 };
 
-exports.alterarSenhaVoluntaria = async (req, res) => {
+exports.alterarSenhaObrigatoria = async (req, res) => {
   try {
     const { senhaAtual, novaSenha } = req.body;
-const usuarioId = req.usuarioId;
+    const usuarioId = req.usuarioId;
     // 1. Validações básicas
+    console.log("Dados recebidos para alteração de senha:", {
+      senhaAtual,
+      novaSenha,
+      usuarioId,
+    });
+
     if (!senhaAtual || !novaSenha) {
-      return res.status(400).json({ erro: "Senha atual e nova senha são obrigatórias." });
+      return res
+        .status(400)
+        .json({ erro: "Senha atual e nova senha são obrigatórias." });
     }
 
     if (novaSenha.length < 6) {
-      return res.status(400).json({ erro: "A nova senha deve ter pelo menos 6 caracteres." });
+      return res
+        .status(400)
+        .json({ erro: "A nova senha deve ter pelo menos 6 caracteres." });
     }
 
     // 2. Busca o usuário incluindo o campo senha
@@ -150,11 +177,11 @@ const usuarioId = req.usuarioId;
     }
 
     // 4. Atualiza para a nova senha
-    // Se você tiver o hook 'beforeSave' no Model, basta atribuir. 
-    // Se não tiver, faça o hash aqui antes de salvar:
+    // Se você tiver o hook 'beforeSave' no Model, basta atribuir.
+            // Se não tiver, faça o hash aqui antes de salvar:
     const salt = await bcrypt.genSalt(10);
     usuario.senha = await bcrypt.hash(novaSenha, salt);
-    
+
     await usuario.save();
 
     res.json({ mensagem: "Senha alterada com sucesso!" });

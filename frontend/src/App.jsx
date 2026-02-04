@@ -38,6 +38,7 @@ import PainelPropinas from "./pages/PainelPropinas";
 import HistoricoAcademico from "./pages/HistoricoAcademico"; // Importado
 import MeusPagamentos from "./pages/MeusPagamentos";
 import HistoricoAluno from "./pages/HistoricoAluno";
+import AlterarSenha from "./pages/TrocarSenhaObrigatoria";
 import "./App.css";
 
 function App() {
@@ -71,9 +72,15 @@ function App() {
       {user && (
         <nav className="navbar no-print">
           {user.role === "configuracoes" && (
-            <NavLink to="/configuracoes" className="nav-link">
-              <FaCogs style={iconStyle} /> Estrutura
-            </NavLink>
+            <>
+              <NavLink to="/configuracoes" className="nav-link">
+                <FaCogs style={iconStyle} /> Estrutura
+              </NavLink>
+
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
+              </NavLink>
+            </>
           )}
 
           {(user.role === "admin" || user.role === "diretor") && (
@@ -84,30 +91,49 @@ function App() {
               <NavLink to="/diretor/matriculas" className="nav-link">
                 <FaBell style={iconStyle} /> Pendências
               </NavLink>
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
+              </NavLink>
             </>
           )}
 
           {(user.role === "matricula" || user.role === "admin") && (
-          <>
-            <NavLink to="/diretor/matriculas" className="nav-link">
-              <FaClipboardList style={iconStyle} /> Gestão de Matrículas
-            </NavLink>
-            <NavLink to="/diretor/historicoAluno" className="nav-link">
-              <FaHistory style={iconStyle} /> Histórico Acadêmico
-            </NavLink>
+            <>
+              <NavLink to="/diretor/matriculas" className="nav-link">
+                <FaClipboardList style={iconStyle} /> Gestão de Matrículas
+              </NavLink>
+              <NavLink to="/diretor/historicoAluno" className="nav-link">
+                <FaHistory style={iconStyle} /> Histórico Acadêmico
+              </NavLink>
+
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
+              </NavLink>
             </>
           )}
 
           {user.role === "professor" && (
-            <NavLink to="/professor" className="nav-link">
-              <FaChalkboardTeacher style={iconStyle} /> Meu Diário
-            </NavLink>
+            <>
+              <NavLink to="/professor" className="nav-link">
+                <FaChalkboardTeacher style={iconStyle} /> Meu Diário
+              </NavLink>
+
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
+              </NavLink>
+            </>
           )}
 
           {(user.role === "propina" || user.role === "admin") && (
-            <NavLink to="/propinas" className="nav-link">
-              <FaMoneyBillWave style={iconStyle} /> Gestão Financeira
-            </NavLink>
+            <>
+              <NavLink to="/propinas" className="nav-link">
+                <FaMoneyBillWave style={iconStyle} /> Gestão Financeira
+              </NavLink>
+
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
+              </NavLink>
+            </>
           )}
 
           {user.role === "aluno" && (
@@ -120,6 +146,9 @@ function App() {
               </NavLink>
               <NavLink to="/meus-pagamentos" className="nav-link">
                 <FaFileInvoiceDollar style={iconStyle} /> Minhas Propinas
+              </NavLink>
+              <NavLink to="/alterar-senha" className="nav-link">
+                <FaFileInvoiceDollar style={iconStyle} /> Alterar-Senha
               </NavLink>
               {/* Removido o link de Horário se já estiver dentro do Painel Geral, ou mantido conforme sua preferência */}
             </>
@@ -149,6 +178,22 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["pendente", "aluno"]}>
                 <StatusMatricula usuarioId={user?.id} />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/alterar-senha"
+            element={
+              <ProtectedRoute
+                allowedRoles={[
+                  "aluno",
+                  "configuracoes",
+                  "admin",
+                  "matricula",
+                  "propina",
+                ]}
+              >
+                <AlterarSenha usuarioId={user?.id} />
               </ProtectedRoute>
             }
           />

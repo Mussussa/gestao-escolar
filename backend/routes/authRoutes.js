@@ -7,5 +7,5 @@ const auth = require('../middleware/auth');
 router.post('/login', authController.login);
 router.post('/register', authController.register);
 router.post("/alterar-senha-obrigatoria", auth, authController.alterarSenhaObrigatoria);
-router.post('/alterar-senha', auth, authController.alterarSenhaVoluntaria);
+//router.post('/alterar-senha', auth, authController.alterarSenhaVoluntaria);
 module.exports = router;

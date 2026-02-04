@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: 'http://10.118.141.200:5000/api',
   // REMOVIDO: headers: { "Content-Type": "multipart/form-data" },
 });
 

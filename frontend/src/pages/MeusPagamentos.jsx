@@ -1,13 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/api';
 import { 
-  FaFilePdf, 
-  FaBarcode, 
-  FaCheckCircle, 
-  FaExclamationCircle, 
-  FaClock, 
-  FaFileInvoiceDollar // <--- ADICIONE ESTE AQUI
-} from 'react-icons/fa';import '../styler/financeiro.css'; // Certifique-se de criar este CSS
+  FaFilePdf, FaBarcode, FaCheckCircle, 
+  FaExclamationCircle, FaClock, FaFileInvoiceDollar 
+} from 'react-icons/fa';
+import '../styler/financeiro.css';
 
 const MeusPagamentos = () => {
   const [pagamentos, setPagamentos] = useState([]);
@@ -28,7 +25,6 @@ const MeusPagamentos = () => {
   }, []);
 
   const baixarRecibo = (url) => {
-    // Abre o PDF gerado pelo sistema em uma nova aba
     const baseUrl = "http://localhost:5000"; 
     window.open(`${baseUrl}${url}`, '_blank');
   };
@@ -56,12 +52,15 @@ const MeusPagamentos = () => {
           <tbody>
             {pagamentos.length > 0 ? pagamentos.map((p) => (
               <tr key={p.id} className={`linha-${p.status}`}>
-                <td>
+                {/* O data-label deve bater exatamente com o nome da coluna */}
+                <td data-label="Período">
                   <strong>{p.mes}</strong> <br />
                   <small>{p.ano}</small>
                 </td>
-                <td>{new Date(p.data_vencimento).toLocaleDateString('pt-BR')}</td>
-                <td>
+                <td data-label="Vencimento">
+                  {new Date(p.data_vencimento).toLocaleDateString('pt-BR')}
+                </td>
+                <td data-label="Valor (MT)">
                   <span className="valor-original">{p.valor_original}</span>
                   {p.valor_atual > p.valor_original && (
                     <span className="multa-aviso"> + Multa</span>
@@ -69,7 +68,7 @@ const MeusPagamentos = () => {
                   <br />
                   <strong>{parseFloat(p.valor_atual).toFixed(2)} MT</strong>
                 </td>
-                <td>
+                <td data-label="Estado">
                   <span className={`status-badge ${p.status}`}>
                     {p.status === 'pago' && <FaCheckCircle />}
                     {p.status === 'atrasado' && <FaExclamationCircle />}
@@ -77,7 +76,7 @@ const MeusPagamentos = () => {
                     {p.status.toUpperCase()}
                   </span>
                 </td>
-                <td>
+                <td data-label="Ações">
                   {p.status === 'pago' ? (
                     <button className="btn-recibo" onClick={() => baixarRecibo(p.talao_url)}>
                       <FaFilePdf /> Baixar Recibo
@@ -92,7 +91,7 @@ const MeusPagamentos = () => {
               </tr>
             )) : (
               <tr>
-                <td colSpan="5" style={{textAlign: 'center', padding: '20px'}}>
+                <td colSpan="5" className="sem-registros">
                   Nenhum registro financeiro encontrado.
                 </td>
               </tr>
@@ -104,8 +103,8 @@ const MeusPagamentos = () => {
       <div className="informativo-fin">
         <h4><FaExclamationCircle /> Observações:</h4>
         <ul>
-          <li>Os recibos ficam disponíveis para download imediatamente após a confirmação da secretaria.</li>
-          <li>Pagamentos após o vencimento sofrem acréscimo automático de multa (5%).</li>
+          <li>Os recibos ficam disponíveis para download após confirmação.</li>
+          <li>Pagamentos após o vencimento sofrem multa (5%).</li>
         </ul>
       </div>
     </div>

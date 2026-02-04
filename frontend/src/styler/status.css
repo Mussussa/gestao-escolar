@@ -11,7 +11,6 @@
 
 /* Estrutura Principal */
 .status-container {
-  width: 90%;
   max-width: 1000px; /* Aumentado para acomodar o grid */
   margin: 20px auto;
   padding: 20px;
