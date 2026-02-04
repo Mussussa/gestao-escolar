@@ -486,6 +486,8 @@ exports.salvarNotasFinais = async (req, res) => {
     const { notasFinais } = req.body; 
     // notasFinais: [{ alunoId: "...", notaExame: 12, notaRecorrencia: 10 }, ...]
 
+    console.log("Notas Finais Recebidas:", notasFinais);
+
     if (!Array.isArray(notasFinais)) {
       return res.status(400).json({ erro: "Formato de dados inválido." });
     }

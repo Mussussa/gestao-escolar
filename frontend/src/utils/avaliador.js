@@ -21,6 +21,7 @@ export const calcularStatusAluno = (
     if (nota) {
       somaPonderada += (Number(nota.valor) * (Number(conf.peso) / 100));
     }
+    console.log(`Nota ${index + 1}:`, nota ? nota.valor : "N/A", `Peso: ${conf.peso}%`);
   });
 
   const mf = somaPonderada; // Média Final em %
