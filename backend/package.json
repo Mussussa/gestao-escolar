@@ -12,11 +12,13 @@
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.1",
     "pdfkit": "^0.17.2",
+    "pdfkit-table": "^0.1.99",
     "pg": "^8.12.0",
     "pg-hstore": "^2.3.4",
     "qrcode": "^1.5.4",
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.13.0",
-    "sequelize": "^6.37.3"
+    "sequelize": "^6.37.3",
+    "xlsx": "^0.18.5"
   }
 }
