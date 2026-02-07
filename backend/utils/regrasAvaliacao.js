@@ -7,7 +7,7 @@ const calcularResultadoFinal = (
 ) => {
   // 1. Validação de Presença (Mínimo 80%)
   const freq = (totalPresencas / aulasPlanejadas) * 100;
-  const reprovadoPorFalta = freq < 80;
+  const reprovadoPorFalta = freq < 50;
 
   // 2. Calcular a Média de Frequência (MF)
   let mf = 0;

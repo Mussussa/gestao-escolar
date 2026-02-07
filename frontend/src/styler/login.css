@@ -155,3 +155,56 @@
     padding: 4vh 5vw;
   }
 }
+
+/* --- ADICIONADO PARA RECUPERAÇÃO DE SENHA --- */
+
+/* MENSAGEM DE SUCESSO (Verde) */
+.login-success {
+  background: #dcfce7; /* Verde clarinho */
+  color: var(--verde-sucesso);
+  padding: 1.5vh 1vw;
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  margin-bottom: 2vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5vw;
+}
+
+/* RODAPÉ DO CARD (Link de Esqueci Senha) */
+.login-footer {
+  margin-top: 2.5vh;
+  border-top: 1px solid var(--cinza-borda);
+  padding-top: 2vh;
+}
+
+.login-footer a {
+  color: var(--cinza-texto);
+  text-decoration: none;
+  font-size: 0.9rem;
+  transition: color 0.2s;
+}
+
+.login-footer a:hover {
+  color: var(--azul-foco);
+}
+
+/* BOTÃO DE VOLTAR */
+.back-button {
+  background: none;
+  border: none;
+  color: var(--cinza-texto);
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4vw;
+  margin: 2vh auto 0;
+}
+
+.back-button:hover {
+  color: var(--azul-confianca);
+  text-decoration: underline;
+}

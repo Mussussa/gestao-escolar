@@ -103,42 +103,41 @@ exports.salvarPresencas = async (req, res) => {
 
 exports.justificarFalta = async (req, res) => {
   try {
-    // 1. Tenta pegar o ID da URL (req.params.id) OU do corpo (req.body.presencaId)
-    const id = req.params.id || req.body.presencaId;
-    
-    // 2. O Frontend envia "justificativa", mas seu código antigo esperava "motivo". 
-    // Vamos aceitar os dois para evitar erros.
-    const { justificativa, motivo, status } = req.body;
+    // Pegamos os campos que identificam a falta de forma única
+    const { alunoId, disciplinaId, data, justificativa, motivo } = req.body;
     const textoJustificativa = justificativa || motivo;
 
-    if (!id) {
-      return res.status(400).json({ erro: "ID da presença é obrigatório." });
+    if (!alunoId || !disciplinaId || !data || !textoJustificativa) {
+      return res.status(400).json({ 
+        erro: "Aluno, Disciplina, Data e Justificativa são obrigatórios." 
+      });
     }
 
-    if (!textoJustificativa) {
-      return res.status(400).json({ erro: "A justificativa é obrigatória." });
+    // Atualizamos diretamente o registro que bate com esses 3 critérios
+    const [rowsUpdated] = await Presenca.update(
+      { 
+        status: 'FJ', 
+        justificativa: textoJustificativa 
+      },
+      {
+        where: {
+          alunoId,
+          disciplinaId,
+          data,
+          status: 'F' // Garantimos que estamos justificando algo que era falta
+        }
+      }
+    );
+
+    if (rowsUpdated === 0) {
+      return res.status(404).json({ 
+        erro: "Nenhum registro de falta encontrado para os dados informados." 
+      });
     }
 
-    // 3. Busca a presença pelo ID
-    const presenca = await Presenca.findByPk(id);
-
-    if (!presenca) {
-      return res.status(404).json({ erro: "Registro de falta não encontrado." });
-    }
-
-    // 4. Atualiza o registro
-    await presenca.update({
-      status: status || 'FJ', // Se não vier status, assume FJ
-      justificativa: textoJustificativa
-    });
-
-    res.json({ 
-      mensagem: "Falta justificada com sucesso!",
-      dados: presenca 
-    });
+    res.json({ mensagem: "Falta justificada com sucesso!" });
   } catch (e) {
-    console.error("Erro ao justificar:", e);
-    res.status(500).json({ erro: "Erro ao processar justificativa: " + e.message });
+    res.status(500).json({ erro: e.message });
   }
 };
 
@@ -171,9 +170,8 @@ exports.getFaltasDoAluno = async (req, res) => {
 
 exports.getFaltasPorData = async (req, res) => {
   try {
-    const { alunoId, disciplinaId, data } = req.query;
+    const { disciplinaId, data } = req.query; // Remova turmaId daqui
 
-    // Tornamos o alunoId OPCIONAL na validação
     if (!disciplinaId || !data) {
       return res.status(400).json({ erro: "disciplinaId e data são obrigatórios." });
     }
@@ -184,7 +182,8 @@ exports.getFaltasPorData = async (req, res) => {
       data: data
     };
 
-    // Se o professor enviar um alunoId, filtramos por ele, senão, trazemos todos da disciplina
+    // Filtro apenas por aluno (se houver), NUNCA por turmaId
+    const { alunoId } = req.query;
     if (alunoId) {
       filtro.alunoId = alunoId;
     }
@@ -200,7 +199,6 @@ exports.getFaltasPorData = async (req, res) => {
     res.status(400).json({ erro: e.message });
   }
 };
-
 
 
 

@@ -23,11 +23,13 @@ router.post("/presencas", professorController.salvarPresencas);
 router.get("/presencas/faltas-aluno", professorController.getFaltasDoAluno);
 
 // Rota para aplicar a justificativa
-router.put("/presencas/:id", professorController.justificarFalta);
+//router.put("/presencas/:id", professorController.justificarFalta);
 // Buscar faltas por data específica
 router.get(
   "/presencas/faltas-por-data",professorController.getFaltasPorData,
 );
+
+router.put("/presencas/justificar", professorController.justificarFalta);
 
 // Rota para exportar modelo de planilha de faltas (Excel)
 router.get(

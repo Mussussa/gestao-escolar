@@ -7,7 +7,7 @@ export const calcularStatusAluno = (
   // 1. Cálculo da Frequência
   const aulas = Number(aulasPlanejadas) || 1; 
   const percPresenca = (Number(totalPresencas) / aulas) * 100;
-  const reprovadoPorFaltas = percPresenca < 80;
+  const reprovadoPorFaltas = percPresenca < 50;
 
   // 2. Cálculo da MF (Média em Percentagem)
   // Filtra notas válidas e ordena para o caso de precisar descartar as piores
@@ -32,7 +32,7 @@ export const calcularStatusAluno = (
 
   if (reprovadoPorFaltas) {
     situacao = "Excluído (Faltas)";
-    statusFinal = `Não alcançou (Faltas ${percPresenca.toFixed(0)}%)`;
+    statusFinal = `Não alcançou (Faltas ${100 - percPresenca.toFixed(0)}%)`;
   } else {
     // Se não há exame, a nota de aprovação costuma ser 50% (10 valores)
     if (mf >= 80) {

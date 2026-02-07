@@ -1,6 +1,6 @@
 import { useState } from "react";
 import api from "../api/api";
-import "../styler/professor.css";
+import "../styler/senha.css";
 
 const TrocarSenhaObrigatoria = ({ onSucesso }) => {
   const [senhaAtual, setSenhaAtual] = useState("");
@@ -65,6 +65,9 @@ const TrocarSenhaObrigatoria = ({ onSucesso }) => {
           <input
             type="password"
             placeholder="Nova Senha"
+            step={{
+              board : '5px'
+            }}
             value={novaSenha}
             onChange={(e) => setNovaSenha(e.target.value)}
             required

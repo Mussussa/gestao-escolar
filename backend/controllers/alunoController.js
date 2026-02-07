@@ -204,18 +204,20 @@ exports.obterFaltasAluno = async (req, res) => {
     });
 
     // 4. Calculamos a porcentagem final
-    const resultado = Object.values(resumo).map(d => {
-      const perc = (((d.aulas - d.f) / d.aulas) * 100).toFixed(0);
-      return {
-        disciplina: d.nome,
-        totalFaltas: d.f + d.fj,
-        injustificadas: d.f,
-        justificadas: d.fj,
-        percPresenca: `${perc}%`,
-        status: perc >= 80 ? "Regular" : "Crítico",
-        datas: d.datas
-      };
-    });
+const resultado = Object.values(resumo).map(d => {
+  // Aqui, d.fj NÃO entra na conta, logo, a presença fica maior.
+  const perc = (((d.aulas - d.f) / d.aulas) * 100).toFixed(0);
+  
+  return {
+    disciplina: d.nome,
+    totalAusencias: d.f + d.fj, // Total de vezes que não foi à aula
+    faltasParaReprovacao: d.f,   // Apenas as que contam para o limite legal
+    justificadas: d.fj,
+    percPresenca: `${perc}%`,
+    status: perc >= 75 ? "Regular" : "Crítico", // Geralmente o limite é 75%
+    datas: d.datas
+  };
+});
 
     res.json(resultado);
   } catch (error) {
