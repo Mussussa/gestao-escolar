@@ -14,6 +14,8 @@ const iniciarFaturamentoAutomatico = () => {
     const mesFormatado = mesRef.charAt(0).toUpperCase() + mesRef.slice(1);
     const anoRef = proximoMesData.getFullYear();
 
+
+    
     // 1. DEFINIÇÃO DE FÉRIAS
     const mesesDeFerias = ["Janeiro", "Dezembro"]; 
     const eFerias = mesesDeFerias.includes(mesFormatado);
