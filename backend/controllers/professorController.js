@@ -267,7 +267,7 @@ exports.importarFaltasPlanilha = async (req, res) => {
   }
 };
 
-const bcrypt = require('bcrypt'); // Caso precise comparar manualmente, mas o seu model costuma ter hooks
+const bcrypt = require('bcryptjs'); // Caso precise comparar manualmente, mas o seu model costuma ter hooks
 
 exports.alterarSenhaObrigatoria = async (req, res) => {
   try {
