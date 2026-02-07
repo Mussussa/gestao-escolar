@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "axios": "^1.13.4",
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
@@ -7,6 +8,7 @@
     "extenso": "^2.1.0",
     "joi": "^18.0.2",
     "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
     "node-cron": "^4.2.1",
     "nodemailer": "^8.0.1",
     "pg": "^8.12.0",
