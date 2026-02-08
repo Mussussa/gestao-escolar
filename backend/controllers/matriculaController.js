@@ -1,4 +1,8 @@
 // backend/controllers/matriculaController.js
+
+const supabase = require("../config/supabase");
+
+
 const {
   Aluno,
   Usuario,
@@ -17,77 +21,90 @@ exports.inscreverCandidato = async (req, res) => {
   // --- CAMADA DE VALIDAÇÃO ---
   const schema = Joi.object({
     nome: Joi.string().min(3).max(100).required(),
-    username: Joi.string().alphanum().min(3).max(30).required(), // Alphanum impede caracteres estranhos
+    username: Joi.string().alphanum().min(3).max(30).required(),
     senha: Joi.string().min(6).required(),
     email: Joi.string().email().required(),
     ultima_classe: Joi.string().max(20).required(),
-    telefone_emergencia: Joi.string()
-      .pattern(/^[0-9+ ]+$/)
-      .required(),
+    telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
     contato_nome: Joi.string().max(25).required(),
-    tipo_sanguineo: Joi.string()
-      .valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
-      .optional(),
-    // O .allow('', null) permite que o campo venha vazio sem dar erro 400
-    cursoId: Joi.string()
-      .guid({ version: "uuidv4" })
-      .allow("", null)
-      .optional(),
+    tipo_sanguineo: Joi.string().valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").optional(),
+    cursoId: Joi.string().guid({ version: "uuidv4" }).allow("", null).optional(),
     alergias: Joi.string().max(500).allow("", null),
-    contacto: Joi.string()
-      .pattern(/^[0-9+ ]+$/)
-      .required(),
+    contacto: Joi.string().pattern(/^[0-9+ ]+$/).required(),
   });
 
   const { error, value } = schema.validate(req.body);
+  if (error) return res.status(400).json({ erro: error.details[0].message });
 
-  if (error) {
-    return res.status(400).json({ erro: error.details[0].message });
-  }
-
-  // --- INÍCIO DA LÓGICA ORIGINAL ---
   const t = await sequelize.transaction();
 
   try {
     const {
-      nome,
-      username,
-      senha,
-      email,
-      ultima_classe,
-      telefone_emergencia,
-      contato_nome,
-      tipo_sanguineo,
-      cursoId,
-      alergias,
-      contacto,
-    } = value; // Usamos 'value' que já está limpo
+      nome, username, senha, email, ultima_classe,
+      telefone_emergencia, contato_nome, tipo_sanguineo,
+      cursoId, alergias, contacto,
+    } = value;
 
-    // 1. Verificar se o username já existe
+    // 1. Verificar se usuário já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
-
     if (usuarioExistente) {
       await t.rollback();
-      return res
-        .status(400)
-        .json({ erro: "Este nome de usuário já está em uso." });
+      return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
 
-    // 2. Criar o Usuário (A senha deve ser hasheada antes de entrar aqui!)
+    // 2. Hash da Senha (Segurança)
+    const salt = await bcrypt.genSalt(10);
+    const senhaHasheada = await bcrypt.hash(senha, salt);
+
     const novoUsuario = await Usuario.create(
       {
         username,
         email,
-        senha, // Lembrete: use bcrypt.hash antes de salvar!
-        role: "pendente",
+        senha: senhaHasheada,
+        role: "aluno",
         deve_alterar_senha: false,
       },
-      { transaction: t },
+      { transaction: t }
     );
 
-    const documentoPath = req.file ? req.file.path : null;
+    // 3. LOGICA DE UPLOAD PARA SUPABASE COM NOME ORGANIZADO
+    let documentoUrlFinal = null;
 
-    // 3. Criar o Aluno
+    if (req.file) {
+      const file = req.file;
+      
+      // --- RECRIAÇÃO DO NOME ORIGINAL ---
+      const nomeFormatado = String(nome)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, "") // Remove acentos
+        .replace(/\s+/g, '-') // Espaço vira hífen
+        .toLowerCase();
+
+      const dataAtual = new Date().toISOString().split('T')[0];
+      const sufixo = Math.round(Math.random() * 1E4);
+      const extensao = file.originalname.split('.').pop();
+
+      // Resultado: matriculas/matricula-ismael-jose-2026-02-08-5521.pdf
+      const fileName = `matriculas/matricula-${nomeFormatado}-${dataAtual}-${sufixo}.${extensao}`;
+
+      // Upload para o Bucket 'documentos' usando o Buffer da memória
+      const { data, error: uploadError } = await supabase.storage
+        .from('documentos')
+        .upload(fileName, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Pegar a URL pública gerada pelo Supabase
+      const { data: publicData } = supabase.storage
+        .from('documentos')
+        .getPublicUrl(fileName);
+
+      documentoUrlFinal = publicData.publicUrl;
+    }
+
+    // 4. Criar o Aluno
     const novoAluno = await Aluno.create(
       {
         nome,
@@ -95,28 +112,28 @@ exports.inscreverCandidato = async (req, res) => {
         telefone_emergencia,
         contato_nome,
         tipo_sanguineo,
-        cursoId,
+        // Garante que string vazia "" vire NULL para o campo UUID do Postgres
+        cursoId: cursoId && cursoId.trim() !== "" ? cursoId : null,
         usuarioId: novoUsuario.id,
-        documento_url: documentoPath,
+        documento_url: documentoUrlFinal,
         status: "pendente",
         pago: false,
         alergias,
         contacto,
       },
-      { transaction: t },
+      { transaction: t }
     );
 
     await t.commit();
-    res
-      .status(201)
-      .json({
-        mensagem: "Inscrição realizada com sucesso!",
-        alunoId: novoAluno.id,
-      });
+    res.status(201).json({
+      mensagem: "Inscrição realizada com sucesso!",
+      alunoId: novoAluno.id,
+    });
+
   } catch (error) {
     if (t && !t.finished) await t.rollback();
-    console.error("Erro na matrícula:", error);
-    res.status(500).json({ erro: "Falha ao processar matrícula." });
+    console.error("Erro crítico na matrícula:", error);
+    res.status(500).json({ erro: "Falha ao processar matrícula no servidor." });
   }
 };
 
