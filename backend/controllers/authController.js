@@ -167,7 +167,7 @@ exports.esqueciSenha = async (req, res) => {
       reset_expires: expira
     });
 
-    const link = `http://localhost:5173/redefinir-senha/${token}`;
+    const link = `http://https://ubuntu-web-solution-hila.onrender.com/redefinir-senha/${token}`;
 
     await transporter.sendMail({
       from: '"Sistema Escolar 🏫" <ismaelchaibo6517@gmail.com>',
