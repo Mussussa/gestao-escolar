@@ -8,18 +8,18 @@ const { Op } = require("sequelize"); // NECESSÁRIO PARA VERIFICAR DATAS
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
   port: 587,
-  secure: false, // false para a porta 587
+  secure: false, // false para usar STARTTLS na porta 587
   auth: {
     user: 'ismaelchaibo8517@gmail.com',
     pass: process.env.EMAIL_PASS 
   },
-  // Mantemos o family: 4 para evitar o erro de IPv6 anterior
+  // Esta configuração é vital para evitar o erro de timeout no Render
   family: 4, 
   tls: {
-    // Garante que a conexão não seja rejeitada por certificados em ambientes cloud
-    rejectUnauthorized: false 
+    rejectUnauthorized: false // Ignora erros de certificado que ocorrem em redes cloud
   },
-  connectionTimeout: 20000 // Aumentamos para 20 segundos para dar margem ao Render
+  connectionTimeout: 10000, // 10 segundos para desistir
+  greetingTimeout: 5000     // 5 segundos para o "Olá" do servidor
 });
 
 
