@@ -5,23 +5,21 @@ const nodemailer = require('nodemailer');
 const crypto = require('crypto'); // NECESSÁRIO PARA O TOKEN
 const { Op } = require("sequelize"); // NECESSÁRIO PARA VERIFICAR DATAS
 
-// --- CONFIGURAÇÃO DO E-MAIL ---
-// --- CONFIGURAÇÃO DO E-MAIL ---
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
-  port: 465,
-  secure: true, // true para porta 465
+  port: 587,
+  secure: false, // false para a porta 587
   auth: {
     user: 'ismaelchaibo8517@gmail.com',
     pass: process.env.EMAIL_PASS 
   },
-  // SOLUÇÃO PARA O ERRO NO RENDER:
-  // Força o uso de IPv4 (family: 4) porque o IPv6 do Render costuma falhar com Gmail
+  // Mantemos o family: 4 para evitar o erro de IPv6 anterior
+  family: 4, 
   tls: {
-    rejectUnauthorized: false // Ajuda em alguns ambientes de rede restritos
+    // Garante que a conexão não seja rejeitada por certificados em ambientes cloud
+    rejectUnauthorized: false 
   },
-  connectionTimeout: 10000, // 10 segundos
-  family: 4 // <--- ISSO RESOLVE O ENETUNREACH
+  connectionTimeout: 20000 // Aumentamos para 20 segundos para dar margem ao Render
 });
 
 
