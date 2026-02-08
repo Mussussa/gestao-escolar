@@ -1,10 +1,17 @@
 // backend/controllers/matriculaController.js
-const { Aluno, Usuario,Curso, Nota,Pagamento,Disciplina, ConfiguracaoAvaliacao, sequelize } = require("../models");
+const {
+  Aluno,
+  Usuario,
+  Curso,
+  Nota,
+  Pagamento,
+  Disciplina,
+  ConfiguracaoAvaliacao,
+  sequelize,
+} = require("../models");
 const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
-const Joi = require('joi');
-
-
+const Joi = require("joi");
 
 exports.inscreverCandidato = async (req, res) => {
   // --- CAMADA DE VALIDAÇÃO ---
@@ -14,15 +21,22 @@ exports.inscreverCandidato = async (req, res) => {
     senha: Joi.string().min(6).required(),
     email: Joi.string().email().required(),
     ultima_classe: Joi.string().max(20).required(),
-    telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+    telefone_emergencia: Joi.string()
+      .pattern(/^[0-9+ ]+$/)
+      .required(),
     contato_nome: Joi.string().max(25).required(),
-    tipo_sanguineo: Joi.string().valid('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-').optional(),
-    cursoId: Joi.string().guid({ version: 'uuidv4' }).messages({
-  'string.guid': 'O curso selecionado é inválido.',
-  'any.required': 'Por favor, selecione um curso.'
-}),
-    alergias: Joi.string().max(500).allow('', null),
-    contacto: Joi.string().pattern(/^[0-9+ ]+$/).required()
+    tipo_sanguineo: Joi.string()
+      .valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+      .optional(),
+    // O .allow('', null) permite que o campo venha vazio sem dar erro 400
+    cursoId: Joi.string()
+      .guid({ version: "uuidv4" })
+      .allow("", null)
+      .optional(),
+    alergias: Joi.string().max(500).allow("", null),
+    contacto: Joi.string()
+      .pattern(/^[0-9+ ]+$/)
+      .required(),
   });
 
   const { error, value } = schema.validate(req.body);
@@ -35,50 +49,70 @@ exports.inscreverCandidato = async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    const { 
-      nome, username, senha, email, ultima_classe, 
-      telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId, alergias, contacto 
-    } = value; // Usamos 'value' que já está limpo
-
-    // 1. Verificar se o username já existe
-    const usuarioExistente = await Usuario.findOne({ where: { username } });
-    
-    if (usuarioExistente) {
-      await t.rollback(); 
-      return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
-    }
-
-    // 2. Criar o Usuário (A senha deve ser hasheada antes de entrar aqui!)
-    const novoUsuario = await Usuario.create({
-      username,
-      email,
-      senha, // Lembrete: use bcrypt.hash antes de salvar!
-      role: 'pendente',
-      deve_alterar_senha: false
-    }, { transaction: t });
-
-    const documentoPath = req.file ? req.file.path : null;
-
-    // 3. Criar o Aluno
-    const novoAluno = await Aluno.create({
+    const {
       nome,
+      username,
+      senha,
+      email,
       ultima_classe,
       telefone_emergencia,
       contato_nome,
       tipo_sanguineo,
       cursoId,
-      usuarioId: novoUsuario.id,
-      documento_url: documentoPath,
-      status: 'pendente',
-      pago: false,
-      alergias, 
+      alergias,
       contacto,
-    }, { transaction: t });
+    } = value; // Usamos 'value' que já está limpo
+
+    // 1. Verificar se o username já existe
+    const usuarioExistente = await Usuario.findOne({ where: { username } });
+
+    if (usuarioExistente) {
+      await t.rollback();
+      return res
+        .status(400)
+        .json({ erro: "Este nome de usuário já está em uso." });
+    }
+
+    // 2. Criar o Usuário (A senha deve ser hasheada antes de entrar aqui!)
+    const novoUsuario = await Usuario.create(
+      {
+        username,
+        email,
+        senha, // Lembrete: use bcrypt.hash antes de salvar!
+        role: "pendente",
+        deve_alterar_senha: false,
+      },
+      { transaction: t },
+    );
+
+    const documentoPath = req.file ? req.file.path : null;
+
+    // 3. Criar o Aluno
+    const novoAluno = await Aluno.create(
+      {
+        nome,
+        ultima_classe,
+        telefone_emergencia,
+        contato_nome,
+        tipo_sanguineo,
+        cursoId,
+        usuarioId: novoUsuario.id,
+        documento_url: documentoPath,
+        status: "pendente",
+        pago: false,
+        alergias,
+        contacto,
+      },
+      { transaction: t },
+    );
 
     await t.commit();
-    res.status(201).json({ mensagem: "Inscrição realizada com sucesso!", alunoId: novoAluno.id });
-
+    res
+      .status(201)
+      .json({
+        mensagem: "Inscrição realizada com sucesso!",
+        alunoId: novoAluno.id,
+      });
   } catch (error) {
     if (t && !t.finished) await t.rollback();
     console.error("Erro na matrícula:", error);
@@ -91,8 +125,8 @@ exports.obterCursos = async (req, res) => {
     // Busca todos os cursos cadastrados no banco
     const cursos = await Curso.findAll({
       // Adicionamos 'regime' aos atributos retornados
-      attributes: ['id', 'nome', 'regime'], 
-      order: [['nome', 'ASC']]
+      attributes: ["id", "nome", "regime"],
+      order: [["nome", "ASC"]],
     });
 
     // Se não houver cursos, retorna array vazio (Status 200 é melhor que 404 aqui)
@@ -107,14 +141,15 @@ exports.obterCursos = async (req, res) => {
   }
 };
 
-
 exports.rejeitarMatricula = async (req, res) => {
   try {
     const { alunoId } = req.params;
     const { motivo } = req.body; // Recebemos o motivo do Frontend
 
     if (!motivo) {
-      return res.status(400).json({ erro: "É obrigatório informar o motivo da rejeição." });
+      return res
+        .status(400)
+        .json({ erro: "É obrigatório informar o motivo da rejeição." });
     }
 
     const aluno = await Aluno.findByPk(alunoId);
@@ -124,23 +159,19 @@ exports.rejeitarMatricula = async (req, res) => {
     }
 
     // Atualiza o status e salva o motivo
-    aluno.status = 'rejeitado';
+    aluno.status = "rejeitado";
     aluno.motivo_rejeicao = motivo;
-    
+
     await aluno.save();
 
-    res.json({ mensagem: "Candidato rejeitado. O motivo ficará visível para ele." });
-
+    res.json({
+      mensagem: "Candidato rejeitado. O motivo ficará visível para ele.",
+    });
   } catch (error) {
     console.error("Erro ao rejeitar:", error);
     res.status(500).json({ erro: "Erro ao processar rejeição." });
   }
 };
-
-
-
-
-
 
 exports.buscaGlobal = async (req, res) => {
   try {
@@ -154,14 +185,14 @@ exports.buscaGlobal = async (req, res) => {
     }
     if (cursoId) whereAluno.cursoId = cursoId;
 
-   const alunos = await Aluno.findAll({
+    const alunos = await Aluno.findAll({
       where: whereAluno,
       include: [
-        { 
-          model: Usuario, 
-          as: "usuario", 
-          attributes: ["role"], 
-          where: { role: "aluno" } // <--- ESTA LINHA BLOQUEIA OUTRAS ROLES
+        {
+          model: Usuario,
+          as: "usuario",
+          attributes: ["role"],
+          where: { role: "aluno" }, // <--- ESTA LINHA BLOQUEIA OUTRAS ROLES
         },
         { model: Curso, as: "curso", attributes: ["nome"] },
         {
@@ -173,8 +204,16 @@ exports.buscaGlobal = async (req, res) => {
           model: Nota,
           as: "notas",
           include: [
-            { model: Disciplina, as: "disciplina", attributes: ["id", "nome", "aulas_planejadas"] },
-            { model: ConfiguracaoAvaliacao, as: "ConfiguracaoAvaliacao", attributes: ["peso"] }
+            {
+              model: Disciplina,
+              as: "disciplina",
+              attributes: ["id", "nome", "aulas_planejadas"],
+            },
+            {
+              model: ConfiguracaoAvaliacao,
+              as: "ConfiguracaoAvaliacao",
+              attributes: ["peso"],
+            },
           ],
         },
       ],
@@ -183,55 +222,60 @@ exports.buscaGlobal = async (req, res) => {
 
     const relatorio = alunos.map((aluno) => {
       // 1. Lógica Financeira
-      const totalPendentes = aluno.pagamentos.filter(p => p.status !== 'pago').length;
+      const totalPendentes = aluno.pagamentos.filter(
+        (p) => p.status !== "pago",
+      ).length;
 
       // 2. Agrupar e Calcular Notas por/ Disciplina
       const disciplinasMap = {};
 
-      aluno.notas.forEach(n => {
+      aluno.notas.forEach((n) => {
         const d = n.disciplina;
         if (!disciplinasMap[d.id]) {
           disciplinasMap[d.id] = {
             nome: d.nome,
             aulas: d.aulas_planejadas || 30,
             somaPonderada: 0,
-            notasLançadas: []
+            notasLançadas: [],
           };
         }
-        
+
         const valor = parseFloat(n.valor) || 0;
         const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
-        
-        disciplinasMap[d.id].somaPonderada += (valor * (peso / 100));
+
+        disciplinasMap[d.id].somaPonderada += valor * (peso / 100);
         disciplinasMap[d.id].notasLançadas.push({
           valor: valor.toFixed(0),
-          peso: peso
+          peso: peso,
         });
       });
 
       // 3. Formatar o histórico acadêmico final
-const desempenhoAcademico = Object.entries(disciplinasMap).map(([id, disp]) => {
-  const mf = disp.somaPonderada;
-  const alcancou = mf >= 80; // Regra de 80%
-  
-  return {
-    disciplinaId: id, // O "id" vem da chave do disciplinasMap
-    disciplina: disp.nome,
-    mediaFinal: mf.toFixed(0),
-    notas: disp.notasLançadas,
-    situacao: alcancou ? "Alcançou" : "Não alcançou",
-    cor: alcancou ? "green" : "red"
-  };
-});
+      const desempenhoAcademico = Object.entries(disciplinasMap).map(
+        ([id, disp]) => {
+          const mf = disp.somaPonderada;
+          const alcancou = mf >= 80; // Regra de 80%
+
+          return {
+            disciplinaId: id, // O "id" vem da chave do disciplinasMap
+            disciplina: disp.nome,
+            mediaFinal: mf.toFixed(0),
+            notas: disp.notasLançadas,
+            situacao: alcancou ? "Alcançou" : "Não alcançou",
+            cor: alcancou ? "green" : "red",
+          };
+        },
+      );
 
       return {
         id: aluno.id,
         nome: aluno.nome,
         curso: aluno.curso?.nome,
-        statusFinanceiro: totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
+        statusFinanceiro:
+          totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
         corFinanceira: totalPendentes > 0 ? "red" : "green",
         desempenhoAcademico, // Dados limpos e calculados
-        pagamentos: aluno.pagamentos
+        pagamentos: aluno.pagamentos,
       };
     });
 
@@ -242,7 +286,6 @@ const desempenhoAcademico = Object.entries(disciplinasMap).map(([id, disp]) => {
   }
 };
 
-
 exports.regularizarSituacaoHistorica = async (req, res) => {
   const t = await sequelize.transaction();
   try {
@@ -251,20 +294,23 @@ exports.regularizarSituacaoHistorica = async (req, res) => {
     // 1. Atualizar o Aluno
     await Aluno.update(
       { saldoDevedorInicial: saldoDevedor, isAntigo: true },
-      { where: { id: alunoId }, transaction: t }
+      { where: { id: alunoId }, transaction: t },
     );
 
     // 2. Lançar Notas Históricas
     // Precisamos de uma Configuração de Avaliação do tipo "Média Final Histórica" (peso 100)
     if (notasAntigas && notasAntigas.length > 0) {
       for (const item of notasAntigas) {
-        await Nota.create({
-          alunoId,
-          disciplinaId: item.disciplinaId,
-          valor: item.media,
-          configuracaoAvaliacaoId: item.configId, // Uma config de peso 100%
-          observacao: "Migração de Histórico Antigo"
-        }, { transaction: t });
+        await Nota.create(
+          {
+            alunoId,
+            disciplinaId: item.disciplinaId,
+            valor: item.media,
+            configuracaoAvaliacaoId: item.configId, // Uma config de peso 100%
+            observacao: "Migração de Histórico Antigo",
+          },
+          { transaction: t },
+        );
       }
     }
 
@@ -286,7 +332,7 @@ exports.regularizarVeterano = async (req, res) => {
 
     await Aluno.update(
       { saldoDevedorInicial: saldoDevedor, isAntigo: true },
-      { where: { id: alunoId }, transaction: t }
+      { where: { id: alunoId }, transaction: t },
     );
 
     if (notasAntigas && notasAntigas.length > 0) {
@@ -295,13 +341,13 @@ exports.regularizarVeterano = async (req, res) => {
 
         const notaExistente = await Nota.findOne({
           where: { alunoId, disciplinaId: n.disciplinaId },
-          transaction: t
+          transaction: t,
         });
 
         if (notaExistente) {
           // Em vez de dar erro, registamos que esta foi pulada
           avisos.push(` já possui notas e não foi alterada .`);
-          continue; 
+          continue;
         }
 
         const [config] = await ConfiguracaoAvaliacao.findOrCreate({
@@ -310,35 +356,36 @@ exports.regularizarVeterano = async (req, res) => {
             nome: "Média de Transição (Veterano)",
             peso: 100,
             ordem: 99,
-            disciplinaId: n.disciplinaId
+            disciplinaId: n.disciplinaId,
           },
-          transaction: t
+          transaction: t,
         });
 
-        await Nota.create({
-          alunoId,
-          disciplinaId: n.disciplinaId,
-          valor: n.media, 
-          configuracaoId: config.id,
-          observacao: "Migração de Histórico (Veterano)"
-        }, { transaction: t });
+        await Nota.create(
+          {
+            alunoId,
+            disciplinaId: n.disciplinaId,
+            valor: n.media,
+            configuracaoId: config.id,
+            observacao: "Migração de Histórico (Veterano)",
+          },
+          { transaction: t },
+        );
       }
     }
 
     await t.commit();
-    
-    // Retorna sucesso e a lista de avisos (se houver)
-    res.status(200).json({ 
-      mensagem: "Processo concluído!",
-      avisos: avisos 
-    });
 
+    // Retorna sucesso e a lista de avisos (se houver)
+    res.status(200).json({
+      mensagem: "Processo concluído!",
+      avisos: avisos,
+    });
   } catch (error) {
     if (t) await t.rollback();
     res.status(500).json({ erro: "Erro interno: " + error.message });
   }
 };
-
 
 // No seu matriculaController.js
 exports.getDisciplinasParaRegularizar = async (req, res) => {
@@ -354,18 +401,22 @@ exports.getDisciplinasParaRegularizar = async (req, res) => {
     const disciplinas = await Disciplina.findAll({
       where: { cursoId: aluno.cursoId },
       attributes: ["id", "nome"],
-      order: [["nome", "ASC"]]
+      order: [["nome", "ASC"]],
     });
 
     // Se o curso não tiver disciplinas ou o cursoId for nulo
     if (!disciplinas || disciplinas.length === 0) {
-      return res.status(404).json({ erro: "Nenhuma disciplina encontrada para este curso." });
+      return res
+        .status(404)
+        .json({ erro: "Nenhuma disciplina encontrada para este curso." });
     }
 
     res.json(disciplinas);
   } catch (error) {
     // IMPORTANTE: Isso vai mostrar o erro real no console do seu terminal (Node)
-    console.error("ERRO REAL NO SEQUELIZE:", error); 
-    res.status(500).json({ erro: "Erro ao buscar disciplinas no banco de dados" });
+    console.error("ERRO REAL NO SEQUELIZE:", error);
+    res
+      .status(500)
+      .json({ erro: "Erro ao buscar disciplinas no banco de dados" });
   }
 };
