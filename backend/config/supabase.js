@@ -1,19 +1,22 @@
 const { createClient } = require('@supabase/supabase-js');
 
-// 1. O .trim() e .replace removem espaços ou quebras de linha acidentais do Render
-const supabaseUrl = process.env.SUPABASE_URL ? process.env.SUPABASE_URL.trim() : '';
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ? process.env.SUPABASE_SERVICE_ROLE_KEY.trim() : '';
+// O .trim() remove espaços nas pontas
+// O .replace(/\s/g, '') remove QUALQUER espaço que exista no meio
+const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/\s/g, '');
+const supabaseServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim().replace(/\s/g, '');
 
-// 2. Validação de segurança para você saber se as variáveis carregaram
-if (!supabaseUrl || !supabaseServiceKey) {
-  console.error("❌ ERRO CRÍTICO: Variáveis do Supabase não encontradas no ambiente (Render)!");
+if (!supabaseUrl.startsWith('https://')) {
+  console.error("❌ ERRO: SUPABASE_URL ainda está mal formatada!");
 }
 
-// 3. Criação do cliente com configurações extras para Backend
 const supabase = createClient(supabaseUrl, supabaseServiceKey, {
   auth: {
-    persistSession: false, // Essencial para Node.js (não guarda cookies no servidor)
+    persistSession: false,
     autoRefreshToken: false
+  },
+  // Configuração extra para evitar erros de DNS no Node 22
+  global: {
+    headers: { 'x-my-custom-header': 'hinstec-app' },
   }
 });
 
