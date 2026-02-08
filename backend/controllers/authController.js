@@ -7,18 +7,23 @@ const { Op } = require("sequelize"); // NECESSÁRIO PARA VERIFICAR DATAS
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
-  port: 587,            // <--- MUDE PARA 587
-  secure: false,        // <--- OBRIGATÓRIO: false para a porta 587
+  port: 587,
+  secure: false, 
   auth: {
     user: 'ismaelchaibo8517@gmail.com',
     pass: process.env.EMAIL_PASS 
   },
-  family: 4,            // <--- Mantém o IPv4 para evitar o erro anterior
+  family: 4,
+  dnsTimeout: 5000,
+  connectionTimeout: 30000, // Aumentado para 30s
+  greetingTimeout: 15000,   // Aumentado para 15s
+  socketTimeout: 30000,     // Aumentado para 30s
+  debug: true,              // Ativa logs detalhados no console do Render
+  logger: true,             // Exibe o tráfego SMTP nos logs
   tls: {
-    rejectUnauthorized: false // Ajuda a evitar bloqueios de certificado no Render
-  },
-  connectionTimeout: 10000, // 10 segundos
-  greetingTimeout: 5000     // Espera 5s pela resposta inicial do Gmail
+    rejectUnauthorized: false,
+    minVersion: 'TLSv1.2'   // Garante compatibilidade
+  }
 });
 
 
