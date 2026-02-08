@@ -17,7 +17,7 @@ exports.inscreverCandidato = async (req, res) => {
     telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
     contato_nome: Joi.string().max(25).required(),
     tipo_sanguineo: Joi.string().valid('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-').optional(),
-    cursoId: Joi.string().guid({ version: 'uuidv4' }).required().messages({
+    cursoId: Joi.string().guid({ version: 'uuidv4' }).messages({
   'string.guid': 'O curso selecionado é inválido.',
   'any.required': 'Por favor, selecione um curso.'
 }),
