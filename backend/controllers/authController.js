@@ -6,12 +6,22 @@ const crypto = require('crypto'); // NECESSÁRIO PARA O TOKEN
 const { Op } = require("sequelize"); // NECESSÁRIO PARA VERIFICAR DATAS
 
 // --- CONFIGURAÇÃO DO E-MAIL ---
+// --- CONFIGURAÇÃO DO E-MAIL ---
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true, // true para porta 465
   auth: {
     user: 'ismaelchaibo8517@gmail.com',
-    pass: process.env.EMAIL_PASS // Certifique-se que está no .env
-  }
+    pass: process.env.EMAIL_PASS 
+  },
+  // SOLUÇÃO PARA O ERRO NO RENDER:
+  // Força o uso de IPv4 (family: 4) porque o IPv6 do Render costuma falhar com Gmail
+  tls: {
+    rejectUnauthorized: false // Ajuda em alguns ambientes de rede restritos
+  },
+  connectionTimeout: 10000, // 10 segundos
+  family: 4 // <--- ISSO RESOLVE O ENETUNREACH
 });
 
 
@@ -167,8 +177,10 @@ exports.esqueciSenha = async (req, res) => {
       reset_expires: expira
     });
 
-    const link = `http://https://ubuntu-web-solution-hila.onrender.com/redefinir-senha/${token}`;
+// Dentro da função exports.esqueciSenha:
 
+// Correção do Link (estava com http:// e https:// juntos)
+const link = `https://ubuntu-web-solution-hila.onrender.com/redefinir-senha/${token}`;
     await transporter.sendMail({
       from: '"Sistema Escolar 🏫" <ismaelchaibo6517@gmail.com>',
       to: email,
