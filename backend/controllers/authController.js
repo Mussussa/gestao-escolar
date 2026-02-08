@@ -180,8 +180,10 @@ exports.esqueciSenha = async (req, res) => {
 // Dentro da função exports.esqueciSenha:
 
 // Correção do Link (estava com http:// e https:// juntos)
-const link = `https://ubuntu-web-solution-hila.onrender.com/redefinir-senha/${token}`;
-    await transporter.sendMail({
+// O link deve apontar para onde o Aluno vai digitar a senha (FRONTEND)
+const link = `https://ubuntu-web-git-a857c3-ismael-mussussa-chaibos-projects-e97eddce.vercel.app/redefinir-senha/${token}`;
+
+await transporter.sendMail({
       from: '"Sistema Escolar 🏫" <ismaelchaibo6517@gmail.com>',
       to: email,
       subject: 'Recuperação de Senha',
