@@ -18,7 +18,11 @@ const faturamentoJob = require('./jobs/faturamento'); // Importa o job de fatura
 const app = express();
 
 // --- MIDDLEWARES ---
-app.use(cors());
+app.use(cors({
+  origin: '*', // Para testes, permite qualquer origem. Em produção, coloque o link da Vercel.
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

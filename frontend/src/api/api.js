@@ -2,7 +2,7 @@ import axios from 'axios';
 
 const api = axios.create({
   // Troca o IP por localhost
-  baseURL: 'http://localhost:5000/api', 
+  baseURL: 'https://ubuntu-web-solution-hila.onrender.com/api', 
 });
 
 api.interceptors.request.use((config) => {
