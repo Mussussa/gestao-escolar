@@ -61,7 +61,7 @@ exports.inscreverCandidato = async (req, res) => {
         username,
         email,
         senha: senha,
-        role: "aluno",
+        role: "pendente",
         deve_alterar_senha: false,
       },
       { transaction: t }
