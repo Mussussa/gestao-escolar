@@ -24,6 +24,8 @@ exports.login = async (req, res) => {
       ],
     });
 
+    console.log("usuario: " , usuario )
+
     if (!usuario) return res.status(401).json({ erro: "Credenciais inválidas" });
 
     const senhaValida = await bcrypt.compare(senha, usuario.senha);
