@@ -53,14 +53,14 @@ exports.inscreverCandidato = async (req, res) => {
     }
 
     // 2. Hash da Senha (Segurança)
-    const salt = await bcrypt.genSalt(10);
-    const senhaHasheada = await bcrypt.hash(senha, salt);
+    // const salt = await bcrypt.genSalt(10);
+    // const senhaHasheada = await bcrypt.hash(senha, salt);
 
     const novoUsuario = await Usuario.create(
       {
         username,
         email,
-        senha: senhaHasheada,
+        senha: senha,
         role: "aluno",
         deve_alterar_senha: false,
       },
