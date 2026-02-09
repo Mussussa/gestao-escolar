@@ -142,6 +142,7 @@ exports.redefinirSenha = async (req, res) => {
 
     res.json({ mensagem: "Senha redefinida com sucesso!" });
   } catch (error) {
+    console.log("erro ao salvar nova senha" , error)
     res.status(500).json({ erro: "Erro ao salvar nova senha." });
   }
 };
