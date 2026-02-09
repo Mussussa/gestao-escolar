@@ -32,7 +32,7 @@ exports.gerarReciboOficial = (pagamento, aluno) => {
 
       // --- LÓGICA DE SEGURANÇA (QR CODE) ---
       /// Substitua 5000 pela porta real que o seu BACKEND está usando
-const linkValidacao = `http://10.243.44.200:5000/validar/${pagamento.referencia}`;
+const linkValidacao = `https://ubuntu-web-solution-sige-hila.vercel.app/${pagamento.referencia}`;
       const qrCodeDataUrl = await QRCode.toDataURL(linkValidacao, {
         margin: 1,
       });

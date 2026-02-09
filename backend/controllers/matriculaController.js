@@ -2,7 +2,6 @@
 
 const supabase = require("../config/supabase");
 
-
 const {
   Aluno,
   Usuario,
@@ -25,12 +24,18 @@ exports.inscreverCandidato = async (req, res) => {
     senha: Joi.string().min(6).required(),
     email: Joi.string().email().required(),
     ultima_classe: Joi.string().max(20).required(),
-    telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+    telefone_emergencia: Joi.string()
+      .pattern(/^[0-9+ ]+$/)
+      .required(),
     contato_nome: Joi.string().max(25).required(),
-    tipo_sanguineo: Joi.string().valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").optional(),
-    cursoId: Joi.string().guid({ version: "uuidv4" }).allow("", null).optional(),
+    tipo_sanguineo: Joi.string()
+      .valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-")
+      .optional(),
+    cursoId: Joi.string().guid({ version: "uuidv4" }).required(),
     alergias: Joi.string().max(500).allow("", null),
-    contacto: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+    contacto: Joi.string()
+      .pattern(/^[0-9+ ]+$/)
+      .required(),
   });
 
   const { error, value } = schema.validate(req.body);
@@ -40,16 +45,26 @@ exports.inscreverCandidato = async (req, res) => {
 
   try {
     const {
-      nome, username, senha, email, ultima_classe,
-      telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId, alergias, contacto,
+      nome,
+      username,
+      senha,
+      email,
+      ultima_classe,
+      telefone_emergencia,
+      contato_nome,
+      tipo_sanguineo,
+      cursoId,
+      alergias,
+      contacto,
     } = value;
 
     // 1. Verificar se usuário já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
     if (usuarioExistente) {
       await t.rollback();
-      return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
+      return res
+        .status(400)
+        .json({ erro: "Este nome de usuário já está em uso." });
     }
 
     // 2. Hash da Senha (Segurança)
@@ -64,7 +79,7 @@ exports.inscreverCandidato = async (req, res) => {
         role: "pendente",
         deve_alterar_senha: false,
       },
-      { transaction: t }
+      { transaction: t },
     );
 
     // 3. LOGICA DE UPLOAD PARA SUPABASE COM NOME ORGANIZADO
@@ -72,33 +87,34 @@ exports.inscreverCandidato = async (req, res) => {
 
     if (req.file) {
       const file = req.file;
-      
+
       // --- RECRIAÇÃO DO NOME ORIGINAL ---
       const nomeFormatado = String(nome)
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, "") // Remove acentos
-        .replace(/\s+/g, '-') // Espaço vira hífen
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "") // Remove acentos
+        .replace(/\s+/g, "-") // Espaço vira hífen
         .toLowerCase();
 
-      const dataAtual = new Date().toISOString().split('T')[0];
-      const sufixo = Math.round(Math.random() * 1E4);
-      const extensao = file.originalname.split('.').pop();
+      const dataAtual = new Date().toISOString().split("T")[0];
+      const sufixo = Math.round(Math.random() * 1e4);
+      const extensao = file.originalname.split(".").pop();
 
       // Resultado: matriculas/matricula-ismael-jose-2026-02-08-5521.pdf
       const fileName = `matriculas/matricula-${nomeFormatado}-${dataAtual}-${sufixo}.${extensao}`;
 
       // Upload para o Bucket 'documentos' usando o Buffer da memória
       const { data, error: uploadError } = await supabase.storage
-        .from('documentos')
+        .from("documentos")
         .upload(fileName, file.buffer, {
           contentType: file.mimetype,
-          upsert: false
+          upsert: false,
         });
 
       if (uploadError) throw uploadError;
 
       // Pegar a URL pública gerada pelo Supabase
       const { data: publicData } = supabase.storage
-        .from('documentos')
+        .from("documentos")
         .getPublicUrl(fileName);
 
       documentoUrlFinal = publicData.publicUrl;
@@ -121,7 +137,7 @@ exports.inscreverCandidato = async (req, res) => {
         alergias,
         contacto,
       },
-      { transaction: t }
+      { transaction: t },
     );
 
     await t.commit();
@@ -129,7 +145,6 @@ exports.inscreverCandidato = async (req, res) => {
       mensagem: "Inscrição realizada com sucesso!",
       alunoId: novoAluno.id,
     });
-
   } catch (error) {
     if (t && !t.finished) await t.rollback();
     console.error("Erro crítico na matrícula:", error);

@@ -25,7 +25,7 @@ const MeusPagamentos = () => {
   }, []);
 
   const baixarRecibo = (url) => {
-    const baseUrl = "http://localhost:5000"; 
+    const baseUrl = "https://ubuntu-web-solution-sige-hila.vercel.app"; 
     window.open(`${baseUrl}${url}`, '_blank');
   };
 

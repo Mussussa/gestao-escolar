@@ -75,7 +75,7 @@ function App() {
           {(user.role === "admin" || user.role === "diretor") && (
             <>
               <NavLink to="/diretor" className="nav-link"><FaChartBar style={iconStyle} /> Painel Direção</NavLink>
-              <NavLink to="/diretor/matriculas" className="nav-link"><FaBell style={iconStyle} /> Pendências</NavLink>
+              {/* <NavLink to="/diretor/matriculas" className="nav-link"><FaBell style={iconStyle} /> Pendências</NavLink> */}
             </>
           )}
 

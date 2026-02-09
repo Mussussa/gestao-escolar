@@ -116,7 +116,7 @@ exports.esqueciSenha = async (req, res) => {
     console.log("Token gerado e salvo para:", email);
 
     // 4. Link e Envio
-    const link = `https://ubuntu-web-git-a857c3-ismael-mussussa-chaibos-projects-e97eddce.vercel.app/redefinir-senha/${token}`;
+    const link = `https://ubuntu-web-solution-sige-hila.vercel.app/redefinir-senha/${token}`; 
 
     const { error } = await resend.emails.send({
       from: 'Hinstec Suporte <onboarding@resend.dev>',

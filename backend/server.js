@@ -54,7 +54,7 @@ app.use("/validar", publicasRoutes);
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta http://localhost:${PORT}`);
+  console.log(`🚀 Servidor rodando na porta https://ubuntu-web-solution-sige-hila.vercel.app:${PORT}`);
   
   // CHAMADA DO JOB DE FATURAMENTO
   try {

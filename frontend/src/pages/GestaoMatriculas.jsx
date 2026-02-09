@@ -158,7 +158,7 @@ const handleInput = (e, index) => {
                 <td>
                   {user.aluno?.documento_url && (
                     <a
-                      href={`http://localhost:5000/files/${user.aluno.documento_url.replace(/\\/g, "/").replace("uploads/", "")}`}
+                      href={`https://ubuntu-web-solution-hila.onrender.com/files/${user.aluno.documento_url.replace(/\\/g, "/").replace("uploads/", "")}`}
                       target="_blank"
                       rel="noreferrer"
                       className="btn-pdf"
