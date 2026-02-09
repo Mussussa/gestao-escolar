@@ -19,8 +19,9 @@ const app = express();
 
 // --- MIDDLEWARES ---
 app.use(cors({
-  origin: '*', // Para testes, permite qualquer origem. Em produção, coloque o link da Vercel.
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  origin: '*', 
+  // ADICIONADO: 'PATCH' para as propinas e 'OPTIONS' para o navegador validar a conexão
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
