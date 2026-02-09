@@ -1,12 +1,11 @@
 const { Usuario, Professor, Aluno } = require("../models");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
-const { Resend } = require('resend'); // Substitui o nodemailer
+const { Resend } = require('resend');
 const crypto = require('crypto');
 const { Op } = require("sequelize");
 
-// --- CONFIGURAÇÃO DO RESEND ---
-// Adicione a variável RESEND_API_KEY no painel do Render
+// 1. APENAS ESTA CONFIGURAÇÃO DE ENVIO (RESEND)
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 // --- LOGIN ---
@@ -25,14 +24,10 @@ exports.login = async (req, res) => {
       ],
     });
 
-    if (!usuario) {
-      return res.status(401).json({ erro: "Credenciais inválidas" });
-    }
+    if (!usuario) return res.status(401).json({ erro: "Credenciais inválidas" });
 
     const senhaValida = await bcrypt.compare(senha, usuario.senha);
-    if (!senhaValida) {
-      return res.status(401).json({ erro: "Credenciais inválidas" });
-    }
+    if (!senhaValida) return res.status(401).json({ erro: "Credenciais inválidas" });
 
     let nomeExibicao = "Usuário do Sistema";
     if (usuario.role === "admin" || usuario.role === "configuracoes") nomeExibicao = "Diretor Geral";
@@ -40,26 +35,14 @@ exports.login = async (req, res) => {
     if (usuario.aluno) nomeExibicao = usuario.aluno.nome;
 
     const token = jwt.sign(
-      {
-        id: usuario.id,
-        role: usuario.role,
-        professorId: usuario.professorId,
-        alunoId: usuario.alunoId,
-        nome: nomeExibicao,
-      },
+      { id: usuario.id, role: usuario.role, professorId: usuario.professorId, alunoId: usuario.alunoId, nome: nomeExibicao },
       process.env.JWT_SECRET || "CHAVE_MESTRA_ESCOLAR_2024",
-      { expiresIn: "8h" },
+      { expiresIn: "8h" }
     );
 
     res.json({
       token,
-      usuario: {
-        id: usuario.id,
-        username: usuario.username,
-        role: usuario.role,
-        nome: nomeExibicao,
-        contextoId: usuario.professorId || usuario.alunoId || null,
-      },
+      usuario: { id: usuario.id, username: usuario.username, role: usuario.role, nome: nomeExibicao, contextoId: usuario.professorId || usuario.alunoId || null }
     });
   } catch (e) {
     console.error("Erro no Login:", e);
@@ -81,15 +64,35 @@ exports.register = async (req, res) => {
   }
 };
 
+// --- ALTERAR SENHA LOGADO ---
+exports.alterarSenhaObrigatoria = async (req, res) => {
+  try {
+    const { senhaAtual, novaSenha } = req.body;
+    const usuarioId = req.usuarioId;
+    const usuario = await Usuario.findByPk(usuarioId);
+    if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
+
+    const senhaValida = await bcrypt.compare(senhaAtual, usuario.senha);
+    if (!senhaValida) return res.status(401).json({ erro: "A senha atual está incorreta." });
+
+    const salt = await bcrypt.genSalt(10);
+    usuario.senha = await bcrypt.hash(novaSenha, salt);
+    usuario.deve_alterar_senha = false; 
+    await usuario.save();
+
+    res.json({ mensagem: "Senha alterada com sucesso!" });
+  } catch (e) {
+    res.status(500).json({ erro: "Erro interno ao processar." });
+  }
+};
+
 // --- RECUPERAÇÃO: 1. ESQUECI SENHA ---
 exports.esqueciSenha = async (req, res) => {
   try {
     const { email } = req.body;
     const usuario = await Usuario.findOne({ where: { email } });
 
-    if (!usuario) {
-      return res.status(404).json({ erro: "E-mail não encontrado." });
-    }
+    if (!usuario) return res.status(404).json({ erro: "E-mail não encontrado." });
 
     const token = crypto.randomBytes(20).toString('hex');
     const expira = new Date(Date.now() + 3600000); 
@@ -98,30 +101,25 @@ exports.esqueciSenha = async (req, res) => {
 
     const link = `https://ubuntu-web-git-a857c3-ismael-mussussa-chaibos-projects-e97eddce.vercel.app/redefinir-senha/${token}`;
 
-    // ENVIO VIA RESEND (API HTTP - Porta 443)
-    const { data, error } = await resend.emails.send({
-      from: 'Hinstec Suporte <onboarding@resend.dev>', // Use este remetente padrão no teste
+    const { error } = await resend.emails.send({
+      from: 'Hinstec Suporte <onboarding@resend.dev>',
       to: email,
       subject: 'Recuperação de Senha - Hinstec',
       html: `
         <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee;">
           <h2 style="color: #4CAF50;">Hinstec - Gestão Escolar</h2>
           <p>Você solicitou a redefinição de senha.</p>
-          <a href="${link}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Redefinir Senha</a>
+          <a href="${link}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Redefinir Senha</a>
           <p style="margin-top: 20px; font-size: 12px; color: #777;">Este link expira em 1 hora.</p>
         </div>
       `
     });
 
-    if (error) {
-      console.error("Erro do Resend:", error);
-      return res.status(500).json({ erro: "Falha ao processar e-mail." });
-    }
-
+    if (error) throw error;
     res.json({ mensagem: "E-mail de recuperação enviado!" });
 
   } catch (error) {
-    console.error("Erro Geral no esqueciSenha:", error);
+    console.error("Erro no esqueciSenha:", error);
     res.status(500).json({ erro: "Erro ao enviar e-mail." });
   }
 };
@@ -131,14 +129,10 @@ exports.redefinirSenha = async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
     const usuario = await Usuario.findOne({
-      where: {
-        reset_token: token,
-        reset_expires: { [Op.gt]: new Date() }
-      }
+      where: { reset_token: token, reset_expires: { [Op.gt]: new Date() } }
     });
 
     if (!usuario) return res.status(400).json({ erro: "Link inválido ou expirado." });
-    if (novaSenha.length < 6) return res.status(400).json({ erro: "Mínimo 6 caracteres." });
 
     const salt = await bcrypt.genSalt(10);
     usuario.senha = await bcrypt.hash(novaSenha, salt);
