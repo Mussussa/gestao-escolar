@@ -90,37 +90,53 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
 exports.esqueciSenha = async (req, res) => {
   try {
     const { email } = req.body;
-    const usuario = await Usuario.findOne({ where: { email } });
+    
+    // 1. Busca ignorando maiúsculas/minúsculas
+    const usuario = await Usuario.findOne({ 
+      where: { 
+        email: { [Op.iLike]: email.trim() } 
+      } 
+    });
 
-    if (!usuario) return res.status(404).json({ erro: "E-mail não encontrado." });
+    if (!usuario) {
+      console.log("E-mail não encontrado no banco:", email);
+      return res.status(404).json({ erro: "E-mail não encontrado." });
+    }
 
+    // 2. Gera Token e Validade
     const token = crypto.randomBytes(20).toString('hex');
-    const expira = new Date(Date.now() + 3600000); 
+    const expira = new Date(Date.now() + 3600000); // 1 hora a partir de agora
 
-    await usuario.update({ reset_token: token, reset_expires: expira });
+    // 3. Atribuição direta e salvamento manual
+    usuario.reset_token = token;
+    usuario.reset_expires = expira;
+    
+    await usuario.save(); 
+    console.log("Token gerado e salvo para:", email);
 
+    // 4. Link e Envio
     const link = `https://ubuntu-web-git-a857c3-ismael-mussussa-chaibos-projects-e97eddce.vercel.app/redefinir-senha/${token}`;
 
     const { error } = await resend.emails.send({
       from: 'Hinstec Suporte <onboarding@resend.dev>',
-      to: email,
+      to: email.trim(),
       subject: 'Recuperação de Senha - Hinstec',
       html: `
-        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee;">
-          <h2 style="color: #4CAF50;">Hinstec - Gestão Escolar</h2>
-          <p>Você solicitou a redefinição de senha.</p>
+        <div style="font-family: sans-serif; padding: 20px;">
+          <h2>Hinstec - Recuperação</h2>
+          <p>Clique no botão para redefinir a sua senha:</p>
           <a href="${link}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Redefinir Senha</a>
-          <p style="margin-top: 20px; font-size: 12px; color: #777;">Este link expira em 1 hora.</p>
         </div>
       `
     });
 
     if (error) throw error;
+
     res.json({ mensagem: "E-mail de recuperação enviado!" });
 
   } catch (error) {
-    console.error("Erro no esqueciSenha:", error);
-    res.status(500).json({ erro: "Erro ao enviar e-mail." });
+    console.error("Erro crítico no esqueciSenha:", error);
+    res.status(500).json({ erro: "Erro interno ao processar pedido." });
   }
 };
 
