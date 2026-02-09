@@ -1,52 +1,53 @@
-export const calcularStatusAluno = (notas, configuracoes, notaExame = null, notaRecorrencia = null) => {
-  // 1. FILTRAR E ELIMINAR NOTAS (Pega as melhores notas baseadas na quantidade de configurações)
-  // Se você tem 2 configurações (Teste 1 e 2), mas lançou 3 notas, pegamos as 2 maiores.
+export const calcularStatusAluno = (
+  notas, 
+  configuracoes, 
+  totalPresencas = 0, 
+  aulasPlanejadas = 30
+) => {
+  // 1. Cálculo da Frequência
+  const aulas = Number(aulasPlanejadas) || 1; 
+  const percPresenca = (Number(totalPresencas) / aulas) * 100;
+  const reprovadoPorFaltas = percPresenca < 50;
+
+  // 2. Cálculo da MF (Média em Percentagem)
+  // Filtra notas válidas e ordena para o caso de precisar descartar as piores
   const notasOrdenadas = [...notas]
-    .filter(n => n.valor !== null && n.valor !== undefined)
-    .sort((a, b) => b.valor - a.valor); // Maior para menor
+    .filter(n => n.valor !== null && n.valor !== undefined && n.valor !== "")
+    .sort((a, b) => Number(b.valor) - Number(a.valor));
 
   let somaPonderada = 0;
-  
-  // 2. CÁLCULO DA MF (Média de Frequência)
   configuracoes.forEach((conf, index) => {
-    // Pegamos a nota por posição (a melhor nota vai para o peso da primeira config, etc)
     const nota = notasOrdenadas[index]; 
     if (nota) {
-      somaPonderada += (parseFloat(nota.valor) * (conf.peso / 100));
+      somaPonderada += (Number(nota.valor) * (Number(conf.peso) / 100));
     }
+    console.log(`Nota ${index + 1}:`, nota ? nota.valor : "N/A", `Peso: ${conf.peso}%`);
   });
 
-  const mf = somaPonderada; // Sem toFixed para não arredondar
+  const mf = somaPonderada; // Média Final em %
   
-  // Regras Moçambique
-  let situacao = "Excluído";
-  if (mf >= 14) situacao = "Dispensado";
-  else if (mf >= 10) situacao = "Admitido";
+  // 3. Critérios de Aprovação Direta (Sem Exame)
+  let situacao = "";
+  let statusFinal = "";
 
-  let statusFinal = situacao;
-  let mediaExibicao = mf;
-
-  // 3. LÓGICA DE EXAME / RECORRÊNCIA E EXIBIÇÃO DA MÉDIA
-  if (situacao === "Admitido") {
-    if (notaExame) {
-      const mediaExame = (mf + parseFloat(notaExame)) / 2;
-      mediaExibicao = mediaExame; // Atualiza o que vai aparecer no "Resultado"
-
-      if (mediaExame >= 10) {
-        statusFinal = `Aprovado (${mediaExame.toFixed(2)})`;
-      } else if (notaRecorrencia) {
-        const mediaRec = (mf + parseFloat(notaRecorrencia)) / 2;
-        mediaExibicao = mediaRec;
-        statusFinal = mediaRec >= 10 ? `Aprovado/Rec (${mediaRec.toFixed(2)})` : `Reprovado (${mediaRec.toFixed(2)})`;
-      } else {
-        statusFinal = `Admitido a Rec. (${mediaExame.toFixed(2)})`;
-      }
-    }
-  } else if (situacao === "Dispensado") {
-      statusFinal = `Aprovado (${mf.toFixed(2)})`;
+  if (reprovadoPorFaltas) {
+    situacao = "Excluído (Faltas)";
+    statusFinal = `Não alcançou (Faltas ${100 - percPresenca.toFixed(0)}%)`;
   } else {
-      statusFinal = `Reprovado (${mf.toFixed(2)})`;
+    // Se não há exame, a nota de aprovação costuma ser 50% (10 valores)
+    if (mf >= 80) {
+      situacao = "Alcançou";
+      statusFinal = `Alcançou (${mf.toFixed(0)}%)`;
+    } else {
+      situacao = "Não alcançou";
+      statusFinal = `Não alcançou  (${mf.toFixed(0)}%)`;
+    }
   }
 
-  return { mf: mf.toFixed(2), situacao, statusFinal };
+  return { 
+    mf: mf.toFixed(0), 
+    situacao, 
+    statusFinal, 
+    percPresenca: percPresenca.toFixed(0) 
+  };
 };

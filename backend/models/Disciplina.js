@@ -1,50 +1,56 @@
-const { Model, DataTypes } = require('sequelize');
+const { Model, DataTypes } = require("sequelize");
 
 module.exports = (sequelize) => {
   class Disciplina extends Model {
-          // Define que a Disciplina tem muitos Horarios
-          static associate(models) {
-      Disciplina.hasMany(models.Horario, { 
-        foreignKey: 'disciplinaId', 
-        as: 'horarios' 
+    // Define que a Disciplina tem muitos Horarios
+    static associate(models) {
+      Disciplina.hasMany(models.Horario, {
+        foreignKey: "disciplinaId",
+        as: "horarios",
       });
-
-    
     }
   }
 
-  Disciplina.init({
-    id: {
-      type: DataTypes.UUID,
-      defaultValue: DataTypes.UUIDV4,
-      primaryKey: true,
-      allowNull: false
+  Disciplina.init(
+    {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      nome: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      carga_horaria: {
+        type: DataTypes.INTEGER,
+      },
+      tipo: {
+        type: DataTypes.ENUM("Técnica", "Geral"),
+        defaultValue: "Geral",
+      },
+      // Chaves estrangeiras (Devem ser UUID para bater com as outras tabelas)
+      configuracaoId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
+      aulas_planejadas: {
+        type: DataTypes.INTEGER,
+        defaultValue: 30, // Um valor padrão razoável
+        allowNull: false,
+      },
+      cursoId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+      },
     },
-    nome: { 
-      type: DataTypes.STRING, 
-      allowNull: false 
+    {
+      sequelize,
+      modelName: "Disciplina",
+      tableName: "Disciplinas",
     },
-    carga_horaria: { 
-      type: DataTypes.INTEGER 
-    },
-    tipo: { 
-      type: DataTypes.ENUM('Técnica', 'Geral'), 
-      defaultValue: 'Geral' 
-    },
-    // Chaves estrangeiras (Devem ser UUID para bater com as outras tabelas)
-    configuracaoId: { 
-      type: DataTypes.UUID, 
-      allowNull: true 
-    },
-    cursoId: {
-      type: DataTypes.UUID,
-      allowNull: true
-    }
-  }, {
-    sequelize,
-    modelName: 'Disciplina',
-    tableName: 'Disciplinas'
-  });
+  );
 
   return Disciplina;
 };

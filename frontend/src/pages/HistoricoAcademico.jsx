@@ -55,14 +55,18 @@ const HistoricoAcademico = () => {
           <section className="dash-card notas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
             <h3><i className="fas fa-graduation-cap"></i> Notas Consolidadas - {ano}</h3>
             <div className="table-responsive">
-              <table className="mini-table">
+              <table style={{
+               
+                borderCollapse: "collapse",
+                width: "170%",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+                margin: "0 5px"
+              }}>
                 <thead>
-                  <tr>
-                    <th>Disciplina</th>
+                  <tr >
+                    <th >Disciplina</th>
                     <th className="text-center">Avaliações</th>
-                    <th className="text-center">MF</th>
-                    <th className="text-center">Exame</th>
-                    <th className="text-center">Rec.</th>
+                                      
                     <th className="text-center">Média Final</th>
                     <th className="text-center">Situação</th>
                   </tr>
@@ -73,15 +77,17 @@ const HistoricoAcademico = () => {
                       <tr key={idx}>
                         <td style={{ fontWeight: "600" }}>{n.disciplina}</td>
                         <td className="text-center" style={{ color: "#666" }}>{n.testes}</td>
-                        <td className="text-center font-bold">{n.mf}</td>
-                        <td className="text-center">{n.notaExame || "-"}</td>
-                        <td className="text-center">{n.notaRecorrencia || "-"}</td>
+                        
+                        
+                        
                         <td className="text-center" style={{ fontWeight: "bold", color: "#2c3e50" }}>
                           {n.mediaFinal}
                         </td>
-                        <td className="text-center">
-                          <span className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, '-')}`}>
-                            {n.situacao}
+                        <td className="text-center" >
+                          <span style={{
+                          fontSize: "10px"
+                        }} className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, '-')}`}>
+                            {n.status}
                           </span>
                         </td>
                       </tr>
@@ -100,10 +106,18 @@ const HistoricoAcademico = () => {
           <section className="dash-card faltas" style={{ gridColumn: "1 / -1", maxHeight: "none" }}>
             <h3><i className="fas fa-user-times"></i> Faltas Acumuladas em {ano}</h3>
             <div className="table-responsive">
-              <table className="mini-table">
+              <table className="mini-table" style={{
+                borderCollapse: "collapse",
+                width: "110%",
+                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+                margin: "0 5px",
+                overflowX: "auto",
+                color: "#080101"
+              }}>
                 <thead>
                   <tr>
-                    <th>Disciplina / Datas</th>
+                    <th>Disciplina</th>
+                    <th>Datas</th>
                     <th className="text-center">Total</th>
                     <th>Status</th>
                   </tr>
@@ -112,19 +126,20 @@ const HistoricoAcademico = () => {
                   {dados.faltas.length > 0 ? (
                     dados.faltas.map((f, idx) => (
                       <tr key={idx}>
+                        <td style={{ fontWeight: "bold", color: "#333" }}>{f.disciplina}</td>
                         <td>
                           <div style={{ fontWeight: "bold", color: "#333" }}>{f.disciplina?.nome}</div>
                           <div style={{ fontSize: "0.75rem", color: "#666", marginTop: "4px" }}>
                             <i className="far fa-calendar-alt" style={{ marginRight: "5px" }}></i>
-                            {f.datasFaltas?.map(d => new Date(d).toLocaleDateString("pt-BR")).join(", ") || "Sem datas"}
+                            {f.datas?.map(d => new Date(d).toLocaleDateString("pt-BR")).join(", ") || "Sem datas"}
                           </div>
                         </td>
-                        <td className={`text-center font-bold ${parseInt(f.totalFaltas) > 10 ? "critico" : ""}`}>
+                        <td className={`text-center font-bold ${parseInt(f.totalFaltas) > 10 ? "critico" : ""} `}>
                           {f.totalFaltas}
                         </td>
                         <td>
                           <span className={`badge ${parseInt(f.totalFaltas) > 15 ? "erro" : "sucesso"}`}>
-                            {parseInt(f.totalFaltas) > 15 ? "Risco de Reprovação" : "Regular"}
+                            {parseInt(f.totalFaltas) > 15 ? "Risco de Reprovação" : "Regular"} ({f.percPresenca})
                           </span>
                         </td>
                       </tr>

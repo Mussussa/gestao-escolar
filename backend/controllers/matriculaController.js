@@ -1,71 +1,139 @@
 // backend/controllers/matriculaController.js
-const { Aluno, Usuario,Curso, sequelize } = require("../models");
+
+const supabase = require("../config/supabase");
+
+
+const {
+  Aluno,
+  Usuario,
+  Curso,
+  Nota,
+  Pagamento,
+  Disciplina,
+  ConfiguracaoAvaliacao,
+  sequelize,
+} = require("../models");
+const { Op } = require("sequelize");
 const bcrypt = require("bcryptjs");
+const Joi = require("joi");
 
 exports.inscreverCandidato = async (req, res) => {
+  // --- CAMADA DE VALIDAÇÃO ---
+  const schema = Joi.object({
+    nome: Joi.string().min(3).max(100).required(),
+    username: Joi.string().alphanum().min(3).max(30).required(),
+    senha: Joi.string().min(6).required(),
+    email: Joi.string().email().required(),
+    ultima_classe: Joi.string().max(20).required(),
+    telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+    contato_nome: Joi.string().max(25).required(),
+    tipo_sanguineo: Joi.string().valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").optional(),
+    cursoId: Joi.string().guid({ version: "uuidv4" }).allow("", null).optional(),
+    alergias: Joi.string().max(500).allow("", null),
+    contacto: Joi.string().pattern(/^[0-9+ ]+$/).required(),
+  });
+
+  const { error, value } = schema.validate(req.body);
+  if (error) return res.status(400).json({ erro: error.details[0].message });
+
   const t = await sequelize.transaction();
 
   try {
-    const { 
-      nome, username, senha, 
-      email, ultima_classe, 
+    const {
+      nome, username, senha, email, ultima_classe,
       telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId,
-      alergias, // Pegando do req.body
-    } = req.body;
+      cursoId, alergias, contacto,
+    } = value;
 
-    // 1. Verificar se o username já existe
+    // 1. Verificar se usuário já existe
     const usuarioExistente = await Usuario.findOne({ where: { username } });
-    
     if (usuarioExistente) {
-      // Se o usuário existe, cancelamos a transação e paramos aqui
-      await t.rollback(); 
+      await t.rollback();
       return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
 
-    // 2. Criar o Usuário
-    const novoUsuario = await Usuario.create({
-      username,
-      email: email,
-      senha: senha, 
-      role: 'pendente',
-      deve_alterar_senha: false
-    }, { transaction: t });
+    // 2. Hash da Senha (Segurança)
+    // const salt = await bcrypt.genSalt(10);
+    // const senhaHasheada = await bcrypt.hash(senha, salt);
 
-    const documentoPath = req.file ? req.file.path : null;
+    const novoUsuario = await Usuario.create(
+      {
+        username,
+        email,
+        senha: senha,
+        role: "pendente",
+        deve_alterar_senha: false,
+      },
+      { transaction: t }
+    );
 
-    // 3. Criar o registro do Aluno vinculado
-    // IMPORTANTE: cursoId e turno devem ser salvos no ALUNO, não no usuário
-    const novoAluno = await Aluno.create({
-      nome,
-      ultima_classe,
-      telefone_emergencia,
-      contato_nome,
-      tipo_sanguineo,
-      cursoId,    // Vincula o curso
-     // turno,      // Vincula o turno
-      usuarioId: novoUsuario.id,
-      documento_url: documentoPath,
-      status: 'pendente',
-      pago: false,
-      alergias, // Salvando alergias no banco
-    }, { transaction: t });
+    // 3. LOGICA DE UPLOAD PARA SUPABASE COM NOME ORGANIZADO
+    let documentoUrlFinal = null;
 
-    // Se tudo deu certo, confirma no banco
+    if (req.file) {
+      const file = req.file;
+      
+      // --- RECRIAÇÃO DO NOME ORIGINAL ---
+      const nomeFormatado = String(nome)
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, "") // Remove acentos
+        .replace(/\s+/g, '-') // Espaço vira hífen
+        .toLowerCase();
+
+      const dataAtual = new Date().toISOString().split('T')[0];
+      const sufixo = Math.round(Math.random() * 1E4);
+      const extensao = file.originalname.split('.').pop();
+
+      // Resultado: matriculas/matricula-ismael-jose-2026-02-08-5521.pdf
+      const fileName = `matriculas/matricula-${nomeFormatado}-${dataAtual}-${sufixo}.${extensao}`;
+
+      // Upload para o Bucket 'documentos' usando o Buffer da memória
+      const { data, error: uploadError } = await supabase.storage
+        .from('documentos')
+        .upload(fileName, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Pegar a URL pública gerada pelo Supabase
+      const { data: publicData } = supabase.storage
+        .from('documentos')
+        .getPublicUrl(fileName);
+
+      documentoUrlFinal = publicData.publicUrl;
+    }
+
+    // 4. Criar o Aluno
+    const novoAluno = await Aluno.create(
+      {
+        nome,
+        ultima_classe,
+        telefone_emergencia,
+        contato_nome,
+        tipo_sanguineo,
+        // Garante que string vazia "" vire NULL para o campo UUID do Postgres
+        cursoId: cursoId && cursoId.trim() !== "" ? cursoId : null,
+        usuarioId: novoUsuario.id,
+        documento_url: documentoUrlFinal,
+        status: "pendente",
+        pago: false,
+        alergias,
+        contacto,
+      },
+      { transaction: t }
+    );
+
     await t.commit();
-
-    res.status(201).json({ 
+    res.status(201).json({
       mensagem: "Inscrição realizada com sucesso!",
-      alunoId: novoAluno.id
+      alunoId: novoAluno.id,
     });
 
   } catch (error) {
-    // Se a transação ainda não foi finalizada (commit/rollback), desfazemos aqui
-    if (t && !t.finished) {
-        await t.rollback();
-    }
-    console.error("Erro na matrícula:", error);
-    res.status(500).json({ erro: "Falha ao processar matrícula." });
+    if (t && !t.finished) await t.rollback();
+    console.error("Erro crítico na matrícula:", error);
+    res.status(500).json({ erro: "Falha ao processar matrícula no servidor." });
   }
 };
 
@@ -73,18 +141,299 @@ exports.obterCursos = async (req, res) => {
   try {
     // Busca todos os cursos cadastrados no banco
     const cursos = await Curso.findAll({
-      attributes: ['id', 'nome'], // Retorna apenas o que é necessário
-      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+      // Adicionamos 'regime' aos atributos retornados
+      attributes: ["id", "nome", "regime"],
+      order: [["nome", "ASC"]],
     });
 
-    // Se não houver cursos, retorna array vazio para evitar erro no Frontend
-    if (!cursos || cursos.length === 0) {
-      return res.status(200).json([]);
+    // Se não houver cursos, retorna array vazio (Status 200 é melhor que 404 aqui)
+    if (!cursos) {
+      return res.json([]);
     }
 
     res.json(cursos);
   } catch (e) {
     console.error("Erro ao buscar cursos:", e);
-    res.status(400).json({ erro: e.message });
+    res.status(500).json({ erro: "Erro interno ao buscar cursos." });
+  }
+};
+
+exports.rejeitarMatricula = async (req, res) => {
+  try {
+    const { alunoId } = req.params;
+    const { motivo } = req.body; // Recebemos o motivo do Frontend
+
+    if (!motivo) {
+      return res
+        .status(400)
+        .json({ erro: "É obrigatório informar o motivo da rejeição." });
+    }
+
+    const aluno = await Aluno.findByPk(alunoId);
+
+    if (!aluno) {
+      return res.status(404).json({ erro: "Candidato não encontrado." });
+    }
+
+    // Atualiza o status e salva o motivo
+    aluno.status = "rejeitado";
+    aluno.motivo_rejeicao = motivo;
+
+    await aluno.save();
+
+    res.json({
+      mensagem: "Candidato rejeitado. O motivo ficará visível para ele.",
+    });
+  } catch (error) {
+    console.error("Erro ao rejeitar:", error);
+    res.status(500).json({ erro: "Erro ao processar rejeição." });
+  }
+};
+
+exports.buscaGlobal = async (req, res) => {
+  try {
+    const { q, cursoId } = req.query;
+
+    let whereAluno = {};
+    if (q) {
+      // Proteção para UUID se o usuário colar o ID na busca
+      const isUUID = /^[0-9a-fA-F-]{36}$/.test(q);
+      whereAluno = isUUID ? { id: q } : { nome: { [Op.iLike]: `%${q}%` } };
+    }
+    if (cursoId) whereAluno.cursoId = cursoId;
+
+    const alunos = await Aluno.findAll({
+      where: whereAluno,
+      include: [
+        {
+          model: Usuario,
+          as: "usuario",
+          attributes: ["role"],
+          where: { role: "aluno" }, // <--- ESTA LINHA BLOQUEIA OUTRAS ROLES
+        },
+        { model: Curso, as: "curso", attributes: ["nome"] },
+        {
+          model: Pagamento,
+          as: "pagamentos",
+          attributes: ["mes", "ano", "status", "valor_atual"],
+        },
+        {
+          model: Nota,
+          as: "notas",
+          include: [
+            {
+              model: Disciplina,
+              as: "disciplina",
+              attributes: ["id", "nome", "aulas_planejadas"],
+            },
+            {
+              model: ConfiguracaoAvaliacao,
+              as: "ConfiguracaoAvaliacao",
+              attributes: ["peso"],
+            },
+          ],
+        },
+      ],
+      order: [["nome", "ASC"]],
+    });
+
+    const relatorio = alunos.map((aluno) => {
+      // 1. Lógica Financeira
+      const totalPendentes = aluno.pagamentos.filter(
+        (p) => p.status !== "pago",
+      ).length;
+
+      // 2. Agrupar e Calcular Notas por/ Disciplina
+      const disciplinasMap = {};
+
+      aluno.notas.forEach((n) => {
+        const d = n.disciplina;
+        if (!disciplinasMap[d.id]) {
+          disciplinasMap[d.id] = {
+            nome: d.nome,
+            aulas: d.aulas_planejadas || 30,
+            somaPonderada: 0,
+            notasLançadas: [],
+          };
+        }
+
+        const valor = parseFloat(n.valor) || 0;
+        const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
+
+        disciplinasMap[d.id].somaPonderada += valor * (peso / 100);
+        disciplinasMap[d.id].notasLançadas.push({
+          valor: valor.toFixed(0),
+          peso: peso,
+        });
+      });
+
+      // 3. Formatar o histórico acadêmico final
+      const desempenhoAcademico = Object.entries(disciplinasMap).map(
+        ([id, disp]) => {
+          const mf = disp.somaPonderada;
+          const alcancou = mf >= 80; // Regra de 80%
+
+          return {
+            disciplinaId: id, // O "id" vem da chave do disciplinasMap
+            disciplina: disp.nome,
+            mediaFinal: mf.toFixed(0),
+            notas: disp.notasLançadas,
+            situacao: alcancou ? "Alcançou" : "Não alcançou",
+            cor: alcancou ? "green" : "red",
+          };
+        },
+      );
+
+      return {
+        id: aluno.id,
+        nome: aluno.nome,
+        curso: aluno.curso?.nome,
+        statusFinanceiro:
+          totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
+        corFinanceira: totalPendentes > 0 ? "red" : "green",
+        desempenhoAcademico, // Dados limpos e calculados
+        pagamentos: aluno.pagamentos,
+      };
+    });
+
+    res.json(relatorio);
+  } catch (error) {
+    console.error("Erro na busca global:", error);
+    res.status(500).json({ erro: "Erro ao processar relatório" });
+  }
+};
+
+exports.regularizarSituacaoHistorica = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { alunoId, saldoDevedor, notasAntigas } = req.body; // notasAntigas: [{disciplinaId, media}]
+
+    // 1. Atualizar o Aluno
+    await Aluno.update(
+      { saldoDevedorInicial: saldoDevedor, isAntigo: true },
+      { where: { id: alunoId }, transaction: t },
+    );
+
+    // 2. Lançar Notas Históricas
+    // Precisamos de uma Configuração de Avaliação do tipo "Média Final Histórica" (peso 100)
+    if (notasAntigas && notasAntigas.length > 0) {
+      for (const item of notasAntigas) {
+        await Nota.create(
+          {
+            alunoId,
+            disciplinaId: item.disciplinaId,
+            valor: item.media,
+            configuracaoAvaliacaoId: item.configId, // Uma config de peso 100%
+            observacao: "Migração de Histórico Antigo",
+          },
+          { transaction: t },
+        );
+      }
+    }
+
+    await t.commit();
+    res.json({ mensagem: "Situação regularizada com sucesso!" });
+  } catch (error) {
+    await t.rollback();
+    res.status(500).json({ erro: "Erro ao regularizar" });
+  }
+};
+
+// const { Aluno, Nota, ConfiguracaoAvaliacao, sequelize } = require("../models");
+
+exports.regularizarVeterano = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { alunoId, saldoDevedor, notasAntigas } = req.body;
+    let avisos = []; // Para guardar mensagens de disciplinas ignoradas
+
+    await Aluno.update(
+      { saldoDevedorInicial: saldoDevedor, isAntigo: true },
+      { where: { id: alunoId }, transaction: t },
+    );
+
+    if (notasAntigas && notasAntigas.length > 0) {
+      for (const n of notasAntigas) {
+        if (!n.media && n.media !== 0) continue;
+
+        const notaExistente = await Nota.findOne({
+          where: { alunoId, disciplinaId: n.disciplinaId },
+          transaction: t,
+        });
+
+        if (notaExistente) {
+          // Em vez de dar erro, registamos que esta foi pulada
+          avisos.push(` já possui notas e não foi alterada .`);
+          continue;
+        }
+
+        const [config] = await ConfiguracaoAvaliacao.findOrCreate({
+          where: { peso: 100, disciplinaId: n.disciplinaId },
+          defaults: {
+            nome: "Média de Transição (Veterano)",
+            peso: 100,
+            ordem: 99,
+            disciplinaId: n.disciplinaId,
+          },
+          transaction: t,
+        });
+
+        await Nota.create(
+          {
+            alunoId,
+            disciplinaId: n.disciplinaId,
+            valor: n.media,
+            configuracaoId: config.id,
+            observacao: "Migração de Histórico (Veterano)",
+          },
+          { transaction: t },
+        );
+      }
+    }
+
+    await t.commit();
+
+    // Retorna sucesso e a lista de avisos (se houver)
+    res.status(200).json({
+      mensagem: "Processo concluído!",
+      avisos: avisos,
+    });
+  } catch (error) {
+    if (t) await t.rollback();
+    res.status(500).json({ erro: "Erro interno: " + error.message });
+  }
+};
+
+// No seu matriculaController.js
+exports.getDisciplinasParaRegularizar = async (req, res) => {
+  try {
+    const { alunoId } = req.params;
+
+    // 1. Buscamos o aluno e verificamos se ele existe
+    const aluno = await Aluno.findByPk(alunoId);
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+
+    // 2. Buscamos as disciplinas DIRETAMENTE pelo cursoId do aluno
+    // Isso evita o erro de "include" aninhado se a associação estiver confusa
+    const disciplinas = await Disciplina.findAll({
+      where: { cursoId: aluno.cursoId },
+      attributes: ["id", "nome"],
+      order: [["nome", "ASC"]],
+    });
+
+    // Se o curso não tiver disciplinas ou o cursoId for nulo
+    if (!disciplinas || disciplinas.length === 0) {
+      return res
+        .status(404)
+        .json({ erro: "Nenhuma disciplina encontrada para este curso." });
+    }
+
+    res.json(disciplinas);
+  } catch (error) {
+    // IMPORTANTE: Isso vai mostrar o erro real no console do seu terminal (Node)
+    console.error("ERRO REAL NO SEQUELIZE:", error);
+    res
+      .status(500)
+      .json({ erro: "Erro ao buscar disciplinas no banco de dados" });
   }
 };

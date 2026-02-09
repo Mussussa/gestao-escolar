@@ -166,3 +166,214 @@
   from { transform: translate(-50%, -100%); opacity: 0; }
   to { transform: translate(-50%, 0); opacity: 1; }
 }
+/* Novo botão de rejeitar adicionado ao arquivo */
+.btn-rejeitar {
+  padding: 6px 12px;
+  background: #dc3545; /* Vermelho padrão (mesmo do PDF) */
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background 0.2s, transform 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn-rejeitar:hover {
+  background: #c82333; /* Vermelho mais escuro no hover */
+}
+
+.btn-rejeitar:active {
+  transform: scale(0.95); /* Efeito de clique */
+}
+
+/* Ajuste para alinhar os botões na tabela */
+.admin-table td .btn-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Estilo opcional para destacar o motivo no dashboard (se necessário) */
+.motivo-texto {
+  font-style: italic;
+  color: #666;
+  background: #fdf2f2;
+  padding: 10px;
+  border-left: 4px solid #dc3545;
+  margin-top: 10px;
+}
+
+/* Input com células para cada caractere */
+.input-celulas {
+  font-family: monospace;
+  font-size: 16px;
+  letter-spacing: 0;
+  padding: 6px;
+  border-radius: 4px;
+  border: 2px solid #007bff;
+  background: 
+    repeating-linear-gradient(90deg, 
+      transparent 0 14px, 
+      rgba(0,0,0,0.1) 14px 15px
+    );
+  background-size: 15px 100%;
+  background-position: 6px 0;
+  width: 225px; /* 15px × 15 caracteres */
+}
+
+/* Mostrar a máscara no placeholder */
+.input-celulas::placeholder {
+  color: transparent;
+  background: 
+    linear-gradient(90deg, 
+      #999 0 8px,
+      #666 8px 9px,
+      #999 9px 13px,
+      #666 13px 14px,
+      #999 14px 18px,
+      #666 18px 19px
+    );
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Versão com pontos explícitos */
+.input-celulas-pontos {
+  font-family: monospace;
+  font-size: 16px;
+  letter-spacing: 0;
+  padding: 6px;
+  border-radius: 4px;
+  border: 2px solid #007bff;
+  width: 280px; /* 14px × 20 posições */
+  background-image: 
+    linear-gradient(90deg, 
+      transparent 0 14px, 
+      #666 14px 15px,
+      transparent 15px 29px,
+      #666 29px 30px,
+      transparent 30px 44px,
+      #666 44px 45px
+    );
+  background-repeat: no-repeat;
+  background-position: 6px center;
+}
+
+/* Alternativa: input com grid overlay */
+.input-container {
+  position: relative;
+  width: 225px;
+}
+
+.input-grid-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  display: flex;
+  padding: 6px;
+}
+
+.celula-caractere {
+  flex: 1;
+  border-right: 1px solid rgba(0,0,0,0.1);
+  height: 100%;
+  text-align: center;
+  font-family: monospace;
+  color: #666;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.celula-caractere:nth-child(8),
+.celula-caractere:nth-child(13) {
+  background: rgba(0,123,255,0.1);
+  color: #007bff;
+  font-weight: bold;
+}
+
+.input-preenchimento {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  font-family: monospace;
+  font-size: 16px;
+  letter-spacing: 13.07px; /* 225px / 15 caracteres - ajuste fino */
+  padding: 6px;
+  border-radius: 4px;
+  border: 2px solid #007bff;
+  width: 100%;
+  text-indent: 3px;
+}
+
+/* Para o exemplo: 12345678.1234.123456 */
+.input-exemplo {
+  font-family: monospace;
+  font-size: 16px;
+  letter-spacing: 0;
+  padding: 6px 6px 6px 12px;
+  border-radius: 4px;
+  border: 2px solid #007bff;
+  width: 240px;
+  background: 
+    linear-gradient(90deg, 
+      transparent 0 14px, 
+      #666 14px 15px,
+      transparent 15px 29px,
+      #666 29px 30px,
+      transparent 30px 44px,
+      #666 44px 45px,
+      transparent 45px 59px
+    );
+  background-repeat: no-repeat;
+  background-position: 6px center;
+}
+
+/* Células individuais com inputs separados */
+.grid-inputs {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 1px;
+  width: 420px; /* 20 células × 21px */
+  padding: 6px;
+  border: 2px solid #007bff;
+  border-radius: 4px;
+  background: #f8f9fa;
+}
+
+.celula-input {
+  width: 20px;
+  height: 30px;
+  text-align: center;
+  border: 1px solid #dee2e6;
+  border-radius: 2px;
+  font-family: monospace;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.separador-celula {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #007bff;
+  
+  background: #e9ecef;
+}
+.btn-ok{
+  background-color: #28a745;
+  color: white;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 4px;
+}

@@ -319,3 +319,162 @@
     from { width: 100%; }
     to { width: 0%; }
 }
+/* Esconde o cabeçalho oficial na tela normal do computador */
+.no-screen {
+  display: none;
+}
+
+@media print {
+  /* 1. Esconde TUDO o que não deve aparecer no papel */
+  .no-print, 
+  .propinas-header, 
+  .propinas-grid, 
+  .filtros-container,
+  .btn-aprovar,
+  .btn-gerar,
+  .toast-alerta {
+    display: none !important;
+  }
+
+  /* 2. Mostra o cabeçalho oficial apenas no papel/PDF */
+  .no-screen {
+    display: block !important;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  /* 3. Ajusta a tabela para ocupar a folha A4 inteira */
+  .tabela-container {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+  }
+
+  .tabela-propinas {
+    width: 100% !important;
+    border-collapse: collapse;
+    font-size: 11pt;
+  }
+
+  /* Remove cores de fundo pesadas para economizar tinta, mas mantém as cores dos badges */
+  body {
+    background: white !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Opcional: Adiciona uma margem na página */
+  @page {
+    margin: 1.5cm;
+  }
+}
+
+.btn-excel {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: 0.3s;
+}
+
+.btn-excel:hover {
+  background-color: #1e8449 !important;
+  transform: translateY(-2px);
+}
+/* Container que agrupa os inputs e os botões de ação */
+.validacao-manual-container {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+/* Grid com os 18 inputs */
+.grid-referencia-mini {
+  display: flex;
+  align-items: center;
+  background: #f8f9fa;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid #dcdfe3;
+}
+
+/* Estilo individual de cada quadradinho */
+.input-referencia-celula {
+  width: 18px;
+  height: 24px;
+  text-align: center;
+  border: none;
+  border-bottom: 2px solid #bdc3c7;
+  background: transparent;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: #2c3e50;
+  text-transform: uppercase;
+  margin: 0 1px;
+  transition: all 0.2s;
+}
+
+.input-referencia-celula:focus {
+  outline: none;
+  border-bottom-color: #3498db;
+  background: #ebf5fb;
+}
+
+/* O ponto separador (8.4.6) */
+.separador {
+  font-weight: bold;
+  color: #7f8c8d;
+  margin: 0 2px;
+  font-size: 1.2rem;
+}
+
+/* Grupo de botões Confirmar/Cancelar */
+.botoes-confirmacao-mini {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-v-ok {
+  background-color: #27ae60;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-v-ok:hover {
+  background-color: #219150;
+  transform: scale(1.05);
+}
+
+.btn-v-cancel {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.btn-v-cancel:hover {
+  background-color: #c0392b;
+}
+
+/* Animação suave ao abrir */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Ajuste na célula da tabela para não apertar o conteúdo */
+.tabela-propinas td:last-child {
+  min-width: 320px;
+}

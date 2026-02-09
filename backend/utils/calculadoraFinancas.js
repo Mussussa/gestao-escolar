@@ -5,7 +5,7 @@ exports.verificarEAplicarMulta = (pagamento) => {
 
   // Se passou da data e ainda não foi pago nem aplicada a multa
   if (hoje > vencimento && pagamento.status !== 'pago' && !pagamento.multa_aplicada) {
-    const novoValor = parseFloat(pagamento.valor_base) * 1.25; // +25%
+    const novoValor = parseFloat(pagamento.valor_base) * 1.05; // +25%
     return {
       valor_base: novoValor,
       multa_aplicada: true,

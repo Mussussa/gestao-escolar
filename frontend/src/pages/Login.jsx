@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { FaUser, FaLock, FaSignInAlt, FaShieldAlt } from "react-icons/fa";
 import api from "../api/api";
 import "../styler/login.css";
@@ -75,6 +76,7 @@ const Login = () => {
               required
               placeholder="Digite seu username"
               disabled={loading}
+              autoComplete="none"
             />
           </div>
 
@@ -89,6 +91,7 @@ const Login = () => {
               required
               placeholder="********"
               disabled={loading}
+              autoComplete="none"
             />
           </div>
 
@@ -105,6 +108,21 @@ const Login = () => {
               </>
             )}
           </button>
+          <div
+            className="login-footer"
+            style={{ marginTop: "15px", textAlign: "center" }}
+          >
+            <Link
+              to="/esqueceu-senha"
+              style={{
+                color: "#4400ff",
+                textDecoration: "none",
+                fontSize: "14px",
+              }}
+            >
+              Esqueceu sua senha?
+            </Link>
+          </div>
         </form>
       </div>
     </div>

@@ -24,10 +24,10 @@ const somenteFinanceiro = (req, res, next) => {
 
 // --- Rotas do Diretor (Acadêmico/Admin) ---
 router.get('/cursos', auth, somenteDiretor, diretorController.obtercurso);
-router.get('/turmas', auth, somenteDiretor, diretorController.obterturmas);
+router.get('/turmas', auth, somenteFinanceiro, diretorController.obterturmas);
 router.get('/professores', auth, somenteDiretor, diretorController.obterProfessores);
 router.post('/professores', auth, upload.single('bi'), somenteDiretor, diretorController.registarProfessor);
-router.post('/turmas', auth, somenteDiretor, diretorController.criarTurma);
+//router.post('/turmas', auth, somenteDiretor, diretorController.criarTurma);
 router.delete('/professores/:id', auth, somenteDiretor, diretorController.deletarProfessor);
 
 // Gestão de Horários e Disciplinas
@@ -51,6 +51,8 @@ router.get('/propinas/estatisticas', auth, somenteFinanceiro, propinasController
 
 // 2. Lista de Alunos e Condição Financeira (Mural)
 router.get('/propinas/lista', auth, somenteFinanceiro, propinasController.listarPagamentosMural);
+
+router.get("/turmas", auth, somenteFinanceiro, propinasController.listarTodasTurmas);
 
 // 3. Rota NOVA: Gerar fatura para aluno que está "Sem Registro"
 router.post('/propinas/gerar-fatura', auth, somenteFinanceiro, propinasController.gerarFaturaAluno);

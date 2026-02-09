@@ -26,7 +26,17 @@ module.exports = (sequelize) => {
       alunoId: { type: DataTypes.UUID, allowNull: false },
       disciplinaId: { type: DataTypes.UUID, allowNull: false },
     },
-    { sequelize, modelName: "Presenca" },
+    { 
+      sequelize, 
+      modelName: "Presenca",
+      // ADICIONE ESTE BLOCO ABAIXO:
+      indexes: [
+        {
+          unique: true,
+          fields: ["data", "alunoId", "disciplinaId"]
+        }
+      ]
+    },
   );
   return Presenca;
 };

@@ -12,10 +12,17 @@ const professorRoutes = require("./routes/professorRoutes");
 const authRoutes = require('./routes/authRoutes');
 const matriculaRoutes = require('./routes/matriculaRoutes'); // 1. Nova rota
 const alunoRoutes = require("./routes/alunoRoutes");
+const publicasRoutes = require("./routes/publicasRoutes");
+const faturamentoJob = require('./jobs/faturamento'); // Importa o job de faturamento
+
 const app = express();
 
 // --- MIDDLEWARES ---
-app.use(cors());
+app.use(cors({
+  origin: '*', // Para testes, permite qualquer origem. Em produção, coloque o link da Vercel.
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
@@ -42,7 +49,18 @@ app.use('/api/configuracoes', configRoutes);
 app.use("/api/professor", professorRoutes);
 app.use("/api/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
 app.use("/api/aluno", alunoRoutes);
+app.use("/validar", publicasRoutes);
 
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Servidor rodando na porta http://localhost:${PORT}`));
+app.listen(PORT, () => {
+  console.log(`🚀 Servidor rodando na porta http://localhost:${PORT}`);
+  
+  // CHAMADA DO JOB DE FATURAMENTO
+  try {
+    faturamentoJob(); 
+    console.log('✅ Agendador de faturamento ativado (Execução: Dia 25 às 08:00)');
+  } catch (error) {
+    console.error('❌ Falha ao iniciar o agendador de faturamento:', error);
+  }
+});

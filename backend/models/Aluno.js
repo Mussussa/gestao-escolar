@@ -48,9 +48,9 @@ module.exports = (sequelize) => {
         type: DataTypes.ENUM(
           "pendente",
           "doc_aprovado",
-          "aguardando_pagamento",
-          "matriculado",
-          "concluido",
+          "rejeitado",
+          // "matriculado",
+          // "concluido",
         ),
         defaultValue: "pendente",
       },
@@ -63,7 +63,24 @@ module.exports = (sequelize) => {
       usuarioId: { type: DataTypes.UUID, allowNull: false },
       notaExame: { type: DataTypes.FLOAT, allowNull: true },
       notaRecorrencia: { type: DataTypes.FLOAT, allowNull: true },
+      motivo_rejeicao: {
+      type: DataTypes.TEXT, // Usamos TEXT para caber uma mensagem longa
+      allowNull: true
     },
+    contacto: {
+      type: DataTypes.INTEGER
+    },
+    // No seu model Aluno
+isAntigo: {
+  type: DataTypes.BOOLEAN,
+  defaultValue: false
+},
+saldoDevedorInicial: {
+  type: DataTypes.DECIMAL(10, 2),
+  defaultValue: 0.00
+}
+    },
+    
     { sequelize, modelName: "Aluno" },
   );
 

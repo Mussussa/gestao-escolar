@@ -1,847 +1,560 @@
-/* ===============================
-   RESET BÁSICO
-================================ */
+/* professor.css - CSS Responsivo para PainelProfessor */
+
+/* ===== VARIÁVEIS E RESET ===== */
+:root {
+  --primary-color: #3a86ff;
+  --secondary-color: #8338ec;
+  --success-color: #38b000;
+  --danger-color: #ff006e;
+  --warning-color: #ffbe0b;
+  --light-color: #f8f9fa;
+  --dark-color: #212529;
+  --gray-color: #6c757d;
+  --light-gray: #e9ecef;
+  --border-radius: 10px;
+  --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  --box-shadow-hover: 0 6px 12px rgba(0, 0, 0, 0.15);
+  --transition: all 0.3s ease;
+}
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-:root {
-  --nav-altura: 15vh;
-  --azul-confianca: #2C3E50;
-  --azul-foco: #3498DB;
-  --verde-sucesso: #27AE60;
-  --amarelo-atencao: #F1C40F;
-  --branco-fundo: #F4F7F6;
-  --cinza-borda: #E0E4E8;
-  --cinza-texto: #5D6D7E;
-  --vermelho-erro: #E74C3C;
-  
-  /* Variáveis existentes mantidas */
-  --primary: #2563eb;
-  --secondary: #475569;
-  --danger: #dc2626;
-  --success: #16a34a;
-  --bg-card: #ffffff;
-  --bg-soft: #f8fafc;
-  --border: #cbd5e1;
-  --radius: 0.6rem;
-  --gap: 1rem;
-  --text-sm: 0.85rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-}
-
-/* ===============================
-   LAYOUT BASE
-================================ */
-body {
-  margin: 0;
-  background: var(--branco-fundo);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  width: 100%;
-  min-height: 100vh;
-}
-
-/* ===============================
-   LAYOUT PRINCIPAL
-================================ */
+/* ===== LAYOUT PRINCIPAL ===== */
 .professor-dashboard {
-  width: 100vw;
-  min-height: calc(100vh - var(--nav-altura));
-  margin: 0 auto;
-  padding: calc(var(--nav-altura) + 2vh) 3vw 3vh;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 1rem;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  position: ab;
+}
+
+.dash-header {
+  margin-bottom: 1.5rem;
   display: flex;
   flex-direction: column;
-  color: var(--azul-confianca);
-}
-
-@media (max-width: 768px) {
-  .professor-dashboard {
-    padding: calc(var(--nav-altura) + 1vh) 2vw 2vh;
-  }
-}
-
-/* ===============================
-   CARDS
-================================ */
-.card-base,
-.card-animado,
-.login-card {
-  background: var(--bg-card);
-  border-radius: var(--radius);
-  padding: clamp(0.8rem, 2vw, 1.5rem);
-  box-shadow: 0 0.5rem 1.5rem rgba(0,0,0,0.08);
-  margin-bottom: clamp(0.8rem, 2vh, 1.5rem);
-  width: 100%;
-}
-
-.card-animado {
-  animation: fadeUp 0.35s ease;
-}
-
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-/* ===============================
-   HEADER
-================================ */
-.dash-header {
-  margin-bottom: clamp(1rem, 2.5vh, 2rem);
+  gap: 1rem;
 }
 
 .header-main {
+  background: white;
+  padding: 1.2rem 1.5rem;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--gap);
 }
 
 .header-main h2 {
+  color: var(--dark-color);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: clamp(1.2rem, 2.5vw, 1.8rem);
-  color: var(--azul-confianca);
+  gap: 0.8rem;
 }
 
-.header-actions {
+/* ===== CARDS BASE ===== */
+.card-base {
+  background: white;
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  padding: 1.5rem;
+  transition: var(--transition);
+}
+
+.card-base:hover {
+  box-shadow: var(--box-shadow-hover);
+}
+
+.card-animado {
+  animation: slideIn 0.5s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===== INFO SELEÇÃO ===== */
+.info-selecao {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+  padding: 1.2rem 1.5rem;
+  border-radius: var(--border-radius);
   display: flex;
-  gap: clamp(0.4rem, 1vw, 0.8rem);
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
+  gap: 1rem;
 }
 
-/* ===============================
-   BOTÕES
-================================ */
-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(0.3rem, 1vw, 0.5rem);
-  padding: clamp(0.5rem, 1.5vh, 0.8rem) clamp(0.8rem, 2vw, 1.2rem);
-  border-radius: var(--radius);
-  border: none;
-  cursor: pointer;
-  font-size: clamp(0.8rem, 1.8vw, 0.95rem);
-  font-weight: 500;
-  transition: all 0.3s ease;
-  white-space: nowrap;
-}
-
-.btn-principal {
-  background: var(--primary);
-  color: #fff;
-}
-
-.btn-secondary {
-  background: var(--secondary);
-  color: #fff;
-  margin-right: 2.5rem;
-}
-
-.btn-logout {
-  background: var(--danger);
-  color: #fff;
-}
-
-.btn-save-all {
-  margin-top: clamp(1rem, 2.5vh, 1.5rem);
-  width: 100%;
-  background: var(--success);
-  color: #fff;
-  font-size: clamp(0.9rem, 2vw, 1.1rem);
-  padding: clamp(0.7rem, 2vh, 1rem);
-}
-
-.btn-voltar {
-  background: transparent;
-  color: var(--azul-foco);
-  font-weight: 600;
-  border: 2px solid var(--azul-foco);
-}
-
-/* Hover effects para desktop */
-@media (hover: hover) {
-  button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-  }
-  
-  .btn-voltar:hover {
-    background: var(--azul-foco);
-    color: white;
-  }
-}
-
-/* ===============================
-   BLOQUEIO DE SENHA
-================================ */
-.bloqueio-senha-container {
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem;
-}
-
-.login-card {
-  max-width: min(420px, 90vw);
-  width: 100%;
-  text-align: center;
-}
-
-.login-card form {
+.selecao-detalhes {
   display: flex;
   flex-direction: column;
-  gap: clamp(0.5rem, 1.5vh, 1rem);
-}
-
-.login-card input {
-  padding: clamp(0.6rem, 1.5vh, 0.8rem);
-  border-radius: var(--radius);
-  border: 1px solid var(--cinza-borda);
-  font-size: clamp(0.9rem, 2vw, 1rem);
-  width: 100%;
-}
-
-.error-text {
-  color: var(--vermelho-erro);
-  font-size: clamp(0.8rem, 1.8vw, 0.95rem);
-}
-
-/* ===============================
-   INFO SELEÇÃO
-================================ */
-.info-selecao {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--gap);
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 250px;
 }
 
 .selecao-detalhes span {
-  display: block;
-  font-size: clamp(0.8rem, 1.8vw, 1rem);
-  margin-bottom: 0.3rem;
-  color: var(--cinza-texto);
+  font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.selecao-detalhes strong {
-  color: var(--azul-confianca);
+.btn-voltar {
+  background: rgba(255, 255, 255, 0.2);
+  border: 2px solid white;
+  color: white;
+  padding: 0.6rem 1.2rem;
+  border-radius: 50px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  transition: var(--transition);
+  white-space: nowrap;
 }
 
-/* ===============================
-   TABELAS RESPONSIVAS
-================================ */
+.btn-voltar:hover {
+  background: white;
+  color: var(--primary-color);
+  transform: translateX(-5px);
+}
+
+/* ===== TABELA DE HORÁRIO ===== */
+.grid-horarios {
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
 .table-responsive {
-  width: 100%;
   overflow-x: auto;
-  max-height: 70vh;
-  overflow-y: auto;
-  border: 1px solid var(--cinza-borda);
-  border-radius: var(--radius);
-  margin-top: clamp(1rem, 2vh, 1.5rem);
+  border-radius: var(--border-radius);
+  margin: -1rem;
+  padding: 1rem;
 }
 
-table {
+.tabela-horario {
   width: 100%;
+  min-width: 800px;
   border-collapse: collapse;
-  min-width: 720px;
+  font-size: clamp(0.85rem, 1vw, 0.95rem);
 }
 
-th, td {
-  padding: clamp(0.4rem, 1vh, 0.7rem);
-  border: 1px solid var(--cinza-borda);
+.tabela-horario th {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+  padding: 1rem;
   text-align: center;
-  font-size: clamp(0.8rem, 1.8vw, 0.95rem);
-  transition: background-color 0.2s ease;
-}
-
-thead {
-  background: var(--bg-soft);
+  font-weight: 600;
   position: sticky;
   top: 0;
   z-index: 10;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 
-.text-center {
+.tabela-horario td {
+  padding: 0.8rem;
   text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--light-gray);
 }
 
-/* ===============================
-   HORÁRIO - COM HORÁRIO DAS AULAS (RESPONSIVO)
-================================ */
-.th-horario {
-  min-width: clamp(100px, 15vw, 130px);
-  width: clamp(100px, 15vw, 130px);
+.linha-turno td {
+  background-color: var(--light-gray);
+  font-weight: bold;
+  color: var(--dark-color);
+  font-size: clamp(0.9rem, 1.2vw, 1rem);
+  padding: 0.8rem;
 }
 
 .tempo-label {
-  font-weight: bold;
-  white-space: nowrap;
-  width: clamp(100px, 15vw, 130px);
-  height: clamp(50px, 8vh, 65px) !important;
-  min-height: clamp(50px, 8vh, 65px) !important;
-  padding: clamp(0.3rem, 0.8vh, 0.5rem) !important;
-  vertical-align: middle;
-  background-color: var(--bg-soft);
-  border-right: 2px solid var(--cinza-borda);
+  background: #f8f9fa;
+  font-weight: 600;
   position: sticky;
   left: 0;
   z-index: 5;
+  min-width: 80px;
 }
 
-.tempo-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: clamp(0.1rem, 0.3vh, 0.3rem);
+.tempo-label small {
+  display: block;
+  font-size: 0.75em;
+  color: var(--gray-color);
+  margin-top: 0.2rem;
 }
 
-.tempo-container strong {
-  font-size: clamp(0.85rem, 1.8vw, 1rem);
-  color: var(--azul-confianca);
-}
-
-.hora-aula {
-  font-size: clamp(0.7rem, 1.5vw, 0.85rem);
-  color: var(--cinza-texto);
-  font-weight: 500;
-  background: var(--cinza-borda);
-  padding: clamp(0.1rem, 0.3vh, 0.2rem) clamp(0.3rem, 0.8vw, 0.5rem);
-  border-radius: 0.25rem;
-  white-space: nowrap;
-  margin-top: clamp(0.05rem, 0.2vh, 0.1rem);
-  border: #3498DB 3px solid;
-}
-
-/* CÉLULAS DA TABELA DE HORÁRIO */
 .celula-aula {
-  background: rgba(52, 152, 219, 0.1);
+  background: linear-gradient(135deg, #e3f2fd, #bbdefb);
   cursor: pointer;
-  height: clamp(50px, 8vh, 65px) !important;
-  min-height: clamp(50px, 8vh, 65px) !important;
-  padding: clamp(0.3rem, 0.8vh, 0.5rem) !important;
-  vertical-align: middle;
-  transition: all 0.3s ease;
-  font-size: clamp(0.75rem, 1.6vw, 0.9rem);
-  border: 1px solid rgba(52, 152, 219, 0.2);
+  transition: var(--transition);
+  min-width: 150px;
+  max-width: 200px;
 }
 
 .celula-aula:hover {
-  background: rgba(52, 152, 219, 0.2);
-  transform: scale(1.03);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  background: linear-gradient(135deg, #bbdefb, #90caf9);
+  transform: scale(1.02);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
 }
 
-.celula-vazia {
-  color: var(--cinza-texto);
-  background-color: var(--bg-soft);
-  height: clamp(50px, 8vh, 65px) !important;
-  min-height: clamp(50px, 8vh, 65px) !important;
-  padding: clamp(0.3rem, 0.8vh, 0.5rem) !important;
-  vertical-align: middle;
-  opacity: 0.7;
-}
-
-/* Conteúdo das aulas */
 .aula-item {
   display: flex;
   flex-direction: column;
-  gap: clamp(0.1rem, 0.3vh, 0.3rem);
-  height: 100%;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  border: #b4dbf5 2px solid;
+  gap: 0.3rem;
+  padding: 0.5rem;
 }
 
 .aula-item strong {
-  font-size: clamp(0.75rem, 1.6vw, 0.9rem);
-  line-height: 1.2;
-  font-weight: 600;
-  color: var(--azul-confianca);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--dark-color);
+  font-size: clamp(0.8rem, 0.9vw, 0.9rem);
 }
 
 .aula-item span {
-  font-size: clamp(0.7rem, 1.5vw, 0.85rem);
-  color: var(--azul-foco);
-  background: rgba(52, 152, 219, 0.1);
-  padding: clamp(0.1rem, 0.3vh, 0.2rem) clamp(0.3rem, 0.8vw, 0.5rem);
-  border-radius: 0.25rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 95%;
+  color: var(--gray-color);
+  font-size: clamp(0.75rem, 0.8vw, 0.85rem);
 }
 
-/* Horário dentro da célula */
-.hora-aula-cell {
-  font-size: clamp(0.65rem, 1.4vw, 0.8rem) !important;
-  color: var(--cinza-texto) !important;
-  background: rgba(148, 163, 184, 0.1) !important;
-  padding: clamp(0.05rem, 0.2vh, 0.1rem) clamp(0.2rem, 0.6vw, 0.4rem) !important;
-  border-radius: 0.15rem !important;
-  font-weight: 500 !important;
-  margin-top: clamp(0.05rem, 0.2vh, 0.1rem) !important;
+.celula-vazia {
+  background: #f8f9fa;
+  color: #adb5bd;
 }
 
-/* Linha de turno */
-.linha-turno td {
-  background: linear-gradient(135deg, var(--azul-confianca) 0%, #34495e 100%);
-  text-align: center;
-  font-weight: bold;
-  font-size: clamp(0.9rem, 2vw, 1.1rem);
-  height: clamp(35px, 6vh, 45px) !important;
-  padding: clamp(0.3rem, 0.8vh, 0.5rem) !important;
-  color: white;
-  border: none;
-  letter-spacing: 0.5px;
+/* ===== DIÁRIO CONTENT ===== */
+.diario-content {
+  margin-bottom: 2rem;
 }
 
-/* ===============================
-   DIÁRIO
-================================ */
 .abas-diario {
   display: flex;
-  gap: clamp(0.4rem, 1vw, 0.8rem);
-  margin-bottom: clamp(1rem, 2.5vh, 1.5rem);
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--light-gray);
+  padding-bottom: 0.5rem;
   flex-wrap: wrap;
 }
 
 .abas-diario button {
-  background: var(--bg-soft);
-  color: var(--azul-confianca);
-  padding: clamp(0.5rem, 1.5vh, 0.7rem) clamp(0.8rem, 2vw, 1.2rem);
-  font-size: clamp(0.8rem, 1.8vw, 1rem);
-  border: 2px solid transparent;
-}
-
-.abas-diario .active {
-  background: var(--azul-foco);
-  color: #fff;
-  border-color: var(--azul-foco);
-}
-
-/* ===============================
-   AÇÕES
-================================ */
-.painel-acoes {
+  padding: 0.7rem 1.5rem;
+  border: none;
+  background: transparent;
+  color: var(--gray-color);
+  cursor: pointer;
+  border-radius: var(--border-radius) var(--border-radius) 0 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: clamp(0.5rem, 1.5vw, 1rem);
-  margin-bottom: clamp(1rem, 2.5vh, 1.5rem);
-}
-
-.excel-tools {
-  display: flex;
-  gap: clamp(0.5rem, 1.5vw, 1rem);
-  flex-wrap: wrap;
-}
-
-.btn-excel-down {
-  background: var(--azul-foco);
-  color: #fff;
-}
-
-.btn-excel-up {
-  background: #0f766e;
-  color: #fff;
-}
-
-/* ===============================
-   ALUNOS
-================================ */
-.nome-aluno {
-  max-width: min(18rem, 25vw);
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: clamp(0.9rem, 1vw, 1rem);
+  transition: var(--transition);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
+.abas-diario button:hover {
+  color: var(--primary-color);
+  background: rgba(58, 134, 255, 0.1);
+}
+
+.abas-diario button.active {
+  color: var(--primary-color);
+  background: rgba(58, 134, 255, 0.1);
+  border-bottom: 3px solid var(--primary-color);
+}
+
+/* ===== TABELA DE ALUNOS ===== */
+.chamada-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.tabela-alunos {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-size: clamp(0.9rem, 1vw, 1rem);
+}
+
+.tabela-alunos th {
+  background: linear-gradient(135deg, #4cc9f0, #4361ee);
+  color: white;
+  padding: 1rem;
+  text-align: left;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.tabela-alunos td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--light-gray);
+  vertical-align: middle;
+}
+
+.tabela-alunos tr:nth-child(even) {
+  background-color: #f8f9fa;
+}
+
+.tabela-alunos tr:hover {
+  background-color: #e9ecef;
+}
+
+/* ===== STATUS SELECTOR ===== */
 .status-selector {
   display: flex;
-  justify-content: center;
-  gap: clamp(0.3rem, 0.8vw, 0.6rem);
-  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.status-selector label {
+.btn-p, .btn-f {
+  padding: 0.4rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 50px;
   cursor: pointer;
-  padding: clamp(0.2rem, 0.6vh, 0.4rem) clamp(0.4rem, 1vw, 0.8rem);
-  border-radius: var(--radius);
-  border: 1px solid var(--cinza-borda);
-  font-size: clamp(0.75rem, 1.6vw, 0.9rem);
-  transition: all 0.2s ease;
+  font-weight: bold;
+  transition: var(--transition);
+  min-width: 60px;
 }
 
-.active-p {
-  background: rgba(39, 174, 96, 0.1);
-  border-color: var(--verde-sucesso);
-  color: var(--verde-sucesso);
+.btn-p {
+  background: #e8f5e9;
+  color: var(--success-color);
+  border-color: #c8e6c9;
 }
 
-.active-f {
-  background: rgba(231, 76, 60, 0.1);
-  border-color: var(--vermelho-erro);
-  color: var(--vermelho-erro);
+.btn-p:hover, .btn-p.active {
+  background: var(--success-color);
+  color: white;
+  border-color: var(--success-color);
 }
 
-.input-nota {
-  width: clamp(4rem, 10vw, 6rem);
-  text-align: center;
-  padding: clamp(0.3rem, 0.8vh, 0.5rem);
-  border: 1px solid var(--cinza-borda);
-  border-radius: var(--radius);
-  font-size: clamp(0.8rem, 1.8vw, 1rem);
+.btn-f {
+  background: #ffebee;
+  color: var(--danger-color);
+  border-color: #ffcdd2;
 }
 
-/* ===============================
-   RESPONSIVO AVANÇADO
-================================ */
-@media (max-width: 768px) {
-  .table-responsive {
-    max-height: 60vh;
-  }
-  
-  table {
-    min-width: 600px;
-  }
-  
-  .header-main {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: clamp(0.8rem, 2vh, 1.2rem);
-  }
-  
-  .header-actions {
-    align-items:center;
-    width: 100%;
-    justify-content: flex-start;
-    margin-right: 50%;
-  }
-  
-  /* Ajuste para toque em dispositivos móveis */
-  .celula-aula:active {
-    transform: scale(0.98);
-    background: rgba(52, 152, 219, 0.3);
-  }
+.btn-f:hover, .btn-f.active {
+  background: var(--danger-color);
+  color: white;
+  border-color: var(--danger-color);
 }
 
-@media (max-width: 480px) {
+/* ===== BOTÃO SALVAR ===== */
+.btn-save-all {
+  align-self: flex-start;
+  background: linear-gradient(135deg, var(--success-color), #32cd32);
+  color: white;
+  border: none;
+  padding: 0.8rem 1.8rem;
+  border-radius: 50px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-weight: 600;
+  font-size: clamp(0.9rem, 1.1vw, 1rem);
+  transition: var(--transition);
+  margin-top: 1rem;
+}
+
+.btn-save-all:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(56, 176, 0, 0.3);
+}
+
+.btn-save-all:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===== SESSÕES ESPECÍFICAS ===== */
+.notas-section,
+.retroativo-section {
+  padding: 1.5rem 0;
+  min-height: 400px;
+}
+
+/* ===== RESPONSIVIDADE ===== */
+@media (max-width: 1024px) {
   .professor-dashboard {
-    padding: calc(var(--nav-altura) + 0.5vh) 1vw 1vh;
+    padding: 0.8rem;
   }
   
-  .table-responsive {
-    max-height: 55vh;
+  .card-base {
+    padding: 1.2rem;
   }
   
-  .btn-save-all {
-    padding: clamp(0.8rem, 2.5vh, 1rem);
-    font-size: clamp(0.85rem, 2.2vw, 1rem);
+  .header-main, .info-selecao {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .dash-header {
+    margin-bottom: 1rem;
   }
   
-  th, td {
-    padding: clamp(0.3rem, 0.8vh, 0.5rem);
+  .info-selecao {
+    flex-direction: column;
+    text-align: center;
+    gap: 1rem;
+  }
+  
+  .selecao-detalhes {
+    align-items: center;
+  }
+  
+  .btn-voltar {
+    width: 100%;
+    justify-content: center;
   }
   
   .abas-diario {
-    justify-content: center;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    flex-wrap: nowrap;
   }
   
   .abas-diario button {
-    flex: 1;
-    min-width: 120px;
-    text-align: center;
-    justify-content: center;
-  }
-  
-  .excel-tools {
-    justify-content: center;
-  }
-  
-  .excel-tools button {
-    flex: 1;
-    min-width: 140px;
-  }
-  
-  .nome-aluno {
-    max-width: min(12rem, 40vw);
-  }
-}
-
-/* Otimizações para telas maiores */
-@media (min-width: 1200px) {
-  .professor-dashboard {
-    max-width: 1400px;
-    margin: 0 auto;
+    flex-shrink: 0;
   }
   
   .table-responsive {
-    max-height: 75vh;
+    margin: -0.5rem;
+    padding: 0.5rem;
+  }
+  
+  .tabela-horario,
+  .tabela-alunos {
+    font-size: 0.85rem;
   }
 }
 
-/* Para telas muito pequenas (mobile landscape) */
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-width: 576px) {
   .professor-dashboard {
-    padding: var(--nav-altura) 2vw 2vh;
+    padding: 0.5rem;
   }
   
-  .table-responsive {
-    max-height: 50vh;
+  .card-base {
+    padding: 1rem;
+    border-radius: 8px;
   }
   
-  .celula-aula, .celula-vazia, .tempo-label {
-    height: 40px !important;
-    min-height: 40px !important;
+  .header-main h2 {
+    font-size: 1.3rem;
+  }
+  
+  .tempo-label {
+    min-width: 60px;
   }
   
   .aula-item {
-    gap: 0.1rem;
+    padding: 0.3rem;
   }
   
-  .aula-item strong {
-    font-size: 0.7rem;
+  .btn-p, .btn-f {
+    padding: 0.3rem 0.8rem;
+    min-width: 50px;
   }
   
-  .aula-item span {
-    font-size: 0.65rem;
-    padding: 0.1rem 0.3rem;
+  .btn-save-all {
+    width: 100%;
+    justify-content: center;
+    padding: 0.8rem;
   }
 }
 
-/* Para impressão */
+/* ===== SCROLLBAR PERSONALIZADA ===== */
+.table-responsive::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  border-radius: 10px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+}
+
+/* ===== LOADING STATE ===== */
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  color: var(--gray-color);
+}
+
+.loading::after {
+  content: "";
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ===== UTILITÁRIOS ===== */
+.text-center { text-align: center; }
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.p-1 { padding: 0.5rem; }
+.p-2 { padding: 1rem; }
+
+/* ===== PRINT STYLES ===== */
 @media print {
-  .table-responsive {
-    max-height: none;
-    overflow: visible;
-    border: none;
-  }
-  
   .professor-dashboard {
+    background: white;
     padding: 0;
   }
   
-  button, .header-actions, .painel-acoes, .abas-diario {
-    display: none !important;
+  .card-base {
+    box-shadow: none;
+    border: 1px solid #ddd;
   }
-}
-
-.active-fj {
-  background-color: #f59e0b !important; /* Laranja para alertar que é justificada */
-  color: white;
-}
-
-.input-justificativa {
-  margin-left: 10px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  padding: 2px 5px;
-  font-size: 0.8rem;
-  width: 120px;
-}
-
-.status-selector {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.buscar-faltas-section {
-  margin-top: 20px;
-}
-
-.filtros-faltas {
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-bottom: 15px;
-}
-
-.filtro-item {
-  display: flex;
-  flex-direction: column;
-}
-
-.tabela-faltas th,
-.tabela-faltas td {
-  padding: 8px;
-}
-
-.btn-justificar {
-  background: #2563eb;
-  color: #fff;
-  border: none;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-/* --- CONFIGURAÇÃO DE PESOS DINÂMICOS --- */
-.config-pesos-area {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  border-top: 4px solid #2563eb;
-}
-
-.config-pesos-area h4 {
-  margin-bottom: 1rem;
-  color: #1e293b;
-  font-weight: 600;
-}
-
-.config-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-  gap: 1rem;
-}
-
-.config-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  background: white;
-  padding: 0.5rem;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-}
-
-.config-row input {
-  padding: 0.4rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-}
-
-.config-row input[type="number"] {
-  width: 70px;
-  text-align: center;
-}
-
-.config-actions {
-  margin-top: 1rem;
-  display: flex;
-  gap: 1rem;
-  border-top: 1px solid #e2e8f0;
-  padding-top: 1rem;
-}
-
-/* --- TABELA DA PAUTA DINÂMICA --- */
-.tabela-pauta {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 1rem;
-  background: white;
-  font-size: 0.9rem;
-}
-
-.tabela-pauta thead th {
-  background: #1e293b;
-  color: white;
-  padding: 12px;
-  text-align: center;
-  border: 1px solid #334155;
-}
-
-.tabela-pauta thead th.bg-blue { background: #1e3a8a; }
-.tabela-pauta thead th.bg-orange { background: #9a3412; }
-.tabela-pauta thead th.bg-green { background: #166534; }
-
-.tabela-pauta tbody td {
-  padding: 10px;
-  border: 1px solid #e2e8f0;
-  text-align: center;
-}
-
-.tabela-pauta .nome-aluno {
-  text-align: left;
-  font-weight: 600;
-  color: #334155;
-  background: #f8fafc;
-}
-
-/* --- INPUTS DE NOTAS --- */
-.input-nota-pauta {
-  width: 60px;
-  padding: 6px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  text-align: center;
-  font-weight: 500;
-  transition: all 0.2s;
-}
-
-.input-nota-pauta:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.bg-orange-light {
-  background-color: #fff7ed;
-  border-color: #fdba74;
-}
-
-.input-nota-pauta:disabled {
-  background: #f1f5f9;
-  cursor: not-allowed;
-  color: #94a3b8;
-}
-
-/* --- BADGES E STATUS --- */
-.badge {
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.badge-green {
-  background: #dcfce7;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-}
-
-.badge-red {
-  background: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.font-black { font-weight: 900; }
-
-.btn-config {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: #64748b;
-  color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-
-.btn-config:hover {
-  background: #475569;
-}
-
-.flex-gap {
-  display: flex;
-  gap: 0.8rem;
+  
+  .btn-voltar,
+  .btn-save-all,
+  .abas-diario button,
+  .status-selector button {
+    display: none;
+  }
+  
+  .table-responsive {
+    overflow: visible;
+  }
+  
+  .tabela-horario th,
+  .tabela-alunos th {
+    background: #ddd !important;
+    color: rgb(10, 10, 10) !important;
+  }
 }

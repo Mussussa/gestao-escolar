@@ -76,6 +76,7 @@
   .navbar-public {
     padding: 1vh 4vw;
     gap: 1.5vw;
+    border: #3498db solid 1px;
   }
 
   .nav-link {
@@ -94,6 +95,7 @@
     align-items: stretch;
     min-height: auto;
     padding: 2vh 4vw;
+    border: #3498db solid 1px;
   }
 
   .nav-link {
@@ -108,8 +110,10 @@
   }
 
   .content {
+   
     padding: 3vh 4vw;
   }
+
 }
 
 /* ========================= */

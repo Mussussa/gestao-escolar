@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { 
-  FaUser, 
-  FaUserCircle, 
-  FaGraduationCap, 
-  FaLock, 
-  FaEnvelope, 
-  FaBook, 
-  FaPhone, 
-  FaUserFriends, 
-  FaTint, 
-  FaFilePdf, 
-  FaPaperPlane 
+import {
+  FaUser,
+  FaUserCircle,
+  FaGraduationCap,
+  FaLock,
+  FaEnvelope,
+  FaBook,
+  FaPhone,
+  FaUserFriends,
+  FaTint,
+  FaFilePdf,
+  FaPaperPlane,
 } from "react-icons/fa";
 import api from "../api/api";
 import "../styler/inscricao.css";
@@ -28,6 +28,7 @@ const Inscricao = () => {
     contato_nome: "",
     tipo_sanguineo: "",
     alergias: "",
+    contacto: "",
   });
 
   const [arquivo, setArquivo] = useState(null);
@@ -38,25 +39,178 @@ const Inscricao = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  const validarSenhaForte = (senha) => {
+    const regexSenha = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+    return regexSenha.test(senha);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setMensagem({ tipo: "", texto: "" });
 
+    // --- VALIDAÇÃO MANUAL NO FRONT-END ---
+
+    // 1. Validar Nome (mínimo 2 palavras)
+    if (formData.nome.trim().split(" ").length < 2) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "Por favor, insira o seu nome completo.",
+      });
+    }
+
+    // Validação Senha Forte
+    if (!validarSenhaForte(formData.senha)) {
+      setLoading(false);
+      return setMensagem({ 
+        tipo: "erro", 
+        texto: "Senha fraca! Use pelo menos 8 caracteres, uma letra maiúscula e um número." 
+      });
+    }    
+
+    
+
+    // 2. Validar Username (sem espaços e caracteres especiais)
+    const usernameRegex = /^[a-zA-Z0-9_]+$/;
+    if (!usernameRegex.test(formData.username)) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto:
+          "O nome de usuário só pode conter letras, números e sublinhados (_).",
+      });
+    }
+
+    // 3. Validar Contactos (apenas números e caracteres de telefone)
+    const phoneRegex = /^[0-9+ ]+$/;
+    if (
+      !phoneRegex.test(formData.contacto) ||
+      !phoneRegex.test(formData.telefone_emergencia)
+    ) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "Os números de contacto devem conter apenas algarismos.",
+      });
+    }
+
+    // 4. Validar PDF (Tipo e Tamanho)
+    if (!arquivo) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "É obrigatório anexar o documento de candidatura (PDF).",
+      });
+    }
+
+    if (arquivo.type !== "application/pdf") {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "Formato inválido! O arquivo deve ser obrigatoriamente um PDF.",
+      });
+    }
+
+    const tamanhoMaximo = 5 * 1024 * 1024; // 5MB
+    if (arquivo.size > tamanhoMaximo) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "O arquivo é muito pesado. O limite máximo é 5MB.",
+      });
+    }
+
+    // --- VALIDAÇÃO DE SENHA FORTE ---
+    if (!validarSenhaForte(formData.senha)) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto:
+          "A senha deve ter pelo menos 8 caracteres, incluir uma letra maiúscula e um número.",
+      });
+    }
+
+    const validarContactoMZ = (contacto) => {
+      // Aceita: 821234567, 841234567, +258841234567, 258851234567
+      const regexMZ = /^(\+258|258)?(8[2-7])\d{7}$/;
+      return regexMZ.test(contacto.replace(/\s/g, "")); // Remove espaços antes de testar
+    };
+
+    // Dentro do seu handleSubmit:
+    if (!validarContactoMZ(formData.contacto)) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto:
+          "Contacto inválido! Insira um número válido de Moçambique (ex: 84XXXXXXX).",
+      });
+    }
+
+    // --- VALIDAÇÃO DO PDF ---
+    if (!arquivo) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto:
+          "Atenção: Você não selecionou o PDF! Por favor, anexe o seu documento de candidatura.",
+      });
+    }
+
+    // Verifica se é PDF mesmo
+    if (arquivo.type !== "application/pdf") {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto:
+          "O arquivo selecionado não é um PDF. Por favor, escolha um ficheiro .pdf",
+      });
+    }
+
+    if (!validarContactoMZ(formData.telefone_emergencia)) {
+      setLoading(false);
+      return setMensagem({
+        tipo: "erro",
+        texto: "O contacto de emergência deve ser um número de Moçambique.",
+      });
+    }
+
+    // --- ENVIO DOS DADOS SE TUDO ESTIVER OK ---
     const data = new FormData();
     Object.keys(formData).forEach((key) => data.append(key, formData[key]));
-    if (arquivo) data.append("documento", arquivo);
+    data.append("documento", arquivo);
 
     try {
       const response = await api.post("/matricula/inscrever", data, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      setMensagem({ tipo: "sucesso", texto: response.data.mensagem });
+      setMensagem({
+        tipo: "sucesso",
+        texto: "Inscrição enviada! Estamos a validar os seus documentos.",
+      });
       setTimeout(() => (window.location.href = "/login"), 3000);
     } catch (error) {
-      setMensagem({
-        tipo: "erro",
-        texto: error.response?.data?.erro || "Erro ao enviar inscrição",
-      });
+      let mensagemErro = "Erro ao enviar inscrição";
+
+      if (error.response?.data?.erro) {
+        const erroRaw = error.response.data.erro;
+
+        // Tradutor de erros comuns do Joi
+        if (erroRaw.includes('"senha" length must be at least 6')) {
+          mensagemErro = "A senha deve ter pelo menos 6 caracteres.";
+        } else if (erroRaw.includes('"username"')) {
+          mensagemErro =
+            "O nome de usuário deve conter apenas letras e números.";
+        } else if (erroRaw.includes('"email"')) {
+          mensagemErro = "Insira um endereço de e-mail válido.";
+        } else if (erroRaw.includes('"contacto"')) {
+          mensagemErro = "O contacto deve ser um número de Moçambique válido.";
+        } else {
+          mensagemErro = erroRaw; // Se não for um dos acima, mostra o que veio
+        }
+      }
+
+      setMensagem({ tipo: "erro", texto: mensagemErro });
     } finally {
       setLoading(false);
     }
@@ -77,17 +231,16 @@ const Inscricao = () => {
 
   // Dentro do seu componente MeusPagamentos
 
+  // Este useEffect monitora quando uma mensagem é escrita
+  useEffect(() => {
+    if (mensagem.texto) {
+      const timer = setTimeout(() => {
+        setMensagem({ texto: "", tipo: "" }); // Limpa a mensagem após 5s
+      }, 5000);
 
-// Este useEffect monitora quando uma mensagem é escrita
-useEffect(() => {
-  if (mensagem.texto) {
-    const timer = setTimeout(() => {
-      setMensagem({ texto: '', tipo: '' }); // Limpa a mensagem após 5s
-    }, 5000);
-
-    return () => clearTimeout(timer); // Limpa o timer se o componente desmontar
-  }
-}, [mensagem]);
+      return () => clearTimeout(timer); // Limpa o timer se o componente desmontar
+    }
+  }, [mensagem]);
 
   return (
     <div className="inscricao-container">
@@ -98,7 +251,8 @@ useEffect(() => {
           </div>
           <h2 className="inscricao-title">Pré-Inscrição</h2>
           <p className="inscricao-subtitle">
-            Preencha os dados abaixo e anexe seu documento para iniciar a matrícula.
+            Preencha os dados abaixo e anexe seu documento para iniciar a
+            matrícula.
           </p>
         </div>
 
@@ -137,6 +291,18 @@ useEffect(() => {
                 placeholder="Escolha um nome de usuário"
               />
             </div>
+            <div className="input-group">
+              <label>
+                <FaUserCircle /> Contacto *
+              </label>
+              <input
+                type="text"
+                name="contacto"
+                required
+                onChange={handleChange}
+                placeholder="Número de contacto"
+              />
+            </div>
 
             {/* Curso */}
             <div className="input-group">
@@ -145,14 +311,14 @@ useEffect(() => {
               </label>
               <select
                 name="cursoId"
-                required
+
                 onChange={handleChange}
                 value={formData.cursoId}
               >
                 <option value="">Selecione um curso</option>
                 {cursos.map((curso) => (
                   <option key={curso.id} value={curso.id}>
-                    {curso.nome}
+                    {curso.nome} ({curso.regime})
                   </option>
                 ))}
               </select>
@@ -209,7 +375,7 @@ useEffect(() => {
                 name="telefone_emergencia"
                 required
                 onChange={handleChange}
-                placeholder="+244 9XX XXX XXX"
+                placeholder="+258 8XX XXX XXX"
               />
             </div>
 
@@ -246,18 +412,18 @@ useEffect(() => {
             </div>
           </div>
 
-                      {/* Nome Completo */}
-            <div className="input-group">
-              <label>
-                <FaUser /> Descreva suas alergias ou doenças crônicas
-              </label>
-              <input
-                type="text"
-                name="alergias"
-                onChange={handleChange}
-                placeholder="Digite suas alergias ou doenças crônicas"
-              />
-            </div>
+          {/* Nome Completo */}
+          <div className="input-group">
+            <label>
+              <FaUser /> Descreva suas alergias ou doenças crônicas
+            </label>
+            <input
+              type="text"
+              name="alergias"
+              onChange={handleChange}
+              placeholder="Digite suas alergias ou doenças crônicas"
+            />
+          </div>
 
           {/* Documento */}
           <div className="input-group full-width">
@@ -267,13 +433,14 @@ useEffect(() => {
             <div className="file-upload">
               <input
                 type="file"
+                name="documento"
                 accept=".pdf,image/*"
                 onChange={(e) => setArquivo(e.target.files[0])}
-                required
                 id="documento"
               />
               <label htmlFor="documento" className="file-label">
-                <FaFilePdf /> {arquivo ? arquivo.name : "Escolher arquivo (PDF)"}
+                <FaFilePdf />{" "}
+                {arquivo ? arquivo.name : "Escolher arquivo (PDF)"}
               </label>
             </div>
           </div>
@@ -299,7 +466,8 @@ useEffect(() => {
             </p>
             <p>
               <small>
-                Ao enviar este formulário, você concorda com nossos termos e condições.
+                Ao enviar este formulário, você concorda com nossos termos e
+                condições.
               </small>
             </p>
           </div>
