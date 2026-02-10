@@ -22,6 +22,8 @@ const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-
 
 const app = express();
 
+
+app.set('trust proxy', 1);
 // --- SEGURANÇA E MIDDLEWARES ---
 
 // 1. Helmet: Protege os cabeçalhos HTTP (esconde que é Express)
