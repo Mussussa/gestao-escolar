@@ -83,6 +83,7 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
 
     res.json({ mensagem: "Senha alterada com sucesso!" });
   } catch (e) {
+    console.error("Erro ao alterar senha:", e);
     res.status(500).json({ erro: "Erro interno ao processar." });
   }
 };
