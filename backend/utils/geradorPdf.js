@@ -3,7 +3,7 @@ const QRCode = require("qrcode");
 const path = require("path");
 const fs = require("fs");
 const extenso = require("extenso");
-const { createClient } = require('@supabase/supabase-js');
+const { createClient } = require('../config/supabase');
 
 // Configuração do Supabase (Garanta que as variáveis estão no .env do Render)
 const supabaseUrl = process.env.SUPABASE_URL;
