@@ -14,6 +14,8 @@ const matriculaRoutes = require('./routes/matriculaRoutes'); // 1. Nova rota
 const alunoRoutes = require("./routes/alunoRoutes");
 const publicasRoutes = require("./routes/publicasRoutes");
 const faturamentoJob = require('./jobs/faturamento'); // Importa o job de faturamento
+const helmet = require('helmet'); // Adicione esta linha
+const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-limit também
 
 // --- IMPORTAÇÃO DAS ROTAS ---
 // (Mantenha suas importações aqui...)
