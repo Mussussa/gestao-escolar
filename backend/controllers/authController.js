@@ -153,7 +153,7 @@ exports.redefinirSenha = async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
 
-    console.log("Tentando redefinir senha com o token:", token);
+   // console.log("Tentando redefinir senha com o token:", token);
 
     const usuario = await Usuario.findOne({
       where: {
@@ -183,7 +183,7 @@ exports.redefinirSenha = async (req, res) => {
     
     await usuario.save();
 
-    console.log("Senha alterada com sucesso para o usuário:", usuario.username);
+    //console.log("Senha alterada com sucesso para o usuário:", usuario.username);
     res.json({ mensagem: "Senha redefinida com sucesso! Faça login." });
 
   } catch (error) {
