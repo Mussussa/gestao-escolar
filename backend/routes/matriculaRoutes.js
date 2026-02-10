@@ -173,7 +173,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
     const mesFormatado = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
     
     // LISTA DE FÉRIAS (Sincronizada com o teu plano)
-    const mesesDeFerias = ["Janeiro", "Dezembro"]; 
+    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; // Lista de meses de férias (ajuste conforme necessário)
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
     // SE NÃO FOR FÉRIAS, GERA PAGAMENTO. SE FOR FÉRIAS, O ALUNO É APROVADO SEM FATURA.
