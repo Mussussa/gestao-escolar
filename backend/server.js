@@ -15,20 +15,37 @@ const alunoRoutes = require("./routes/alunoRoutes");
 const publicasRoutes = require("./routes/publicasRoutes");
 const faturamentoJob = require('./jobs/faturamento'); // Importa o job de faturamento
 
+// --- IMPORTAÇÃO DAS ROTAS ---
+// (Mantenha suas importações aqui...)
+
 const app = express();
 
-// --- MIDDLEWARES ---
+// --- SEGURANÇA E MIDDLEWARES ---
+
+// 1. Helmet: Protege os cabeçalhos HTTP (esconde que é Express)
+app.use(helmet({
+  crossOriginResourcePolicy: false, // Necessário para permitir carregar arquivos estáticos
+}));
+
+// 2. CORS
 app.use(cors({
   origin: '*', 
-  // ADICIONADO: 'PATCH' para as propinas e 'OPTIONS' para o navegador validar a conexão
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+
+// 3. Rate Limit: Evita ataques de força bruta e negação de serviço (DoS)
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // Janela de 15 minutos
+  max: 100, // Limite de 100 pedidos por IP a cada 15 minutos
+  message: { erro: "Muitas requisições vindas deste IP. Tente novamente mais tarde." }
+});
+app.use('/api/', limiter); // Aplica apenas nas rotas de API (deixa os arquivos estáticos livres)
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // --- ARQUIVOS ESTÁTICOS ---
-// Mantendo seu padrão: o front acessa via http://localhost:5000/files/matriculas/arquivo.pdf
 app.use('/files', express.static(path.join(__dirname, 'uploads')));
 app.use('/comprovativos', express.static(path.join(__dirname, 'uploads/comprovativos')));
 
