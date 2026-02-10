@@ -4,9 +4,16 @@ const bcrypt = require("bcryptjs");
 const { Resend } = require('resend');
 const crypto = require('crypto');
 const { Op } = require("sequelize");
+const nodemailer = require('nodemailer');
 
 // 1. APENAS ESTA CONFIGURAÇÃO DE ENVIO (RESEND)
-const resend = new Resend(process.env.RESEND_API_KEY);
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER, // Ex: hinstec.suporte@gmail.com
+    pass: process.env.EMAIL_PASS  // Sua "Senha de App" do Google
+  }
+});
 
 // --- LOGIN ---
 exports.login = async (req, res) => {
@@ -83,6 +90,7 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
 
     res.json({ mensagem: "Senha alterada com sucesso!" });
   } catch (e) {
+    console.error("Erro ao alterar senha:", e);
     res.status(500).json({ erro: "Erro interno ao processar." });
   }
 };
@@ -92,7 +100,6 @@ exports.esqueciSenha = async (req, res) => {
   try {
     const { email } = req.body;
     
-    // 1. Busca ignorando maiúsculas/minúsculas
     const usuario = await Usuario.findOne({ 
       where: { 
         email: { [Op.iLike]: email.trim() } 
@@ -100,44 +107,44 @@ exports.esqueciSenha = async (req, res) => {
     });
 
     if (!usuario) {
-      console.log("E-mail não encontrado no banco:", email);
       return res.status(404).json({ erro: "E-mail não encontrado." });
     }
 
-    // 2. Gera Token e Validade
     const token = crypto.randomBytes(20).toString('hex');
-    const expira = new Date(Date.now() + 3600000); // 1 hora a partir de agora
+    const expira = new Date(Date.now() + 3600000); // 1 hora
 
-    // 3. Atribuição direta e salvamento manual
     usuario.reset_token = token;
     usuario.reset_expires = expira;
-    
     await usuario.save(); 
-    console.log("Token gerado e salvo para:", email);
 
-    // 4. Link e Envio
+    // Link apontando corretamente para o seu Frontend na Vercel
     const link = `https://ubuntu-web-solution-sige-hila.vercel.app/redefinir-senha/${token}`; 
 
-    const { error } = await resend.emails.send({
-      from: 'Hinstec Suporte <onboarding@resend.dev>',
+    // --- ENVIO USANDO NODEMAILER (GMAIL) ---
+    const mailOptions = {
+      from: `"Hinstec Suporte" <${process.env.EMAIL_USER}>`,
       to: email.trim(),
       subject: 'Recuperação de Senha - Hinstec',
       html: `
-        <div style="font-family: sans-serif; padding: 20px;">
-          <h2>Hinstec - Recuperação</h2>
-          <p>Clique no botão para redefinir a sua senha:</p>
-          <a href="${link}" style="background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Redefinir Senha</a>
+        <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+          <h2 style="color: #003366;">Hinstec - Instituto Politécnico</h2>
+          <p>Olá, você solicitou a recuperação de senha.</p>
+          <p>Clique no botão abaixo para criar uma nova senha. Este link expira em 1 hora.</p>
+          <div style="text-align: center; margin: 30px 0;">
+            <a href="${link}" style="background-color: #003366; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-weight: bold;">Redefinir Minha Senha</a>
+          </div>
+          <p style="font-size: 12px; color: #666;">Se você não solicitou isso, ignore este e-mail.</p>
         </div>
       `
-    });
+    };
 
-    if (error) throw error;
-
-    res.json({ mensagem: "E-mail de recuperação enviado!" });
+    await transporter.sendMail(mailOptions);
+    
+    res.json({ mensagem: "E-mail de recuperação enviado com sucesso!" });
 
   } catch (error) {
-    console.error("Erro crítico no esqueciSenha:", error);
-    res.status(500).json({ erro: "Erro interno ao processar pedido." });
+    console.error("Erro no envio de e-mail:", error);
+    res.status(500).json({ erro: "Falha ao enviar e-mail. Tente novamente mais tarde." });
   }
 };
 
@@ -146,7 +153,7 @@ exports.redefinirSenha = async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
 
-    console.log("Tentando redefinir senha com o token:", token);
+   // console.log("Tentando redefinir senha com o token:", token);
 
     const usuario = await Usuario.findOne({
       where: {
@@ -176,7 +183,7 @@ exports.redefinirSenha = async (req, res) => {
     
     await usuario.save();
 
-    console.log("Senha alterada com sucesso para o usuário:", usuario.username);
+    //console.log("Senha alterada com sucesso para o usuário:", usuario.username);
     res.json({ mensagem: "Senha redefinida com sucesso! Faça login." });
 
   } catch (error) {
