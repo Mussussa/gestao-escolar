@@ -23,6 +23,9 @@ const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-
 const app = express();
 
 
+
+
+
 app.set('trust proxy', 1);
 // --- SEGURANÇA E MIDDLEWARES ---
 
