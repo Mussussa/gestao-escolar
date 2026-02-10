@@ -24,6 +24,8 @@ const MeusPagamentos = () => {
     buscarPagamentos();
   }, []);
 
+  
+
  const baixarRecibo = (url) => {
     if (!url) return alert("Recibo indisponível.");
 
