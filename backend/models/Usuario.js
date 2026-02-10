@@ -67,10 +67,14 @@ module.exports = (sequelize) => {
         defaultValue: false,
       },
       alunoId: { type: DataTypes.UUID, allowNull: true },
-      email:{ 
-        type: DataTypes.STRING,
-        allowNull: false
-      },
+email: { 
+  type: DataTypes.STRING,
+  allowNull: false,
+  unique: true, // <--- ADICIONAR ISTO
+  validate: {
+    isEmail: true // Garante que é um formato de e-mail válido
+  }
+},
       reset_token: {
         type: DataTypes.STRING,
         allowNull: true

@@ -44,172 +44,94 @@ const Inscricao = () => {
     return regexSenha.test(senha);
   };
 
-  const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMensagem({ tipo: "", texto: "" });
 
-    // --- VALIDAÇÃO MANUAL NO FRONT-END ---
+    // --- FUNÇÕES AUXILIARES ---
+    const validarContactoMZ = (num) => {
+      // Aceita: 82, 83, 84, 85, 86, 87 seguido de 7 digitos. Aceita prefixo +258 ou 258 opcional.
+      const regexMZ = /^(\+258|258)?(8[2-7])\d{7}$/;
+      return regexMZ.test(num.replace(/\s/g, ""));
+    };
 
-    // 1. Validar Nome (mínimo 2 palavras)
+    // --- 1. VALIDAÇÃO DE CAMPOS DE TEXTO ---
+
+    // Nome
     if (formData.nome.trim().split(" ").length < 2) {
       setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "Por favor, insira o seu nome completo.",
-      });
+      return setMensagem({ tipo: "erro", texto: "Por favor, insira o seu nome completo." });
     }
 
-    // Validação Senha Forte
+    // Username
+    const usernameRegex = /^[a-zA-Z0-9_]+$/;
+    if (!usernameRegex.test(formData.username)) {
+      setLoading(false);
+      return setMensagem({ tipo: "erro", texto: "O usuário só pode conter letras, números e _." });
+    }
+
+    // Senha Forte
     if (!validarSenhaForte(formData.senha)) {
       setLoading(false);
       return setMensagem({ 
         tipo: "erro", 
-        texto: "Senha fraca! Use pelo menos 8 caracteres, uma letra maiúscula e um número." 
-      });
-    }    
-
-    
-
-    // 2. Validar Username (sem espaços e caracteres especiais)
-    const usernameRegex = /^[a-zA-Z0-9_]+$/;
-    if (!usernameRegex.test(formData.username)) {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto:
-          "O nome de usuário só pode conter letras, números e sublinhados (_).",
+        texto: "A senha deve ter 8+ caracteres, uma maiúscula e um número." 
       });
     }
 
-    // 3. Validar Contactos (apenas números e caracteres de telefone)
-    const phoneRegex = /^[0-9+ ]+$/;
-    if (
-      !phoneRegex.test(formData.contacto) ||
-      !phoneRegex.test(formData.telefone_emergencia)
-    ) {
+    // Contactos (Moçambique)
+    if (!validarContactoMZ(formData.contacto)) {
       setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "Os números de contacto devem conter apenas algarismos.",
-      });
+      return setMensagem({ tipo: "erro", texto: "Contacto inválido! Use um número Vodacom, Movitel ou Tmcel." });
     }
 
-    // 4. Validar PDF (Tipo e Tamanho)
+    if (!validarContactoMZ(formData.telefone_emergencia)) {
+      setLoading(false);
+      return setMensagem({ tipo: "erro", texto: "O telefone de emergência deve ser um número válido de Moçambique." });
+    }
+
+    // --- 2. VALIDAÇÃO DE ARQUIVO (PDF) ---
     if (!arquivo) {
       setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "É obrigatório anexar o documento de candidatura (PDF).",
-      });
+      return setMensagem({ tipo: "erro", texto: "É obrigatório anexar o documento (PDF)." });
     }
 
     if (arquivo.type !== "application/pdf") {
       setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "Formato inválido! O arquivo deve ser obrigatoriamente um PDF.",
-      });
+      return setMensagem({ tipo: "erro", texto: "Formato inválido! O arquivo deve ser PDF." });
     }
 
     const tamanhoMaximo = 5 * 1024 * 1024; // 5MB
     if (arquivo.size > tamanhoMaximo) {
       setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "O arquivo é muito pesado. O limite máximo é 5MB.",
-      });
+      return setMensagem({ tipo: "erro", texto: "Arquivo muito grande. Máximo 5MB." });
     }
 
-    // --- VALIDAÇÃO DE SENHA FORTE ---
-    if (!validarSenhaForte(formData.senha)) {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto:
-          "A senha deve ter pelo menos 8 caracteres, incluir uma letra maiúscula e um número.",
-      });
-    }
-
-    const validarContactoMZ = (contacto) => {
-      // Aceita: 821234567, 841234567, +258841234567, 258851234567
-      const regexMZ = /^(\+258|258)?(8[2-7])\d{7}$/;
-      return regexMZ.test(contacto.replace(/\s/g, "")); // Remove espaços antes de testar
-    };
-
-    // Dentro do seu handleSubmit:
-    if (!validarContactoMZ(formData.contacto)) {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto:
-          "Contacto inválido! Insira um número válido de Moçambique (ex: 84XXXXXXX).",
-      });
-    }
-
-    // --- VALIDAÇÃO DO PDF ---
-    if (!arquivo) {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto:
-          "Atenção: Você não selecionou o PDF! Por favor, anexe o seu documento de candidatura.",
-      });
-    }
-
-    // Verifica se é PDF mesmo
-    if (arquivo.type !== "application/pdf") {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto:
-          "O arquivo selecionado não é um PDF. Por favor, escolha um ficheiro .pdf",
-      });
-    }
-
-    if (!validarContactoMZ(formData.telefone_emergencia)) {
-      setLoading(false);
-      return setMensagem({
-        tipo: "erro",
-        texto: "O contacto de emergência deve ser um número de Moçambique.",
-      });
-    }
-
-    // --- ENVIO DOS DADOS SE TUDO ESTIVER OK ---
+    // --- 3. ENVIO DOS DADOS ---
     const data = new FormData();
     Object.keys(formData).forEach((key) => data.append(key, formData[key]));
     data.append("documento", arquivo);
 
     try {
-      const response = await api.post("/matricula/inscrever", data, {
+      await api.post("/matricula/inscrever", data, {
         headers: { "Content-Type": "multipart/form-data" },
       });
       setMensagem({
         tipo: "sucesso",
-        texto: "Inscrição enviada! Estamos a validar os seus documentos.",
+        texto: "Inscrição enviada com sucesso! Redirecionando...",
       });
       setTimeout(() => (window.location.href = "/login"), 3000);
     } catch (error) {
       let mensagemErro = "Erro ao enviar inscrição";
-
+      
       if (error.response?.data?.erro) {
         const erroRaw = error.response.data.erro;
-
-        // Tradutor de erros comuns do Joi
-        if (erroRaw.includes('"senha" length must be at least 6')) {
-          mensagemErro = "A senha deve ter pelo menos 6 caracteres.";
-        } else if (erroRaw.includes('"username"')) {
-          mensagemErro =
-            "O nome de usuário deve conter apenas letras e números.";
-        } else if (erroRaw.includes('"email"')) {
-          mensagemErro = "Insira um endereço de e-mail válido.";
-        } else if (erroRaw.includes('"contacto"')) {
-          mensagemErro = "O contacto deve ser um número de Moçambique válido.";
-        } else {
-          mensagemErro = erroRaw; // Se não for um dos acima, mostra o que veio
-        }
+        // Mapeamento de erros do Backend
+        if (erroRaw.includes("username")) mensagemErro = "Este nome de usuário já existe.";
+        else if (erroRaw.includes("email")) mensagemErro = "Este email já está cadastrado.";
+        else mensagemErro = erroRaw;
       }
-
       setMensagem({ tipo: "erro", texto: mensagemErro });
     } finally {
       setLoading(false);
