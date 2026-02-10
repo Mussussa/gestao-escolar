@@ -24,9 +24,26 @@ const MeusPagamentos = () => {
     buscarPagamentos();
   }, []);
 
-  const baixarRecibo = (url) => {
-    const baseUrl = "http://localhost:5000"; 
-    window.open(`${baseUrl}${url}`, '_blank');
+  
+
+ const baixarRecibo = (url) => {
+    if (!url) return alert("Recibo indisponível.");
+
+    // URL do seu Backend no Render (onde estão os arquivos antigos)
+    // ATENÇÃO: Não use barra / no final aqui
+    const BACKEND_URL = "https://ubuntu-web-solution-hila.onrender.com"; 
+
+    // CASO 1: Recibo Novo (Supabase)
+    // Se o link já começa com "http", abrimos direto.
+    if (url.startsWith("http") || url.startsWith("https")) {
+      window.open(url, "_blank");
+    } 
+    // CASO 2: Recibo Antigo (Local)
+    // Se o link começa com "/", precisamos colocar o domínio do Render antes.
+    else {
+      // O resultado será: https://...onrender.com/comprovativos/recibo...
+      window.open(`${BACKEND_URL}${url}`, "_blank");
+    }
   };
 
   if (loading) return <div className="loader">Carregando histórico financeiro...</div>;

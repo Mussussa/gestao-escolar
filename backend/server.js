@@ -19,8 +19,9 @@ const app = express();
 
 // --- MIDDLEWARES ---
 app.use(cors({
-  origin: '*', // Para testes, permite qualquer origem. Em produção, coloque o link da Vercel.
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  origin: '*', 
+  // ADICIONADO: 'PATCH' para as propinas e 'OPTIONS' para o navegador validar a conexão
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
@@ -54,7 +55,7 @@ app.use("/validar", publicasRoutes);
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta http://localhost:${PORT}`);
+  console.log(`🚀 Servidor rodando na porta https://ubuntu-web-solution-sige-hila.vercel.app:${PORT}`);
   
   // CHAMADA DO JOB DE FATURAMENTO
   try {

@@ -242,7 +242,7 @@ exports.gerarFaturaAluno = async (req, res) => {
     const anoAtual = hoje.getFullYear();
 
     // 2. CONFIGURAÇÃO DE FÉRIAS (Março e Janeiro incluídos como pediste)
-    const mesesDeFerias = ["Janeiro", "Dezembro"]; 
+    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; // Lista de meses de férias (ajuste conforme necessário)
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
     // --- O BLOQUEIO ---

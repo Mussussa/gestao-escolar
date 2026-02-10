@@ -37,18 +37,21 @@ const GestaoMatriculas = () => {
 
   useEffect(() => {
     if (mensagem.texto) {
-      const timer = setTimeout(() => setMensagem({ texto: "", tipo: "" }), 4000);
+      const timer = setTimeout(
+        () => setMensagem({ texto: "", tipo: "" }),
+        4000,
+      );
       return () => clearTimeout(timer);
     }
   }, [mensagem]);
 
   // --- LÓGICA DE PULOS (AUTOFOCUS) ---
-const handleInput = (e, index) => {
+  const handleInput = (e, index) => {
     const val = e.target.value.toUpperCase();
-    
+
     // Criamos a cópia do estado atual
     const novasCelulas = [...celulas];
-    
+
     // Se o valor for vazio (apagado), atualizamos o estado
     if (val === "") {
       novasCelulas[index] = "";
@@ -96,7 +99,7 @@ const handleInput = (e, index) => {
     const referenciaFinal = `${parte1}.${parte2}.${parte3}`;
 
     const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
-    
+
     if (!regexReferencia.test(referenciaFinal)) {
       alert("Por favor, preencha todos os campos da referência.");
       return;
@@ -138,7 +141,9 @@ const handleInput = (e, index) => {
   return (
     <>
       {mensagem.texto && (
-        <div className={`alerta-sistema ${mensagem.tipo}`}>{mensagem.texto}</div>
+        <div className={`alerta-sistema ${mensagem.tipo}`}>
+          {mensagem.texto}
+        </div>
       )}
 
       <div className="admin-container">
@@ -158,9 +163,9 @@ const handleInput = (e, index) => {
                 <td>
                   {user.aluno?.documento_url && (
                     <a
-                      href={`http://localhost:5000/files/${user.aluno.documento_url.replace(/\\/g, "/").replace("uploads/", "")}`}
+                      href={user.aluno.documento_url} // <--- USA A URL DIRETA DO SUPABASE
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="btn-pdf"
                     >
                       📄 Abrir PDF
@@ -170,8 +175,21 @@ const handleInput = (e, index) => {
 
                 <td>
                   {editandoId === user.aluno?.id ? (
-                    <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
-                      <div className="grid-inputs" style={{ display: "flex", gap: "2px", alignItems: "center" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "5px",
+                        alignItems: "center",
+                      }}
+                    >
+                      <div
+                        className="grid-inputs"
+                        style={{
+                          display: "flex",
+                          gap: "2px",
+                          alignItems: "center",
+                        }}
+                      >
                         {/* Renderiza os 18 inputs usando o array de estado */}
                         {celulas.map((valor, i) => (
                           <React.Fragment key={i}>
@@ -182,21 +200,57 @@ const handleInput = (e, index) => {
                               value={valor}
                               onChange={(e) => handleInput(e, i)}
                               onKeyDown={(e) => handleKeyDown(e, i)}
-                              style={{ width: "20px", textAlign: "center", textTransform: "uppercase" }}
+                              style={{
+                                width: "20px",
+                                textAlign: "center",
+                                textTransform: "uppercase",
+                              }}
                             />
                             {/* Adiciona o ponto visual nos lugares certos */}
-                            {(i === 7 || i === 11) && <span style={{ fontWeight: "bold" }}>.</span>}
+                            {(i === 7 || i === 11) && (
+                              <span style={{ fontWeight: "bold" }}>.</span>
+                            )}
                           </React.Fragment>
                         ))}
                       </div>
-                      
-                      <button onClick={() => confirmarAprovacao(user.aluno.id)} className="btn-ok">OK</button>
-                      <button onClick={() => { setEditandoId(null); setCelulas(Array(18).fill("")); }} className="btn-cancel">X</button>
+
+                      <button
+                        onClick={() => confirmarAprovacao(user.aluno.id)}
+                        className="btn-ok"
+                      >
+                        OK
+                      </button>
+                      <button
+                        onClick={() => {
+                          setEditandoId(null);
+                          setCelulas(Array(18).fill(""));
+                        }}
+                        className="btn-cancel"
+                      >
+                        X
+                      </button>
                     </div>
                   ) : (
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <button className="btn-validar" onClick={() => setEditandoId(user.aluno.id)}>✅ Validar</button>
-                      <button className="btn-rejeitar" onClick={() => rejeitarCandidato(user.aluno.id)} style={{ backgroundColor: "#dc3545", color: "#fff", border: "none", padding: "8px 12px", borderRadius: "4px" }}>❌ Rejeitar</button>
+                      <button
+                        className="btn-validar"
+                        onClick={() => setEditandoId(user.aluno.id)}
+                      >
+                        ✅ Validar
+                      </button>
+                      <button
+                        className="btn-rejeitar"
+                        onClick={() => rejeitarCandidato(user.aluno.id)}
+                        style={{
+                          backgroundColor: "#dc3545",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        ❌ Rejeitar
+                      </button>
                     </div>
                   )}
                 </td>
@@ -210,14 +264,18 @@ const handleInput = (e, index) => {
         <h2>📊 Distribuição por Turma</h2>
         {turmasAlocadas.map((turma) => (
           <div key={turma.id} className="turma-section">
-            <h3>{turma.nome} ({turma.vagas_ocupadas}/{turma.vagas})</h3>
+            <h3>
+              {turma.nome} ({turma.vagas_ocupadas}/{turma.vagas})
+            </h3>
             <table className="admin-table">
               <tbody>
                 {turma.alunos?.map((aluno) => (
                   <tr key={aluno.id}>
                     <td>{aluno.nome}</td>
                     <td>{aluno.curso}</td>
-                    <td><button className="btn-remanejar">🔄 Mover</button></td>
+                    <td>
+                      <button className="btn-remanejar">🔄 Mover</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
