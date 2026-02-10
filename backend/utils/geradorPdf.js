@@ -64,7 +64,7 @@ exports.gerarReciboOficial = (pagamento, aluno) => {
       });
 
       // --- DESENHO DO PDF (Mantido igual) ---
-      const linkValidacao = `https://ubuntu-web-solution-sige-hila.vercel.app/validar/${pagamento.referencia}`;
+      const linkValidacao = `https://ubuntu-web-solution-hila.onrender.com/validar/${pagamento.referencia}`;
       const qrCodeDataUrl = await QRCode.toDataURL(linkValidacao, { margin: 1 });
 
       const valorTotal = parseFloat(pagamento.valor_pago);
