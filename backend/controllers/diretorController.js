@@ -265,7 +265,8 @@ exports.salvarDisciplinas = async (req, res) => {
         const [novaDisciplina] = await Disciplina.findOrCreate({
           where: { 
             nome: dispData.nome, 
-            cursoId: cursoId 
+            cursoId: cursoId ,
+            vocacional: dispData.vocacional
           },
           defaults: { 
             ...dispData, 

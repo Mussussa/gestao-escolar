@@ -34,6 +34,7 @@ const DiretorDashboard = () => {
     carga_horaria: "",
     aulas_planejadas: "",
     tipo: "Geral",
+    vocacional: "4",
   });
 
   const [formProfessor, setFormProfessor] = useState({
@@ -276,6 +277,20 @@ const DiretorDashboard = () => {
             }
           />
           <select
+            value={novaDisciplina.vocacional}
+            onChange={(e) =>
+              setNovaDisciplina({
+                ...novaDisciplina,
+                vocacional: e.target.value,
+              })
+            }
+            title="Nível Vocacional"
+          >
+            <option value="4">CV4</option>
+            <option value="5">CV5</option>
+            <option value="6">CV6</option>
+          </select>
+          <select
             value={novaDisciplina.tipo}
             onChange={(e) =>
               setNovaDisciplina({ ...novaDisciplina, tipo: e.target.value })
@@ -296,7 +311,7 @@ const DiretorDashboard = () => {
         <ul className="lista-items-temp">
           {disciplinas.map((d, index) => (
             <li key={index} className="item-temp">
-              {d.nome} - {d.carga_horaria}h |{" "}
+              <strong>CV{d.vocacional}</strong> - {d.nome} - {d.carga_horaria}h |{" "}
               <strong>{d.aulas_planejadas} aulas</strong> ({d.tipo})
               <button
                 className="btn-remove-small"

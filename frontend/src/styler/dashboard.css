@@ -188,6 +188,10 @@
   font-weight: 700;
   color: var(--primary-color);
   display: block;
+  word-wrap: break-word;       /* Quebra palavras longas se necessário */
+  overflow-wrap: break-word;   /* Compatibilidade moderna */
+  word-break: break-word;      /* Garante que não saia do limite do pai */
+  white-space: normal;
 }
 
 .horario {
