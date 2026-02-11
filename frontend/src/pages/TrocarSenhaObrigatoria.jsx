@@ -44,6 +44,7 @@ const TrocarSenhaObrigatoria = ({ onSucesso }) => {
       alert("Senha alterada com sucesso!");
       onSucesso();
     } catch (err) {
+      console.error("Erro ao trocar senha:", err);
       setErro(err.response?.data?.erro || "Erro ao trocar senha.");
     }
   };
