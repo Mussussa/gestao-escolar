@@ -46,16 +46,58 @@ exports.obterEstatisticasPropinas = async (req, res) => {
   try {
     await aplicarMultasProgressivas();
 
-    // CORREÇÃO: Usando 'status' e o valor 'matriculado' que existe no seu ENUM
+    // 1. RECEBER OS FILTROS DO FRONTEND
+    const { busca, turmaId, mes } = req.query;
+
+    // 2. DEFINIR O MÊS (Igual à lista: usa o filtro ou o mês atual)
+    const mesAtual = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
+    // Capitaliza a primeira letra (janeiro -> Janeiro)
+    const mesDefault = mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1);
+    const mesParaFiltrar = mes || mesDefault;
+
+    // 3. CRIAR O FILTRO DE ALUNO (Para o Card "Matriculados" e para filtrar pagamentos por nome)
+    const whereAluno = { status: "doc_aprovado" };
+    
+    // Se digitou nome, filtra
+    if (busca) {
+      whereAluno.nome = { [Op.iLike]: `%${busca}%` };
+    }
+    // Se selecionou turma, filtra
+    if (turmaId) {
+      whereAluno.turmaId = turmaId;
+    }
+
+    // 4. CONTAGEM 1: Total de Alunos (Respeitando a busca e a turma)
     const totalMatriculados = await Aluno.count({
-      where: { status: "doc_aprovado" },
+      where: whereAluno,
     });
 
-    const pagaram = await Pagamento.count({ where: { status: "pago" } });
-    const emAtraso = await Pagamento.count({ where: { status: "atrasado" } });
-    const pendentes = await Pagamento.count({ where: { status: "pendente" } });
+    // 5. CONTAGEM 2, 3 e 4: Pagamentos (Respeitando a busca, a turma E O MÊS)
+    // Precisamos fazer um JOIN com a tabela de Alunos para filtrar pelo nome/turma
+    const contarPagamentos = async (statusPagamento) => {
+      return await Pagamento.count({
+        where: { 
+          status: statusPagamento,
+          mes: mesParaFiltrar // Filtra apenas o mês selecionado
+        },
+        include: [
+          {
+            model: Aluno,
+            as: "aluno", // Verifique se no seu model está 'aluno' ou 'Aluno'
+            where: whereAluno, // AQUI ESTÁ O SEGREDO: Só conta se o aluno passar no filtro
+            required: true // Inner Join (só conta pagamentos de alunos encontrados)
+          }
+        ]
+      });
+    };
 
+    const pagaram = await contarPagamentos("pago");
+    const emAtraso = await contarPagamentos("atrasado");
+    const pendentes = await contarPagamentos("pendente");
+
+    // 6. RETORNO DOS DADOS
     res.json({
+      mesReferencia: mesParaFiltrar, // Útil para mostrar no frontend
       totalMatriculados,
       pagaram,
       emAtraso,
@@ -65,11 +107,11 @@ exports.obterEstatisticasPropinas = async (req, res) => {
           ? ((pagaram / totalMatriculados) * 100).toFixed(1)
           : 0,
     });
+
   } catch (error) {
     console.error("Erro ao obter estatísticas financeiras:", error);
     res.status(500).json({
       erro: "Erro ao carregar estatísticas financeiras.",
-      mensagem: "Erro ao carregar estatísticas financeiras.",
     });
   }
 };
