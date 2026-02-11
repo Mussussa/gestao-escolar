@@ -9,20 +9,51 @@ const GradeHorarios = ({ turmas, professores }) => {
   const [loading, setLoading] = useState(false);
   const [mensagem, setMensagem] = useState("");
 
-  const diasSemana = [
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
-  ];
-  const tempos = [1, 2, 3, 4, 5, 6];
+  // --- ALTERAÇÃO 1: Estados Dinâmicos em vez de constantes fixas ---
+  const [diasSemana, setDiasSemana] = useState([]);
+  const [tempos, setTempos] = useState([]);
+  const [regimeAtual, setRegimeAtual] = useState(""); // Para controlar a exibição visual
 
   const [editandoSlot, setEditandoSlot] = useState(null);
   const [dadosSlot, setDadosSlot] = useState({
     disciplinaId: "",
     professorId: "",
   });
+
+  // --- ALTERAÇÃO 2: Lógica para definir os dias e tempos baseado no Regime/Turno ---
+  const configurarGrade = (turmaObj) => {
+    // Tenta pegar o regime do objeto curso (se o backend enviou no include) ou define padrão
+    const regime = turmaObj.curso?.regime || "Laboral";
+    const turno = turmaObj.turno || "Manhã";
+    
+    setRegimeAtual(regime);
+
+    // Normaliza para evitar erros de maiúsculas/minúsculas
+    const regimeNorm = regime.toLowerCase();
+    const turnoNorm = turno.toLowerCase();
+
+    if (regimeNorm.includes("semi") || regimeNorm.includes("sábado")) {
+      // CONFIGURAÇÃO SEMI-PRESENCIAL
+      setDiasSemana(["Sábado", "Domingo"]);
+      setTempos([1, 2, 3, 4]); // Geralmente 4 blocos grandes
+    } else {
+      // CONFIGURAÇÃO REGULAR (Segunda a Sexta)
+      setDiasSemana([
+        "Segunda-feira",
+        "Terça-feira",
+        "Quarta-feira",
+        "Quinta-feira",
+        "Sexta-feira",
+      ]);
+
+      // Ajuste de tempos para o Noturno (Pós-Laboral costuma ter menos tempos)
+      if (turnoNorm.includes("noite") || turnoNorm.includes("pós")) {
+        setTempos([1, 2, 3, 4]);
+      } else {
+        setTempos([1, 2, 3, 4, 5, 6]);
+      }
+    }
+  };
 
   useEffect(() => {
     if (!turmaSelecionada) return;
@@ -33,8 +64,11 @@ const GradeHorarios = ({ turmas, professores }) => {
         const turmaObj = turmas.find((t) => t.id === turmaSelecionada);
         if (!turmaObj) return;
 
+        // --- CHAMA A CONFIGURAÇÃO DINÂMICA AQUI ---
+        configurarGrade(turmaObj);
+
         // Verificação de segurança
-        if (!turmaObj || !turmaObj.cursoId) {
+        if (!turmaObj.cursoId) {
           console.warn("A turma selecionada não possui um cursoId válido.");
           return;
         }
@@ -62,7 +96,6 @@ const GradeHorarios = ({ turmas, professores }) => {
     return horarios.filter((h) => h.disciplinaId === disciplinaId).length;
   };
 
-  // FUNÇÃO NOVA: Abre o modal já com os dados atuais da célula
   const handleAbrirEdicao = (dia, tempo) => {
     const aulaExistente = horarios.find(
       (h) => h.dia_semana === dia && h.ordem_tempo === tempo,
@@ -89,7 +122,6 @@ const GradeHorarios = ({ turmas, professores }) => {
         <div className="celula-cheia">
           <strong>{aula.disciplina?.nome}</strong>
           <small>{aula.professor?.nome}</small>
-          {/* Mostra a hora calculada pelo backend no cantinho */}
           <span className="hora-tag">{aula.hora_inicio?.substring(0, 5)}</span>
         </div>
       );
@@ -97,33 +129,37 @@ const GradeHorarios = ({ turmas, professores }) => {
     return <span className="celula-vazia">+ Adicionar</span>;
   };
 
-const handleSalvarSlot = async () => {
-    // 1. Limpa qualquer mensagem anterior
-    setMensagem(""); 
-    
+  const handleSalvarSlot = async () => {
+    setMensagem("");
+
     if (!dadosSlot.disciplinaId || !dadosSlot.professorId) {
       setMensagem("⚠️ Selecione Disciplina e Professor.");
-      // Opcional: Auto-limpar após 3s para sumir o alerta igual ao dashboard
       setTimeout(() => setMensagem(""), 3000);
       return;
     }
 
-    const turmaObj = turmas.find(t => t.id === turmaSelecionada);
-    const disciplinaAlvo = disciplinasDoCurso.find(d => d.id === dadosSlot.disciplinaId);
+    const turmaObj = turmas.find((t) => t.id === turmaSelecionada);
+    const disciplinaAlvo = disciplinasDoCurso.find(
+      (d) => d.id === dadosSlot.disciplinaId,
+    );
 
-    // Validação de Carga Horária
     if (disciplinaAlvo) {
       const usadas = getAulasAlocadas(disciplinaAlvo.id);
       const aulaExistenteNestaCelula = horarios.find(
-         h => h.dia_semana === editandoSlot.dia && h.ordem_tempo === editandoSlot.tempo
+        (h) =>
+          h.dia_semana === editandoSlot.dia && h.ordem_tempo === editandoSlot.tempo,
       );
-      
-      let contagemReal = (aulaExistenteNestaCelula && aulaExistenteNestaCelula.disciplinaId === disciplinaAlvo.id) 
-        ? usadas 
-        : usadas + 1;
+
+      let contagemReal =
+        aulaExistenteNestaCelula &&
+        aulaExistenteNestaCelula.disciplinaId === disciplinaAlvo.id
+          ? usadas
+          : usadas + 1;
 
       if (contagemReal > disciplinaAlvo.carga_horaria) {
-        setMensagem(`⚠️ Erro: Limite de ${disciplinaAlvo.carga_horaria}h excedido.`);
+        setMensagem(
+          `⚠️ Erro: Limite de ${disciplinaAlvo.carga_horaria}h excedido.`,
+        );
         setTimeout(() => setMensagem(""), 3000);
         return;
       }
@@ -136,27 +172,29 @@ const handleSalvarSlot = async () => {
         ordem_tempo: editandoSlot.tempo,
         periodo: turmaObj?.turno || "Manhã",
         disciplinaId: dadosSlot.disciplinaId,
-        professorId: dadosSlot.professorId
+        professorId: dadosSlot.professorId,
       };
 
       const res = await api.post("/diretor/horarios", payload);
-
       const horarioSalvo = res.data.horario;
 
-      setHorarios(prev => [
-        ...prev.filter(h => !(h.dia_semana === editandoSlot.dia && h.ordem_tempo === editandoSlot.tempo)),
-        horarioSalvo
+      setHorarios((prev) => [
+        ...prev.filter(
+          (h) =>
+            !(
+              h.dia_semana === editandoSlot.dia &&
+              h.ordem_tempo === editandoSlot.tempo
+            ),
+        ),
+        horarioSalvo,
       ]);
 
-      // 2. Feedback de Sucesso (Igual ao Dashboard)
       setMensagem("✅ Horário atualizado com sucesso!");
       setTimeout(() => setMensagem(""), 3000);
 
       setEditandoSlot(null);
       setDadosSlot({ disciplinaId: "", professorId: "" });
-      
     } catch (err) {
-      // 3. Feedback de Erro (Igual ao Dashboard)
       setMensagem("❌ " + (err.response?.data?.erro || "Erro ao salvar."));
       setTimeout(() => setMensagem(""), 3000);
     }
@@ -175,7 +213,7 @@ const handleSalvarSlot = async () => {
           <option value="">-- Selecione --</option>
           {turmas.map((t) => (
             <option key={t.id} value={t.id}>
-              {t.nome} ({t.turno})
+              {t.nome} ({t.turno}) - {t.curso?.regime || "Laboral"}
             </option>
           ))}
         </select>
@@ -198,9 +236,22 @@ const handleSalvarSlot = async () => {
             <tbody>
               {tempos.map((tempo) => (
                 <tr key={tempo}>
+                  {/* --- ALTERAÇÃO 3: Visualização Condicional do Label de Tempo --- */}
                   <td className="tempo-label">
-                    <strong>{tempo}º Tempo</strong>
+                    {regimeAtual.toLowerCase().includes("semi") ? (
+                       <div className="bloco-info">
+                         <strong>Bloco {tempo}</strong>
+                         <small style={{display: 'block', fontSize: '11px', color: '#666', marginTop: '4px'}}>
+                           {tempo === 1 ? "08:00 - 10:00" :
+                            tempo === 2 ? "10:15 - 12:15" :
+                            tempo === 3 ? "13:00 - 15:00" : "15:15 - 17:15"}
+                         </small>
+                       </div>
+                    ) : (
+                       <strong>{tempo}º Tempo</strong>
+                    )}
                   </td>
+                  
                   {diasSemana.map((dia) => (
                     <td
                       key={`${dia}-${tempo}`}

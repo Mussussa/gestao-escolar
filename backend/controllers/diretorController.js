@@ -47,15 +47,18 @@ exports.obtercurso = async (req, res) => {
 
 
 // turmas
+// Alteração na função obterturmas
 exports.obterturmas = async (req, res) => {
   try {
-    // Busca todas as turmas cadastradas no banco
     const turmas = await Turma.findAll({
-      attributes: ['id', 'nome' , 'turno' , 'cursoId'], // Retorna apenas o que é necessário
-      order: [['nome', 'ASC']]    // Organiza por ordem alfabética
+      attributes: ['id', 'nome', 'turno', 'cursoId'],
+      // ADICIONE ISTO: Incluir o Curso para saber o REGIME
+      include: [
+        { model: Curso, as: 'curso', attributes: ['nome', 'regime'] }
+      ],
+      order: [['nome', 'ASC']]
     });
 
-    // Se não houver turmas, retorna array vazio para evitar erro no Frontend
     if (!turmas || turmas.length === 0) {
       return res.status(200).json([]);
     }
