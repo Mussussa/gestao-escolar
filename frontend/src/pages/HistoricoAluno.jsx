@@ -3,21 +3,21 @@ import api from "../api/api";
 import "../styler/historico.css";
 
 const HistoricoAluno = () => {
+  // --- Estados Principais ---
   const [busca, setBusca] = useState("");
   const [alunos, setAlunos] = useState([]);
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // --- NOVOS ESTADOS PARA REGULARIZAÇÃO ---
+  // --- Estados do Modal de Regularização ---
   const [showModal, setShowModal] = useState(false);
   const [saldoDevedor, setSaldoDevedor] = useState(0);
   const [notasManuais, setNotasManuais] = useState([]);
   const [disciplinasModal, setDisciplinasModal] = useState([]); 
   const [loadingModal, setLoadingModal] = useState(false);
-  
-  // NOVO: Estado para o filtro vocacional dentro do modal
   const [filtroVocacional, setFiltroVocacional] = useState("Todos");
 
+  // --- 1. Função de Pesquisa ---
   const pesquisar = async () => {
     if (!busca) return;
     setLoading(true);
@@ -32,6 +32,7 @@ const HistoricoAluno = () => {
     }
   };
 
+  // --- 2. Abrir Modal e Carregar Grade ---
   const abrirModalRegularizacao = async () => {
     if (!alunoSelecionado) return;
     setLoadingModal(true);
@@ -42,7 +43,7 @@ const HistoricoAluno = () => {
       setDisciplinasModal(res.data);
       setSaldoDevedor(0);
       setNotasManuais([]);
-      setFiltroVocacional("Todos"); // Reseta o filtro ao abrir
+      setFiltroVocacional("Todos"); 
       setShowModal(true);
     } catch (err) {
       console.error("Erro ao carregar disciplinas:", err);
@@ -52,6 +53,7 @@ const HistoricoAluno = () => {
     }
   };
 
+  // --- 3. Manipular Input de Nota no Modal ---
   const handleNotaChange = (disciplinaId, valor) => {
     if (!disciplinaId) return;
     setNotasManuais((prev) => {
@@ -61,6 +63,7 @@ const HistoricoAluno = () => {
     });
   };
 
+  // --- 4. Salvar Regularização ---
   const salvarRegularizacao = async () => {
     try {
       const notasInvalidas = notasManuais.some(
@@ -84,21 +87,21 @@ const HistoricoAluno = () => {
       }
 
       setShowModal(false);
-      pesquisar(); 
+      pesquisar(); // Atualiza a ficha após salvar
     } catch (err) {
       alert(err.response?.data?.erro || "Erro de conexão.");
     }
   };
 
-  // LÓGICA DE FILTRAGEM
+  // --- 5. Filtro do Modal ---
   const disciplinasFiltradas = disciplinasModal.filter(d => {
     if (filtroVocacional === "Todos") return true;
-    // Assume que o backend retorna d.vocacional como "4", "5" ou "6"
     return d.vocacional === filtroVocacional;
   });
 
   return (
     <div className="historico-container">
+      {/* HEADER DE BUSCA */}
       <header className="busca-header no-print">
         <h1>🎓 Secretaria: Consulta Acadêmica Integral</h1>
         <div className="search-bar">
@@ -116,6 +119,7 @@ const HistoricoAluno = () => {
       </header>
 
       <div className="main-content">
+        {/* SIDEBAR: LISTA DE ALUNOS */}
         <aside className="alunos-lista no-print">
           {alunos.length === 0 && (
             <p className="empty-msg">Nenhum aluno encontrado.</p>
@@ -135,11 +139,15 @@ const HistoricoAluno = () => {
           ))}
         </aside>
 
+        {/* ÁREA PRINCIPAL: FICHA DETALHADA */}
         <main className="ficha-detalhada">
           {alunoSelecionado ? (
             <div className="ficha-print">
-               {/* ... (CONTEÚDO DA FICHA MANTIDO IGUAL) ... */}
-               <div className="header-ficha">
+              <div className="watermark">SECRETARIA</div>
+              
+              {/* CABEÇALHO DA FICHA */}
+              <section className="bloco-info">
+                <div className="header-ficha">
                   <h2>Ficha de Rendimento Acadêmico</h2>
                   <div className="acoes-secretaria no-print">
                     <button
@@ -154,7 +162,70 @@ const HistoricoAluno = () => {
                     {alunoSelecionado.statusFinanceiro}
                   </span>
                 </div>
-               {/* ... RESTO DA FICHA ... */}
+
+                <div className="grid-info">
+                  <p><strong>Nome:</strong> {alunoSelecionado.nome}</p>
+                  <p><strong>Curso:</strong> {alunoSelecionado.curso}</p>
+                  <p><strong>ID Matrícula:</strong> {alunoSelecionado.id.substring(0, 8).toUpperCase()}</p>
+                </div>
+              </section>
+
+              {/* TABELA DE NOTAS */}
+              <section className="bloco-notas">
+                <h3>📊 Desempenho por Disciplina</h3>
+                <table className="tabela-notas">
+                  <thead>
+                    <tr>
+                      <th>Disciplina</th>
+                      <th>Avaliações Realizadas</th>
+                      <th>Média Final</th>
+                      <th>Situação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {alunoSelecionado.desempenhoAcademico.map((item, idx) => (
+                      <tr key={idx}>
+                        <td style={{ fontWeight: "600", wordWrap: "break-word", maxWidth: "250px" }}>
+                          {item.disciplina}
+                        </td>
+                        <td>
+                          <div className="notas-detalhe">
+                            {item.notas.map((n, i) => (
+                              <span key={i}>{n.valor}% ¦ </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="txt-center"><strong>{item.mediaFinal}%</strong></td>
+                        <td>
+                          <span className="status-tag" style={{ color: item.cor }}>
+                            {item.situacao}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+
+              {/* HISTÓRICO FINANCEIRO */}
+              <section className="bloco-financeiro">
+                <h3>💰 Histórico de Pagamentos</h3>
+                <div className="pagamentos-grid">
+                  {alunoSelecionado.pagamentos.slice(0, 12).map((pag) => (
+                    <div
+                      key={pag.id || `${pag.mes}${pag.ano}`}
+                      className={`pag-box ${pag.status}`}
+                    >
+                      <small>{pag.mes}</small>
+                      <strong>{pag.status === "pago" ? "✓" : "✗"}</strong>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <button className="btn-imprimir no-print" onClick={() => window.print()}>
+                🖨️ Gerar PDF / Imprimir
+              </button>
             </div>
           ) : (
             <div className="placeholder">
@@ -164,10 +235,10 @@ const HistoricoAluno = () => {
         </main>
       </div>
 
-      {/* --- MODAL ATUALIZADO --- */}
+      {/* --- MODAL COM SCROLL HORIZONTAL --- */}
       {showModal && (
         <div className="modal-overlay">
-          <div className="modal-content grande"> {/* Adicionei classe 'grande' */}
+          <div className="modal-content grande">
             <h2>Regularizar: {alunoSelecionado?.nome}</h2>
             
             <div className="modal-body">
@@ -183,6 +254,7 @@ const HistoricoAluno = () => {
 
               <hr />
 
+              {/* BARRA DE FILTROS */}
               <div className="cabecalho-filtro">
                 <strong>Grade Curricular:</strong>
                 <div className="filtros-botoes">
@@ -198,7 +270,7 @@ const HistoricoAluno = () => {
                 </div>
               </div>
 
-              {/* AQUI ESTÁ O SCROLL EM X */}
+              {/* CONTAINER COM SCROLL EM X */}
               <div className="scroll-container-x">
                 <div className="lista-disciplinas-horizontal">
                   {disciplinasFiltradas.map((d) => (
@@ -209,12 +281,12 @@ const HistoricoAluno = () => {
                         type="number"
                         min="0"
                         max="100"
-                        placeholder="Nota %"
+                        placeholder="%"
                         onChange={(e) => handleNotaChange(d.id, e.target.value)}
                       />
                     </div>
                   ))}
-                  {disciplinasFiltradas.length === 0 && <p>Nenhuma disciplina neste nível.</p>}
+                  {disciplinasFiltradas.length === 0 && <p>Nenhuma disciplina encontrada.</p>}
                 </div>
               </div>
             </div>
