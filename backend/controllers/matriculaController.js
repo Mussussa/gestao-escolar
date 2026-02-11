@@ -10,6 +10,7 @@ const {
   Pagamento,
   Disciplina,
   ConfiguracaoAvaliacao,
+    Presenca, // Para calcular faltas
   sequelize,
 } = require("../models");
 const { Op } = require("sequelize");

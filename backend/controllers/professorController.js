@@ -1,4 +1,4 @@
-const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Presenca, Op} = require("../models");
+const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Op} = require("../models");
 
 const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
 
