@@ -19,6 +19,8 @@ module.exports = (sequelize) => {
         primaryKey: true,
         allowNull: false,
       },
+
+      
       nome: {
         type: DataTypes.STRING,
         allowNull: false,
@@ -29,6 +31,11 @@ module.exports = (sequelize) => {
       tipo: {
         type: DataTypes.ENUM("Técnica", "Geral"),
         defaultValue: "Geral",
+      },
+      vocacional: {
+        type: DataTypes.ENUM("4" , "5" , "6"),
+        defaultValue: "4",
+        allowNull: false,
       },
       // Chaves estrangeiras (Devem ser UUID para bater com as outras tabelas)
       configuracaoId: {

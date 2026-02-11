@@ -202,21 +202,26 @@ const PainelProfessor = ({ professorId }) => {
           </h2>
         </div>
 
-        {selecao && (
-          <div className="info-selecao card-animado">
-            <div className="selecao-detalhes">
-              <span>
-                <strong>Turma:</strong> {selecao.turmaNome}
-              </span>
-              <span>
-                <strong>Disciplina:</strong> {selecao.discNome}
-              </span>
-            </div>
-            <button onClick={voltarAoHorario} className="btn-voltar">
-              <FaArrowLeft /> Voltar
-            </button>
-          </div>
-        )}
+  {selecao && (
+    <div className="info-selecao card-animado">
+      <div className="selecao-detalhes">
+        <span>
+          <strong>Turma:</strong> {selecao.turmaNome}
+        </span>
+        <span>
+          <strong style={{
+            wordWrap: 'break-word',
+            overflowWrap: 'break-word',
+            wordBreak: 'break-word',
+            whiteSpace: 'normal',
+          }}>Disciplina:</strong> {selecao.discNome}
+        </span>
+      </div>
+      <button onClick={voltarAoHorario} className="btn-voltar">
+        <FaArrowLeft /> Voltar
+      </button>
+    </div>
+  )}
       </header>
 
       {!selecao ? (

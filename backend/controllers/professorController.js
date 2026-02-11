@@ -1,4 +1,4 @@
-const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Op} = require("../models");
+const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Op} = require("../models");
 
 const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
 
@@ -13,8 +13,8 @@ exports.getMeusHorarios = async (req, res) => {
         { 
           model: Turma, 
           as: 'turma', 
-          attributes: ['nome', 'id', 'turno', 'cursoId'], // Traz cursoId
-          include: [{ model: Curso, as: 'curso', attributes: ['regime'] }] // Traz o regime
+          attributes: ['nome', 'id', 'turno', 'cursoId'],
+          include: [{ model: Curso, as: 'curso', attributes: ['regime'] }]
         },
         { model: Disciplina, as: 'disciplina', attributes: ['nome', 'id'] }
       ],
@@ -22,7 +22,13 @@ exports.getMeusHorarios = async (req, res) => {
     });
     res.json(horarios);
   } catch (e) {
-    res.status(400).json({ erro: e.message });
+    // IMPORTANTE: Logar o erro no console do Render para você ver o nome da coluna faltante
+    console.error("ERRO SQL HORARIOS:", e); 
+    res.status(400).json({ 
+      erro: "Falha na consulta ao banco", 
+      mensagem_real: e.message,
+      sql_error: e.parent?.message // Isso mostra o erro direto do Postgres
+    });
   }
 };
 
