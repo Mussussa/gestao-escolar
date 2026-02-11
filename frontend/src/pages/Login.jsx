@@ -76,7 +76,7 @@ const Login = () => {
               required
               placeholder="Digite seu username"
               disabled={loading}
-              autoComplete="none"
+              autoComplete="off"
             />
           </div>
 
@@ -91,7 +91,7 @@ const Login = () => {
               required
               placeholder="********"
               disabled={loading}
-              autoComplete="none"
+              autoComplete="off"
             />
           </div>
 

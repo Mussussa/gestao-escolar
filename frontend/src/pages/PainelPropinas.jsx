@@ -16,7 +16,7 @@ import {
 } from "react-icons/fa";
 import api from "../api/api";
 import "../styler/Propinas.css";
- import * as XLSX from "xlsx"; // Importa a biblioteca XLSX
+import * as XLSX from "xlsx"; // Importa a biblioteca XLSX
 
 const PainelPropinas = () => {
   const [estatisticas, setEstatisticas] = useState({
@@ -38,57 +38,62 @@ const PainelPropinas = () => {
   const [aviso, setAviso] = useState({ exibir: false, texto: "", tipo: "" });
 
   // Novos estados para a validação manual
-const [editandoId, setEditandoId] = useState(null);
-const [celulas, setCelulas] = useState(Array(18).fill(""));
-const inputsRef = React.useRef([]); // Para controlar o foco automático
+  const [editandoId, setEditandoId] = useState(null);
+  const [celulas, setCelulas] = useState(Array(18).fill(""));
+  const inputsRef = React.useRef([]); // Para controlar o foco automático
 
-const handleCellChange = (e, index) => {
-  const val = e.target.value.toUpperCase();
-  const novasCelulas = [...celulas];
+  const handleCellChange = (e, index) => {
+    const val = e.target.value.toUpperCase();
+    const novasCelulas = [...celulas];
 
-  if (val === "") {
-    novasCelulas[index] = "";
+    if (val === "") {
+      novasCelulas[index] = "";
+      setCelulas(novasCelulas);
+      return;
+    }
+
+    const caractere = val.slice(-1);
+    novasCelulas[index] = caractere;
     setCelulas(novasCelulas);
-    return;
-  }
 
-  const caractere = val.slice(-1);
-  novasCelulas[index] = caractere;
-  setCelulas(novasCelulas);
+    // Pula para o próximo input
+    if (index < 17 && caractere !== "") {
+      inputsRef.current[index + 1].focus();
+    }
+  };
 
-  // Pula para o próximo input
-  if (index < 17 && caractere !== "") {
-    inputsRef.current[index + 1].focus();
-  }
-};
+  const handleKeyDown = (e, index) => {
+    if (e.key === "Backspace" && !celulas[index] && index > 0) {
+      inputsRef.current[index - 1].focus();
+    }
+  };
 
-const handleKeyDown = (e, index) => {
-  if (e.key === "Backspace" && !celulas[index] && index > 0) {
-    inputsRef.current[index - 1].focus();
-  }
-};
+  // Nova versão do handleAprovar que envia a referência
+  const confirmarComReferencia = async (id) => {
+    const p1 = celulas.slice(0, 8).join("");
+    const p2 = celulas.slice(8, 12).join("");
+    const p3 = celulas.slice(12, 18).join("");
+    const referenciaManual = `${p1}.${p2}.${p3}`;
 
-// Nova versão do handleAprovar que envia a referência
-const confirmarComReferencia = async (id) => {
-  const p1 = celulas.slice(0, 8).join("");
-  const p2 = celulas.slice(8, 12).join("");
-  const p3 = celulas.slice(12, 18).join("");
-  const referenciaManual = `${p1}.${p2}.${p3}`;
+    if (referenciaManual.length < 18) {
+      return mostrarMensagem(
+        "Preencha a referência completa (18 caracteres).",
+        "erro",
+      );
+    }
 
-  if (referenciaManual.length < 18) {
-    return mostrarMensagem("Preencha a referência completa (18 caracteres).", "erro");
-  }
-
-  try {
-    const res = await api.patch(`/diretor/propinas/aprovar/${id}`, { referenciaManual });
-    mostrarMensagem(res.data.mensagem, "sucesso");
-    setEditandoId(null);
-    setCelulas(Array(18).fill(""));
-    carregarDados();
-  } catch (err) {
-    mostrarMensagem(err.response?.data?.erro || "Erro ao aprovar", "erro");
-  }
-};
+    try {
+      const res = await api.patch(`/diretor/propinas/aprovar/${id}`, {
+        referenciaManual,
+      });
+      mostrarMensagem(res.data.mensagem, "sucesso");
+      setEditandoId(null);
+      setCelulas(Array(18).fill(""));
+      carregarDados();
+    } catch (err) {
+      mostrarMensagem(err.response?.data?.erro || "Erro ao aprovar", "erro");
+    }
+  };
 
   const mostrarMensagem = (texto, tipo = "sucesso") => {
     setAviso({ exibir: true, texto, tipo });
@@ -97,31 +102,33 @@ const confirmarComReferencia = async (id) => {
     }, 4000);
   };
 
- // Importa a biblioteca no topo
+  // Importa a biblioteca no topo
 
-// ... dentro do componente PainelPropinas ...
+  // ... dentro do componente PainelPropinas ...
 
-const exportarExcel = () => {
-  // 1. Preparar os dados (formatar para que o Excel fique bonito)
-  const dadosFormatados = listaMural.map((item) => ({
-    Aluno: item.nome,
-    Curso: item.curso || "N/A",
-    Mês: item.pagamento ? item.pagamento.mes : item.mesReferencia,
-    Ano: item.pagamento ? item.pagamento.ano : new Date().getFullYear(),
-    Valor: item.pagamento ? `${item.pagamento.valor_atual} MT` : "---",
-    Situação: item.pagamento ? item.pagamento.status.toUpperCase() : "SEM FATURA",
-  }));
+  const exportarExcel = () => {
+    // 1. Preparar os dados (formatar para que o Excel fique bonito)
+    const dadosFormatados = listaMural.map((item) => ({
+      Aluno: item.nome,
+      Curso: item.curso || "N/A",
+      Mês: item.pagamento ? item.pagamento.mes : item.mesReferencia,
+      Ano: item.pagamento ? item.pagamento.ano : new Date().getFullYear(),
+      Valor: item.pagamento ? `${item.pagamento.valor_atual} MT` : "---",
+      Situação: item.pagamento
+        ? item.pagamento.status.toUpperCase()
+        : "SEM FATURA",
+    }));
 
-  // 2. Criar a folha de trabalho (Worksheet)
-  const ws = XLSX.utils.json_to_sheet(dadosFormatados);
+    // 2. Criar a folha de trabalho (Worksheet)
+    const ws = XLSX.utils.json_to_sheet(dadosFormatados);
 
-  // 3. Criar o livro (Workbook)
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Propinas");
+    // 3. Criar o livro (Workbook)
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Propinas");
 
-  // 4. Gerar o ficheiro e fazer o download 
-  XLSX.writeFile(wb, `Relatorio_Propinas_${mesFiltro || "Geral"}.xlsx`);
-};
+    // 4. Gerar o ficheiro e fazer o download
+    XLSX.writeFile(wb, `Relatorio_Propinas_${mesFiltro || "Geral"}.xlsx`);
+  };
 
   const carregarDados = async () => {
     try {
@@ -340,24 +347,30 @@ const exportarExcel = () => {
       {/* Tabela de Dados */}
       <div className="tabela-container">
         {/* Botão de Impressão - Visível apenas na tela */}
-<div className="acoes-impressao no-print">
-  <button className="btn-imprimir" onClick={() => window.print()}>
-    🖨️ Gerar PDF / Imprimir Lista
-  </button>
-  <button className="btn-excel" onClick={exportarExcel} style={{ backgroundColor: '#27ae60', color: 'white' }}>
-    📊 Exportar Excel
-  </button>
-</div>
+        <div className="acoes-impressao no-print">
+          <button className="btn-imprimir" onClick={() => window.print()}>
+            🖨️ Gerar PDF / Imprimir Lista
+          </button>
+          <button
+            className="btn-excel"
+            onClick={exportarExcel}
+            style={{ backgroundColor: "#27ae60", color: "white" }}
+          >
+            📊 Exportar Excel
+          </button>
+        </div>
 
-{/* Cabeçalho de Documento - Visível apenas no PDF/Impressão */}
-<div className="cabecalho-oficial no-screen">
- 
-  <h2> Instituto Politécnico de Emprego e Gestão de Negócios - Hinstec</h2>
-  <h3>Relatório Financeiro de Propinas</h3>
-   <h5>UBUNTO - SISTEMA DE GESTÃO ESCOLAR</h5>
-  <p>Data de Emissão: {new Date().toLocaleDateString()}</p>
-  <hr />
-</div>
+        {/* Cabeçalho de Documento - Visível apenas no PDF/Impressão */}
+        <div className="cabecalho-oficial no-screen">
+          <h2>
+            {" "}
+            Instituto Politécnico de Emprego e Gestão de Negócios - Hinstec
+          </h2>
+          <h3>Relatório Financeiro de Propinas</h3>
+          <h5>UBUNTO - SISTEMA DE GESTÃO ESCOLAR</h5>
+          <p>Data de Emissão: {new Date().toLocaleDateString()}</p>
+          <hr />
+        </div>
         <table className="tabela-propinas">
           <thead>
             <tr>
@@ -380,7 +393,6 @@ const exportarExcel = () => {
           </thead>
           <tbody>
             {listaMural.length > 0 ? (
-            
               listaMural.map((item) => (
                 <tr
                   key={item.id_aluno}
@@ -444,59 +456,80 @@ const exportarExcel = () => {
                       </td>
 
                       {/* COLUNA: AÇÕES */}
-<td>
-  {item.pagamento ? (
-    /* SE EXISTE PAGAMENTO: Nunca mostramos o botão de "Gerar" */
-    item.pagamento.status !== "pago" ? (
-      editandoId === item.pagamento.id ? (
-        /* MODO EDIÇÃO: Inputs de quadradinhos */
-        <div className="validacao-manual-container">
-          <div className="grid-referencia-mini">
-            {celulas.map((valor, i) => (
-              <React.Fragment key={i}>
-                <input
-                  ref={(el) => (inputsRef.current[i] = el)}
-                  className="input-referencia-celula"
-                  value={valor}
-                  onChange={(e) => handleCellChange(e, i)}
-                  onKeyDown={(e) => handleKeyDown(e, i)}
-                  maxLength={1}
-                />
-                {(i === 7 || i === 11) && <span className="separador">.</span>}
-              </React.Fragment>
-            ))}
-          </div>
-          <div className="botoes-confirmacao-mini">
-            <button className="btn-v-ok" onClick={() => confirmarComReferencia(item.pagamento.id)}>
-              <FaCheck />
-            </button>
-            <button className="btn-v-cancel" onClick={() => setEditandoId(null)}>
-              <FaPlusCircle style={{ transform: 'rotate(45deg)' }} />
-            </button>
-          </div>
-        </div>
-      ) : (
-        /* MODO NORMAL: Botão de Validar */
-        <button
-          onClick={() => setEditandoId(item.pagamento.id)}
-          className="btn-aprovar"
-        >
-          <FaCheck /> Validar Pagamento
-        </button>
-      )
-    ) : (
-      /* SE JÁ ESTÁ PAGO */
-      <span className="texto-pago">
-        <FaCheckCircle /> Confirmado
-      </span>
-    )
-  ) : (
-    /* SE NÃO EXISTE PAGAMENTO: Só aqui o botão de gerar aparece */
-    <button onClick={() => handleGerarFatura(item.id_aluno)} className="btn-gerar">
-      <FaPlusCircle /> Gerar Fatura
-    </button>
-  )}
-</td>
+                      <td>
+                        {item.pagamento ? (
+                          /* SE EXISTE PAGAMENTO: Nunca mostramos o botão de "Gerar" */
+                          item.pagamento.status !== "pago" ? (
+                            editandoId === item.pagamento.id ? (
+                              /* MODO EDIÇÃO: Inputs de quadradinhos */
+                              <div className="validacao-manual-container">
+                                <div className="grid-referencia-mini">
+                                  {celulas.map((valor, i) => (
+                                    <React.Fragment key={i}>
+                                      <input
+                                        ref={(el) =>
+                                          (inputsRef.current[i] = el)
+                                        }
+                                        className="input-referencia-celula"
+                                        value={valor}
+                                        onChange={(e) => handleCellChange(e, i)}
+                                        onKeyDown={(e) => handleKeyDown(e, i)}
+                                        maxLength={1}
+                                        type="text" // Remove as setas nativas automaticamente
+                                        inputMode="numeric" // Abre o teclado numérico no Android/iPhone
+                                        pattern="[0-9]*" // Ajuda na validação mobile
+                                        autoComplete="off"
+                                      />
+                                      {(i === 7 || i === 11) && (
+                                        <span className="separador">.</span>
+                                      )}
+                                    </React.Fragment>
+                                  ))}
+                                </div>
+                                <div className="botoes-confirmacao-mini">
+                                  <button
+                                    className="btn-v-ok"
+                                    onClick={() =>
+                                      confirmarComReferencia(item.pagamento.id)
+                                    }
+                                  >
+                                    <FaCheck />
+                                  </button>
+                                  <button
+                                    className="btn-v-cancel"
+                                    onClick={() => setEditandoId(null)}
+                                  >
+                                    <FaPlusCircle
+                                      style={{ transform: "rotate(45deg)" }}
+                                    />
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              /* MODO NORMAL: Botão de Validar */
+                              <button
+                                onClick={() => setEditandoId(item.pagamento.id)}
+                                className="btn-aprovar"
+                              >
+                                <FaCheck /> Validar Pagamento
+                              </button>
+                            )
+                          ) : (
+                            /* SE JÁ ESTÁ PAGO */
+                            <span className="texto-pago">
+                              <FaCheckCircle /> Confirmado
+                            </span>
+                          )
+                        ) : (
+                          /* SE NÃO EXISTE PAGAMENTO: Só aqui o botão de gerar aparece */
+                          <button
+                            onClick={() => handleGerarFatura(item.id_aluno)}
+                            className="btn-gerar"
+                          >
+                            <FaPlusCircle /> Gerar Fatura
+                          </button>
+                        )}
+                      </td>
                     </>
                   ) : (
                     <>
@@ -541,7 +574,6 @@ const exportarExcel = () => {
                     </>
                   )}
                 </tr>
-                
               ))
             ) : (
               <tr>

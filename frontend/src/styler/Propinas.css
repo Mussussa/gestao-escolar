@@ -390,8 +390,9 @@
 .validacao-manual-container {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   animation: fadeIn 0.3s ease-in-out;
+  flex-wrap: wrap; /* Permite quebrar linha se necessário */
 }
 
 /* Grid com os 18 inputs */
@@ -399,82 +400,143 @@
   display: flex;
   align-items: center;
   background: #f8f9fa;
-  padding: 4px 8px;
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid #dcdfe3;
+  /* Garante que não estoure a tela */
+  max-width: 100%;
+  overflow-x: auto; /* Adiciona scroll se não couber */
+  white-space: nowrap;
 }
 
 /* Estilo individual de cada quadradinho */
 .input-referencia-celula {
-  width: 18px;
-  height: 24px;
+  width: 20px;
+  height: 28px;
   text-align: center;
   border: none;
   border-bottom: 2px solid #bdc3c7;
   background: transparent;
-  font-size: 0.85rem;
+  font-size: 14px;
   font-weight: bold;
   color: #2c3e50;
-  text-transform: uppercase;
   margin: 0 1px;
+  border-radius: 2px;
   transition: all 0.2s;
+
+  /* --- CORREÇÃO PARA REMOVER SETAS --- */
+  
+  /* 1. Firefox */
+  -moz-appearance: textfield;
+  appearance: textfield; 
 }
 
+/* 2. Chrome, Safari, Edge, Opera (Webkit) */
+.input-referencia-celula::-webkit-outer-spin-button,
+.input-referencia-celula::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Estado de Foco */
 .input-referencia-celula:focus {
   outline: none;
   border-bottom-color: #3498db;
-  background: #ebf5fb;
+  background-color: #ebf5fb;
+  transform: scale(1.1);
 }
 
-/* O ponto separador (8.4.6) */
+/* O ponto separador */
 .separador {
   font-weight: bold;
   color: #7f8c8d;
-  margin: 0 2px;
+  margin: 0 3px;
   font-size: 1.2rem;
 }
 
 /* Grupo de botões Confirmar/Cancelar */
 .botoes-confirmacao-mini {
   display: flex;
-  gap: 4px;
+  gap: 5px;
 }
 
-.btn-v-ok {
-  background-color: #27ae60;
-  color: white;
+.btn-v-ok,
+.btn-v-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   border: none;
-  padding: 6px 10px;
   border-radius: 4px;
   cursor: pointer;
   transition: 0.2s;
-}
-
-.btn-v-ok:hover {
-  background-color: #219150;
-  transform: scale(1.05);
-}
-
-.btn-v-cancel {
-  background-color: #e74c3c;
   color: white;
-  border: none;
-  padding: 6px 10px;
-  border-radius: 4px;
-  cursor: pointer;
+  font-size: 14px;
 }
 
-.btn-v-cancel:hover {
-  background-color: #c0392b;
-}
+.btn-v-ok { background-color: #27ae60; }
+.btn-v-ok:hover { background-color: #219150; transform: translateY(-2px); }
 
-/* Animação suave ao abrir */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.btn-v-cancel { background-color: #e74c3c; }
+.btn-v-cancel:hover { background-color: #c0392b; transform: translateY(-2px); }
 
-/* Ajuste na célula da tabela para não apertar o conteúdo */
+/* Remove a largura fixa forçada que quebrava o layout */
 .tabela-propinas td:last-child {
-  min-width: 320px;
+  min-width: auto; /* Deixa automático */
+}
+
+/* --- RESPONSIVIDADE (MOBILE) --- */
+@media (max-width: 768px) {
+  
+  /* Na tabela, a célula de ações ocupa a largura total */
+  .tabela-propinas td:last-child {
+    display: block;
+    width: 100%;
+    border-bottom: none; /* Remove borda dupla se houver */
+    padding-top: 5px;
+  }
+
+  /* Muda a direção para coluna: Inputs em cima, Botões em baixo */
+  .validacao-manual-container {
+    flex-direction: column;
+    align-items: flex-start; /* Alinha à esquerda */
+    width: 100%;
+  }
+
+  /* Ajusta a caixa dos inputs para permitir scroll horizontal suave */
+  .grid-referencia-mini {
+    width: 100%;
+    justify-content: flex-start; /* Começa do início */
+    padding: 8px 4px;
+    /* Barra de rolagem bonita */
+    scrollbar-width: thin; 
+    border: 1px solid #3498db; /* Realça a caixa ativa no mobile */
+  }
+
+  /* Diminui os quadradinhos para caberem mais na tela */
+  .input-referencia-celula {
+    width: 16px;       /* Reduzido para mobile */
+    height: 24px;
+    font-size: 12px;
+    margin: 0;         /* Remove margens laterais */
+  }
+
+  .separador {
+    margin: 0 1px;
+    font-size: 1rem;
+  }
+
+  /* Botões ficam maiores e alinhados à direita para facilitar o toque */
+  .botoes-confirmacao-mini {
+    width: 100%;
+    justify-content: flex-end; /* Botões vão para o fim da linha */
+    margin-top: 5px;
+  }
+
+  .btn-v-ok, .btn-v-cancel {
+    width: 40px; /* Botões maiores para dedo */
+    height: 40px;
+    font-size: 1.2rem;
+  }
 }

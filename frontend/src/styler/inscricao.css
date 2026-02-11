@@ -213,6 +213,9 @@
   background-color: #f4f7f6;
   font-size: 0.95rem;
   width: 100%;
+  white-space: nowrap;      /* Impede quebra de linha feia */
+  overflow: hidden;         /* Esconde o que sobra */
+  text-overflow: ellipsis;  /* Coloca "..." no final */
 }
 
 /* RESPONSIVO */

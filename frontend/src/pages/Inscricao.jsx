@@ -356,7 +356,7 @@ const handleSubmit = async (e) => {
               <input
                 type="file"
                 name="documento"
-                accept=".pdf,image/*"
+                accept="application/pdf, .pdf"
                 onChange={(e) => setArquivo(e.target.files[0])}
                 id="documento"
               />
