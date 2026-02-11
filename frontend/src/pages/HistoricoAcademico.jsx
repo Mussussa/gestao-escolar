@@ -4,9 +4,11 @@ import "../styler/dashboard.css";
 
 const HistoricoAcademico = () => {
   const [dados, setDados] = useState({ notas: [], faltas: [] });
+  // Estado inicial definido como "4"
   const [vocacional, setVocacional] = useState("4");
   const [loading, setLoading] = useState(false);
 
+  // Lista de opções para o Select
   const niveisVocacionais = [
     { valor: "4", label: "CV4 (Nível 4)" },
     { valor: "5", label: "CV5 (Nível 5)" },
@@ -16,7 +18,7 @@ const HistoricoAcademico = () => {
   const carregarHistorico = async () => {
     try {
       setLoading(true);
-      // Agora enviamos o nível vocacional como parâmetro
+      // Busca os dados baseados no nível selecionado
       const [notasRes, faltasRes] = await Promise.all([
         api.get(`/aluno/notas?vocacional=${vocacional}`),
         api.get(`/aluno/faltas?vocacional=${vocacional}`),
@@ -33,6 +35,7 @@ const HistoricoAcademico = () => {
     }
   };
 
+  // Recarrega sempre que o usuário muda o filtro "vocacional"
   useEffect(() => {
     carregarHistorico();
   }, [vocacional]);
@@ -41,20 +44,27 @@ const HistoricoAcademico = () => {
     <div className="dashboard-container">
       <header className="dash-header">
         <h1>Histórico Acadêmico</h1>
+        
+        {/* --- CORREÇÃO AQUI --- */}
+        {/* Substituído o filtro de 'ano' (que não existia) pelo filtro de 'vocacional' */}
         <div className="filtro-ano">
-          <label>Filtrar por Ano: </label>
-          <select value={ano} onChange={(e) => setAno(e.target.value)}>
-            {anosDisponiveis.map((a) => (
-              <option key={a} value={a}>
-                {a}
+          <label>Filtrar por Nível: </label>
+          <select 
+            value={vocacional} 
+            onChange={(e) => setVocacional(e.target.value)}
+          >
+            {niveisVocacionais.map((nivel) => (
+              <option key={nivel.valor} value={nivel.valor}>
+                {nivel.label}
               </option>
             ))}
           </select>
         </div>
+        {/* --------------------- */}
       </header>
 
       {loading ? (
-        <div className="loader">Sincronizando dados de {ano}...</div>
+        <div className="loader">Sincronizando dados do CV{vocacional}...</div>
       ) : (
         <div className="dash-grid">
           {/* TABELA DE NOTAS CONSOLIDADA */}
@@ -63,14 +73,13 @@ const HistoricoAcademico = () => {
             style={{ gridColumn: "1 / -1", maxHeight: "none" }}
           >
             <h3>
-              <i className="fas fa-graduation-cap"></i> Notas Consolidadas -{" "}
-              {ano}
+              <i className="fas fa-graduation-cap"></i> Notas Consolidadas - CV{vocacional}
             </h3>
             <div className="table-responsive">
               <table
                 style={{
                   borderCollapse: "collapse",
-                  width: "170%",
+                  width: "100%", // Ajustei para 100% para não quebrar o layout
                   boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
                   margin: "0 5px",
                 }}
@@ -79,7 +88,6 @@ const HistoricoAcademico = () => {
                   <tr>
                     <th>Disciplina</th>
                     <th className="text-center">Avaliações</th>
-
                     <th className="text-center">Média Final</th>
                     <th className="text-center">Situação</th>
                   </tr>
@@ -92,8 +100,6 @@ const HistoricoAcademico = () => {
                           style={{
                             fontWeight: "600",
                             wordWrap: "break-word",
-                            overflowWrap: "break-word",
-                            wordBreak: "break-word",
                             whiteSpace: "normal",
                           }}
                         >
@@ -102,7 +108,6 @@ const HistoricoAcademico = () => {
                         <td className="text-center" style={{ color: "#666" }}>
                           {n.testes}
                         </td>
-
                         <td
                           className="text-center"
                           style={{ fontWeight: "bold", color: "#2c3e50" }}
@@ -111,9 +116,7 @@ const HistoricoAcademico = () => {
                         </td>
                         <td className="text-center">
                           <span
-                            style={{
-                              fontSize: "10px",
-                            }}
+                            style={{ fontSize: "10px" }}
                             className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, "-")}`}
                           >
                             {n.status}
@@ -123,8 +126,8 @@ const HistoricoAcademico = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="7" className="vazio">
-                        Nenhuma nota consolidada para este ano.
+                      <td colSpan="4" className="vazio">
+                        Nenhuma nota consolidada para o nível CV{vocacional}.
                       </td>
                     </tr>
                   )}
@@ -133,23 +136,22 @@ const HistoricoAcademico = () => {
             </div>
           </section>
 
-          {/* RESUMO DE FALTAS (Mantido conforme original) */}
+          {/* RESUMO DE FALTAS */}
           <section
             className="dash-card faltas"
             style={{ gridColumn: "1 / -1", maxHeight: "none" }}
           >
             <h3>
-              <i className="fas fa-user-times"></i> Faltas Acumuladas em {ano}
+              <i className="fas fa-user-times"></i> Faltas Acumuladas - CV{vocacional}
             </h3>
             <div className="table-responsive">
               <table
                 className="mini-table"
                 style={{
                   borderCollapse: "collapse",
-                  width: "110%",
+                  width: "100%",
                   boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
                   margin: "0 5px",
-                  overflowX: "auto",
                   color: "#080101",
                 }}
               >
@@ -166,12 +168,10 @@ const HistoricoAcademico = () => {
                     dados.faltas.map((f, idx) => (
                       <tr key={idx}>
                         <td style={{ fontWeight: "bold", color: "#333" }}>
-                          {f.disciplina}
+                          {/* Verificação para evitar erro se disciplina for null */}
+                          {f.disciplina?.nome || f.disciplina}
                         </td>
                         <td>
-                          <div style={{ fontWeight: "bold", color: "#333" }}>
-                            {f.disciplina?.nome}
-                          </div>
                           <div
                             style={{
                               fontSize: "0.75rem",
@@ -196,11 +196,9 @@ const HistoricoAcademico = () => {
                           {f.totalFaltas}
                         </td>
                         <td>
-                          {/* Se a percentagem for menor que 50, pinta de vermelho (erro), senão verde (sucesso) */}
                           <span
                             className={`badge ${parseInt(f.percPresenca) < 50 ? "erro" : "sucesso"}`}
                           >
-                            {/* Usa o status que o Backend calculou (Regular/Crítico) */}
                             {f.status} ({f.percPresenca})
                           </span>
                         </td>
@@ -208,8 +206,8 @@ const HistoricoAcademico = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="3" className="vazio">
-                        Nenhuma falta registrada.
+                      <td colSpan="4" className="vazio">
+                        Nenhuma falta registrada para o nível CV{vocacional}.
                       </td>
                     </tr>
                   )}
