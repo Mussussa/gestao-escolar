@@ -94,9 +94,19 @@ const HistoricoAluno = () => {
   };
 
   // --- 5. Filtro do Modal ---
+// LÓGICA DE FILTRAGEM (CORRIGIDA)
   const disciplinasFiltradas = disciplinasModal.filter(d => {
+    // 1. Debug: Se quiseres ver no console o que está a chegar (opcional)
+    console.log(`Disciplina: ${d.nome} | Vocacional: ${d.vocacional} | Filtro: ${filtroVocacional}`);
+
     if (filtroVocacional === "Todos") return true;
-    return d.vocacional === filtroVocacional;
+
+    // 2. Proteção contra valores nulos
+    if (!d.vocacional) return false; 
+
+    // 3. Comparação Segura (Converte ambos para String)
+    // Isso garante que 4 (número) seja igual a "4" (texto)
+    return String(d.vocacional) === String(filtroVocacional);
   });
 
   return (
