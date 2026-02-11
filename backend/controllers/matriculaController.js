@@ -162,16 +162,37 @@ exports.obterCursos = async (req, res) => {
   }
 };
 
+
+
 exports.rejeitarMatricula = async (req, res) => {
   try {
-    const { alunoId } = req.params;
-    const { motivo } = req.body; // Recebemos o motivo do Frontend
+    // --- ADIÇÃO DO JOI ---
+    const paramsSchema = Joi.object({
+      alunoId: Joi.string().uuid().required().messages({
+        "string.guid": "O identificador do candidato é inválido.",
+        "any.required": "O ID do candidato é obrigatório."
+      })
+    });
 
-    if (!motivo) {
-      return res
-        .status(400)
-        .json({ erro: "É obrigatório informar o motivo da rejeição." });
-    }
+    const bodySchema = Joi.object({
+      motivo: Joi.string().trim().min(5).required().messages({
+        "string.empty": "É obrigatório informar o motivo da rejeição.",
+        "string.min": "O motivo deve ser mais detalhado (mínimo 5 caracteres).",
+        "any.required": "O motivo da rejeição é obrigatório."
+      })
+    });
+
+    // Validar Parâmetros (URL)
+    const { error: errParam } = paramsSchema.validate(req.params);
+    if (errParam) return res.status(400).json({ erro: errParam.details[0].message });
+
+    // Validar Corpo (Body)
+    const { error: errBody, value: bodyValue } = bodySchema.validate(req.body);
+    if (errBody) return res.status(400).json({ erro: errBody.details[0].message });
+    // ----------------------
+
+    const { alunoId } = req.params;
+    const { motivo } = bodyValue; // Usando o valor limpo pelo Joi
 
     const aluno = await Aluno.findByPk(alunoId);
 
@@ -468,23 +489,37 @@ exports.regularizarVeterano = async (req, res) => {
 };
 
 // No seu matriculaController.js
+
 exports.getDisciplinasParaRegularizar = async (req, res) => {
   try {
+    // --- ADIÇÃO DO JOI ---
+    const schema = Joi.object({
+      alunoId: Joi.string().uuid().required().messages({
+        "string.guid": "O identificador do aluno fornecido é inválido.",
+        "any.required": "O ID do aluno é obrigatório para esta consulta."
+      })
+    });
+
+    const { error } = schema.validate(req.params);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+    // ----------------------
+
     const { alunoId } = req.params;
 
     // 1. Buscamos o aluno e verificamos se ele existe
     const aluno = await Aluno.findByPk(alunoId);
     if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
 
-    // 2. Buscamos as disciplinas DIRETAMENTE pelo cursoId do aluno
-    // Isso evita o erro de "include" aninhado se a associação estiver confusa
+    // 2. Buscamos as disciplinas pelo cursoId do aluno
     const disciplinas = await Disciplina.findAll({
       where: { cursoId: aluno.cursoId },
       attributes: ["id", "nome" , "carga_horaria", "aulas_planejadas", "tipo", "vocacional"],
       order: [["nome", "ASC"]],
     });
 
-    // Se o curso não tiver disciplinas ou o cursoId for nulo
+    // Se o curso não tiver disciplinas
     if (!disciplinas || disciplinas.length === 0) {
       return res
         .status(404)
@@ -493,7 +528,6 @@ exports.getDisciplinasParaRegularizar = async (req, res) => {
 
     res.json(disciplinas);
   } catch (error) {
-    // IMPORTANTE: Isso vai mostrar o erro real no console do seu terminal (Node)
     console.error("ERRO REAL NO SEQUELIZE:", error);
     res
       .status(500)

@@ -1,6 +1,7 @@
 const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario , Aviso} = require('../models');
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
+const Joi = require("joi");
 const sequelize = require('../config/database');
 const { gerarHoraInicio } = require('../utils/calculadoraHorario');
 
@@ -89,56 +90,79 @@ exports.obterProfessores = async (req, res) => {
 // 2. Registar Professor
 
 exports.registarProfessor = async (req, res) => {
-  const t = await sequelize.transaction(); // Inicia a transação
+  // 1. Definição do Schema de Validação
+  const schema = Joi.object({
+    nome: Joi.string().min(3).trim().required().messages({
+      "string.min": "O nome deve ter pelo menos 3 caracteres.",
+      "any.required": "O nome é obrigatório."
+    }),
+    email: Joi.string().email().lowercase().required().messages({
+      "string.email": "Formato de e-mail inválido.",
+      "any.required": "O e-mail é obrigatório."
+    }),
+    telefone: Joi.string().min(9).max(15).required().messages({
+      "string.min": "O telefone deve ter pelo menos 9 dígitos.",
+      "any.required": "O telefone é obrigatório."
+    }),
+    especialidade: Joi.string().required().messages({
+      "any.required": "A especialidade é obrigatória."
+    }),
+    nivel_academico: Joi.string().required().messages({
+      "any.required": "O nível académico é obrigatório."
+    })
+  });
+
+  // 2. Validar req.body (antes da transação)
+  const { error, value } = schema.validate(req.body);
+  if (error) {
+    return res.status(400).json({ erro: error.details[0].message });
+  }
+
+  // 3. Verificar se o arquivo BI foi enviado (Multer)
+  if (!req.file) {
+    return res.status(400).json({ erro: "O arquivo BI é obrigatório." });
+  }
+
+  const t = await sequelize.transaction(); 
   try {
+    const { nome, email, telefone, especialidade, nivel_academico } = value;
 
-    const { nome, email, telefone, especialidade, nivel_academico } = req.body;
-
+    // 4. Verificar duplicidade manual (opcional, mas bom para mensagens claras)
     const professorExistente = await Professor.findOne({ where: { email } });
-    
     if (professorExistente) {
-      return res.status(400).json({ 
-        erro: "Este email já está cadastrado para um professor." 
-      });
-    }
-    
-    // 1. Verificar se o arquivo BI foi enviado
-    if (!req.file) {
-      return res.status(400).json({ erro: "O arquivo BI é obrigatório." });
+      await t.rollback();
+      return res.status(400).json({ erro: "Este e-mail já está cadastrado para um professor." });
     }
 
-    // 2. Gerar dados de Login Automático
+    // 5. Gerar Login Automático
     const senhaPadrao = "teacher_2026";
-    // O username será o primeiro nome + os últimos 4 dígitos do telefone
     const usernameGerado = `${nome.split(' ')[0].toLowerCase()}${telefone.slice(-4)}`;
 
-    // 3. Criar o registro do Professor Primeiro
+    // 6. Criar Professor
     const novoProfessor = await Professor.create({
       nome,
-      email: email,
+      email,
       telefone,
       especialidade,
       nivel_academico,
       bi: req.file.filename
     }, { transaction: t });
 
-    // 4. Criar o Usuário de Login vinculado ao Professor
-    // Nota: O hook 'beforeCreate' no seu model cuidará do hash da senha automaticamente
-    const novoUsuario = await Usuario.create({
+    // 7. Criar Usuário vinculado
+    // Lembre-se: O hash da senha é feito pelo hook 'beforeSave' no model Usuario
+    await Usuario.create({
       username: usernameGerado,
-      email: email,
-      senha: senhaPadrao, // O model vai criptografar isso!
+      email,
+      senha: senhaPadrao,
       role: 'professor',
       professorId: novoProfessor.id,
-      deve_alterar_senha: true // Obriga a troca no primeiro login
+      deve_alterar_senha: true 
     }, { transaction: t });
 
     await t.commit();
 
-    // 5. Retornar sucesso com as credenciais para o Diretor anotar
     res.status(201).json({ 
       mensagem: "Professor e Login criados com sucesso!", 
-      professor: novoProfessor,
       acesso: {
         usuario: usernameGerado,
         senha_temporaria: senhaPadrao
@@ -146,15 +170,14 @@ exports.registarProfessor = async (req, res) => {
     });
 
   } catch (e) { 
-    console.error("Erro ao registrar professor e login:", e);
+    if (t) await t.rollback();
+    console.error("Erro ao registrar professor:", e);
     
-    // Tratamento amigável para duplicidade
     if (e.name === 'SequelizeUniqueConstraintError') {
-       return res.status(400).json({ erro: "Este E-mail, Telefone ou Username já existe no sistema." });
+       return res.status(400).json({ erro: "E-mail, Telefone ou Username já em uso." });
     }
 
-    const mensagemErro = e.errors ? e.errors[0].message : e.message;
-    res.status(400).json({ erro: mensagemErro });
+    res.status(500).json({ erro: "Erro interno ao processar cadastro." });
   }
 };
 
@@ -238,40 +261,68 @@ exports.buscarDisciplinas = async (req, res) => {
 
 const { Op } = require('sequelize');
 
+
+
 exports.salvarDisciplinas = async (req, res) => {
+  // 1. Definição do Schema de Validação
+  const schema = Joi.object({
+    cursoId: Joi.string().uuid().required().messages({
+      "string.guid": "ID do curso inválido.",
+      "any.required": "O ID do curso é obrigatório."
+    }),
+    disciplinas: Joi.array().items(
+      Joi.object({
+        id: Joi.string().uuid().allow(null, ""), // UUID opcional para novas disciplinas
+        nome: Joi.string().trim().required().messages({
+          "any.required": "O nome da disciplina é obrigatório."
+        }),
+        carga_horaria: Joi.number().integer().min(1).default(1),
+        aulas_planejadas: Joi.number().integer().min(1).default(30),
+        tipo: Joi.string().valid("Geral", "Técnica", "Prática").default("Geral"),
+        vocacional: Joi.string().valid("4", "5", "6").required().messages({
+          "any.only": "O nível vocacional deve ser 4, 5 ou 6.",
+          "any.required": "O nível vocacional é obrigatório."
+        })
+      })
+    ).required()
+  });
+
+  // 2. Executar Validação
+  const { error, value } = schema.validate(req.body);
+  if (error) {
+    return res.status(400).json({ erro: error.details[0].message });
+  }
+
+  const { cursoId, disciplinas: disciplinasRecebidas } = value;
   const t = await sequelize.transaction();
+
   try {
-    const { cursoId, disciplinas } = req.body;
-
-    if (!cursoId) throw new Error("É necessário selecionar um curso.");
-
-    const disciplinasRecebidas = disciplinas || [];
     const idsProcessados = [];
 
-    // 1. Sincronizar (Criar ou Atualizar)
+    // 
+
     for (const dispData of disciplinasRecebidas) {
       let disciplina;
 
-      // Se o dado já vem com um ID de UUID válido (longo), tentamos atualizar por ele
-      if (dispData.id && dispData.id.length > 30) { 
+      // 3. Tentar encontrar por ID (Sincronização)
+      if (dispData.id) {
         disciplina = await Disciplina.findByPk(dispData.id, { transaction: t });
       }
 
       if (disciplina) {
-        // Se achou pelo ID, atualiza os campos (nome, carga horária, etc)
+        // Atualizar existente
         await disciplina.update({ ...dispData, cursoId }, { transaction: t });
       } else {
-        // Se NÃO tem ID ou não achou no banco, faz o findOrCreate pelo Nome + Curso
+        // Criar nova ou buscar por Nome + Curso + Vocacional (Evita duplicados nominais)
         const [novaDisciplina] = await Disciplina.findOrCreate({
           where: { 
             nome: dispData.nome, 
-            cursoId: cursoId ,
+            cursoId: cursoId,
             vocacional: dispData.vocacional
           },
           defaults: { 
-            ...dispData, 
-            id: undefined, // IMPORTANTE: Remove o ID vindo do front para o banco gerar um novo
-            aulas_planejadas: dispData.aulas_planejadas || 30,
+            ...dispData,
+            id: undefined, // Deixa o UUID ser gerado pelo banco
             cursoId 
           },
           transaction: t,
@@ -282,7 +333,8 @@ exports.salvarDisciplinas = async (req, res) => {
       idsProcessados.push(disciplina.id);
     }
 
-    // 2. Eliminar (Apenas as disciplinas DESTE curso que foram removidas da lista no Frontend)
+    // 4. ELIMINAÇÃO: Remove disciplinas do curso que não vieram na lista do Frontend
+    // Isso garante que a grade curricular no banco seja idêntica à do Frontend
     await Disciplina.destroy({
       where: {
         cursoId: cursoId,
@@ -293,18 +345,21 @@ exports.salvarDisciplinas = async (req, res) => {
 
     await t.commit();
 
-    // 3. Retornar a lista atualizada
-    const listaNova = await Disciplina.findAll({ where: { cursoId }, order: [['nome', 'ASC']] });
+    // 5. Retornar lista limpa e ordenada
+    const listaNova = await Disciplina.findAll({ 
+      where: { cursoId }, 
+      order: [['vocacional', 'ASC'], ['nome', 'ASC']] 
+    });
 
     return res.json({
-      mensagem: "Disciplinas do curso atualizadas com sucesso!",
+      mensagem: "Grade curricular atualizada com sucesso!",
       disciplinas: listaNova
     });
 
-  } catch (error) {
-    console.error("Erro ao salvar disciplinas:", error);
+  } catch (err) {
     if (t) await t.rollback();
-    res.status(400).json({ erro: error.message });
+    console.error("Erro ao salvar disciplinas:", err);
+    res.status(500).json({ erro: "Erro interno ao processar a grade curricular." });
   }
 };
 
@@ -330,16 +385,47 @@ exports.obterHorarioTurma = async (req, res) => {
   }
 };
 
-// Salva ou atualiza um tempo de aula com validação
+// Salva ou atualiza um tempoe("joi");
+
 exports.salvarHorario = async (req, res) => {
   try {
-    const { turmaId, professorId, dia_semana, ordem_tempo, periodo, disciplinaId } = req.body;
+    // 1. Definição do Schema de Validação
+    const schema = Joi.object({
+      turmaId: Joi.string().uuid().required().messages({
+        "string.guid": "ID da turma inválido.",
+        "any.required": "A turma é obrigatória."
+      }),
+      professorId: Joi.string().uuid().allow(null, "").messages({
+        "string.guid": "ID do professor inválido."
+      }),
+      disciplinaId: Joi.string().uuid().allow(null, "").messages({
+        "string.guid": "ID da disciplina inválido."
+      }),
+      dia_semana: Joi.number().integer().min(1).max(7).required().messages({
+        "number.min": "Dia da semana deve ser entre 1 (Segunda) e 7 (Domingo).",
+        "any.required": "O dia da semana é obrigatório."
+      }),
+      ordem_tempo: Joi.number().integer().min(1).max(10).required().messages({
+        "any.required": "A ordem do tempo (ex: 1º tempo) é obrigatória."
+      }),
+      periodo: Joi.string().valid("Manhã", "Tarde", "Noite").required().messages({
+        "any.only": "O período deve ser Manhã, Tarde ou Noite."
+      })
+    });
 
-    // 1. CALCULA A HORA AUTOMATICAMENTE (Baseado no turno e tempo)
+    // 2. Validar req.body
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
+    const { turmaId, professorId, dia_semana, ordem_tempo, periodo, disciplinaId } = value;
+
+    // 3. CALCULA A HORA AUTOMATICAMENTE
+    // Assumindo que a função gerarHoraInicio está disponível no escopo
     const hora_inicio = gerarHoraInicio(periodo, ordem_tempo);
 
-    // 2. VALIDAÇÃO DE CONFLITO: O professor já está ocupado?
-    // Fazemos isso ANTES de salvar para evitar erros de integridade
+    // 4. VALIDAÇÃO DE CONFLITO: Professor em duas turmas ao mesmo tempo?
     if (professorId) {
       const conflitoProfessor = await Horario.findOne({
         where: {
@@ -351,7 +437,6 @@ exports.salvarHorario = async (req, res) => {
         include: [{ model: Turma, as: 'turma' }]
       });
 
-      // Se achou aula do professor em outra turma no mesmo horário
       if (conflitoProfessor && conflitoProfessor.turmaId !== turmaId) {
         return res.status(400).json({ 
           erro: `Conflito: O professor já tem aula na turma ${conflitoProfessor.turma.nome} neste horário.` 
@@ -359,26 +444,25 @@ exports.salvarHorario = async (req, res) => {
       }
     }
 
-    // 3. UPSERT (Cria ou Atualiza o slot)
-    // Procuramos pelo slot único: Turma + Dia + Tempo + Período
+    // 
+
+    // 5. UPSERT (Cria ou Atualiza o slot)
     const [horario, criado] = await Horario.findOrCreate({
       where: { turmaId, dia_semana, ordem_tempo, periodo },
       defaults: { 
-        ...req.body, 
-        hora_inicio // Garante que a hora calculada seja salva no novo registro
+        ...value, 
+        hora_inicio 
       }
     });
 
     if (!criado) {
-      // Se já existia, atualizamos com os novos dados (novo professor ou disciplina)
       await horario.update({ 
-        ...req.body, 
-        hora_inicio // Garante que a hora se mantenha correta na atualização
+        ...value, 
+        hora_inicio 
       });
     }
 
-    // 4. RETORNO OTIMIZADO
-    // Buscamos novamente para incluir os nomes da disciplina/professor para o frontend
+    // 6. RETORNO OTIMIZADO (Com nomes para o Frontend)
     const horarioCompleto = await Horario.findByPk(horario.id, {
       include: [
         { model: Professor, as: 'professor', attributes: ['nome'] },
@@ -393,7 +477,7 @@ exports.salvarHorario = async (req, res) => {
 
   } catch (e) {
     console.error("Erro ao salvar horário:", e);
-    res.status(400).json({ erro: e.message });
+    res.status(500).json({ erro: "Erro interno ao processar horário: " + e.message });
   }
 };
 
@@ -496,12 +580,39 @@ exports.criarAviso = async (req, res) => {
 };
 
 // Remover aviso
+
+
+
 exports.removerAviso = async (req, res) => {
   try {
-    const { id } = req.params;
-    await Aviso.destroy({ where: { id } });
+    // 1. Esquema de Validação para Parâmetros (req.params)
+    const schema = Joi.object({
+      id: Joi.string().uuid().required().messages({
+        "string.guid": "O identificador do aviso é inválido.",
+        "any.required": "O ID do aviso é obrigatório para a remoção."
+      })
+    });
+
+    // 2. Validar req.params
+    const { error, value } = schema.validate(req.params);
+
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
+    const { id } = value;
+
+    // 3. Executar a remoção
+    const deletado = await Aviso.destroy({ where: { id } });
+
+    if (!deletado) {
+      return res.status(404).json({ erro: "Aviso não encontrado ou já removido." });
+    }
+
     res.json({ mensagem: "Aviso removido com sucesso!" });
+
   } catch (error) {
-    res.status(400).json({ erro: "Erro ao remover aviso." });
+    console.error("Erro ao remover aviso:", error);
+    res.status(500).json({ erro: "Erro interno ao tentar remover o aviso." });
   }
 };
