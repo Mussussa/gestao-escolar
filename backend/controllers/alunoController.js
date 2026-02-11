@@ -26,7 +26,7 @@ exports.obterPainelAcademico = async (req, res) => {
           model: Turma,
           as: "turma",
           include: [
-            { model: Curso, as: "curso", attributes: ["nome", "duracao_anos"] },
+            { model: Curso, as: "curso", attributes: ["nome", "duracao_anos" , "regime"] },
             {
               model: Horario,
               as: "horarios",
