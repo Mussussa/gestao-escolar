@@ -196,6 +196,7 @@ exports.rejeitarMatricula = async (req, res) => {
 exports.buscaGlobal = async (req, res) => {
   try {
     const { q, cursoId } = req.query;
+    const { Op } = require("sequelize"); // Certifique-se de importar o Op
 
     let whereAluno = {};
     if (q) {
@@ -212,7 +213,7 @@ exports.buscaGlobal = async (req, res) => {
           model: Usuario,
           as: "usuario",
           attributes: ["role"],
-          where: { role: "aluno" }, // <--- ESTA LINHA BLOQUEIA OUTRAS ROLES
+          where: { role: "aluno" },
         },
         { model: Curso, as: "curso", attributes: ["nome"] },
         {
@@ -220,6 +221,7 @@ exports.buscaGlobal = async (req, res) => {
           as: "pagamentos",
           attributes: ["mes", "ano", "status", "valor_atual"],
         },
+        // 1. Buscamos as Notas
         {
           model: Nota,
           as: "notas",
@@ -232,7 +234,20 @@ exports.buscaGlobal = async (req, res) => {
             {
               model: ConfiguracaoAvaliacao,
               as: "ConfiguracaoAvaliacao",
-              attributes: ["peso"],
+              attributes: ["peso", "nome"],
+            },
+          ],
+        },
+        // 2. NOVA INCLUSÃO: Buscamos as Presenças para calcular reprovação por faltas
+        {
+          model: Presenca,
+          as: "presencas",
+          required: false, // Traz o aluno mesmo sem presenças registradas
+          include: [
+            {
+              model: Disciplina,
+              as: "disciplina",
+              attributes: ["id", "aulas_planejadas"],
             },
           ],
         },
@@ -241,51 +256,95 @@ exports.buscaGlobal = async (req, res) => {
     });
 
     const relatorio = alunos.map((aluno) => {
-      // 1. Lógica Financeira
+      // --- A. Lógica Financeira ---
       const totalPendentes = aluno.pagamentos.filter(
-        (p) => p.status !== "pago",
+        (p) => p.status !== "pago"
       ).length;
 
-      // 2. Agrupar e Calcular Notas por/ Disciplina
+      // --- B. Mapa de Presenças (Calcula faltas por disciplina) ---
+      const presencaMap = {};
+      if (aluno.presencas) {
+        aluno.presencas.forEach((p) => {
+          const dId = p.disciplinaId;
+          if (!presencaMap[dId]) {
+            // Se não tiver aulas definidas, usa 30 como padrão
+            const total = p.disciplina?.aulas_planejadas || 30;
+            presencaMap[dId] = { faltas: 0, totalAulas: total };
+          }
+          // Conta apenas faltas injustificadas ("F") para penalizar
+          if (p.status === "F") {
+            presencaMap[dId].faltas += 1;
+          }
+        });
+      }
+
+      // --- C. Mapa de Notas (Agrupa e calcula média) ---
       const disciplinasMap = {};
 
-      aluno.notas.forEach((n) => {
-        const d = n.disciplina;
-        if (!disciplinasMap[d.id]) {
-          disciplinasMap[d.id] = {
-            nome: d.nome,
-            aulas: d.aulas_planejadas || 30,
-            somaPonderada: 0,
-            notasLançadas: [],
-          };
+      if (aluno.notas) {
+        aluno.notas.forEach((n) => {
+          if (!n.disciplina) return;
+          const dId = n.disciplina.id;
+
+          if (!disciplinasMap[dId]) {
+            disciplinasMap[dId] = {
+              id: dId,
+              nome: n.disciplina.nome,
+              somaPonderada: 0,
+              notasLançadas: [],
+            };
+          }
+
+          const valor = parseFloat(n.valor) || 0;
+          const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
+          const nomeAv = n.ConfiguracaoAvaliacao?.nome || "Av";
+
+          // Acumula média ponderada
+          disciplinasMap[dId].somaPonderada += valor * (peso / 100);
+          
+          disciplinasMap[dId].notasLançadas.push({
+            nome: nomeAv,
+            valor: valor.toFixed(0),
+            peso: peso,
+          });
+        });
+      }
+
+      // --- D. Formatar o histórico final (Cruzando Nota + Presença) ---
+      const desempenhoAcademico = Object.values(disciplinasMap).map((disp) => {
+        // 1. Média Final
+        const mf = disp.somaPonderada;
+
+        // 2. Percentagem de Presença
+        const dadosP = presencaMap[disp.id] || { faltas: 0, totalAulas: 30 };
+        const calcPresenca = ((dadosP.totalAulas - dadosP.faltas) / dadosP.totalAulas) * 100;
+        const percPresenca = Math.max(0, calcPresenca); // Evita negativo
+
+        // 3. Regra de Situação (Vocacional)
+        let situacao = "";
+        let cor = "";
+
+        if (percPresenca < 50) {
+          situacao = "Reprovado (Faltas)";
+          cor = "red";
+        } else if (mf >= 80) {
+          situacao = "Alcançou";
+          cor = "green";
+        } else {
+          situacao = "Não alcançou";
+          cor = "orange"; // ou red, conforme preferência
         }
 
-        const valor = parseFloat(n.valor) || 0;
-        const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
-
-        disciplinasMap[d.id].somaPonderada += valor * (peso / 100);
-        disciplinasMap[d.id].notasLançadas.push({
-          valor: valor.toFixed(0),
-          peso: peso,
-        });
+        return {
+          disciplinaId: disp.id,
+          disciplina: disp.nome,
+          mediaFinal: mf.toFixed(0),
+          notas: disp.notasLançadas, // Array de objetos { valor, peso }
+          presenca: percPresenca.toFixed(0) + "%", // Para mostrar na ficha se quiseres
+          situacao: situacao,
+          cor: cor,
+        };
       });
-
-      // 3. Formatar o histórico acadêmico final
-      const desempenhoAcademico = Object.entries(disciplinasMap).map(
-        ([id, disp]) => {
-          const mf = disp.somaPonderada;
-          const alcancou = mf >= 80; // Regra de 80%
-
-          return {
-            disciplinaId: id, // O "id" vem da chave do disciplinasMap
-            disciplina: disp.nome,
-            mediaFinal: mf.toFixed(0),
-            notas: disp.notasLançadas,
-            situacao: alcancou ? "Alcançou" : "Não alcançou",
-            cor: alcancou ? "green" : "red",
-          };
-        },
-      );
 
       return {
         id: aluno.id,
@@ -294,7 +353,7 @@ exports.buscaGlobal = async (req, res) => {
         statusFinanceiro:
           totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
         corFinanceira: totalPendentes > 0 ? "red" : "green",
-        desempenhoAcademico, // Dados limpos e calculados
+        desempenhoAcademico, // Array pronto para o Frontend
         pagamentos: aluno.pagamentos,
       };
     });

@@ -203,3 +203,99 @@ h2 {
     width: 100%;
   }
 }
+/* Aumenta o tamanho do modal para caber o scroll */
+.modal-content.grande {
+  width: 90%;
+  max-width: 1000px; /* Bem largo */
+}
+
+/* Filtros */
+.cabecalho-filtro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.filtros-botoes {
+  display: flex;
+  gap: 5px;
+}
+
+.btn-filtro {
+  background: #f0f0f0;
+  border: 1px solid #ccc;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.btn-filtro.active {
+  background: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+/* --- LÓGICA DO SCROLL EM X --- */
+.scroll-container-x {
+  width: 100%;
+  overflow-x: auto; /* Permite scroll lateral */
+  overflow-y: hidden;
+  border: 1px solid #ddd;
+  padding: 10px;
+  background: #fafafa;
+  border-radius: 5px;
+}
+
+.lista-disciplinas-horizontal {
+  display: flex;
+  flex-direction: column; /* Organiza em colunas que quebram */
+  flex-wrap: wrap;       /* Permite quebrar para a direita */
+  height: 400px;         /* Altura fixa força o conteúdo a ir para a direita */
+  gap: 10px;
+  align-content: flex-start; /* Alinha o conteúdo à esquerda */
+}
+
+/* Card individual da disciplina */
+.card-disciplina-mini {
+  width: 280px; /* Largura fixa para cada item */
+  background: white;
+  padding: 8px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+.card-disciplina-mini input {
+  width: 70px;
+  padding: 4px;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+  text-align: center;
+}
+
+.nome-disc {
+  flex: 1;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-cv-mini {
+  font-size: 0.7rem;
+  background: #333;
+  color: #fff;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+
+.input-saldo {
+  padding: 8px;
+  font-size: 1rem;
+  width: 150px;
+}
