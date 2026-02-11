@@ -3,14 +3,20 @@ const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , Configurac
 const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
 
 // 1. Ver o horário do próprio professor
+// professorController.js
 exports.getMeusHorarios = async (req, res) => {
   try {
     const { professorId } = req.params;
     const horarios = await Horario.findAll({
       where: { professorId },
       include: [
-        { model: Turma, as: 'turma', attributes: ['nome', 'id' , 'turno'] },
-        { model: Disciplina, as: 'disciplina', attributes: ['nome', 'id' ] }
+        { 
+          model: Turma, 
+          as: 'turma', 
+          attributes: ['nome', 'id', 'turno', 'cursoId'], // Traz cursoId
+          include: [{ model: Curso, as: 'curso', attributes: ['regime'] }] // Traz o regime
+        },
+        { model: Disciplina, as: 'disciplina', attributes: ['nome', 'id'] }
       ],
       order: [['dia_semana', 'ASC'], ['ordem_tempo', 'ASC']]
     });

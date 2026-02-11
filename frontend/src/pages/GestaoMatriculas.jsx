@@ -175,22 +175,8 @@ const GestaoMatriculas = () => {
 
                 <td>
                   {editandoId === user.aluno?.id ? (
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "5px",
-                        alignItems: "center",
-                      }}
-                    >
-                      <div
-                        className="grid-inputs"
-                        style={{
-                          display: "flex",
-                          gap: "2px",
-                          alignItems: "center",
-                        }}
-                      >
-                        {/* Renderiza os 18 inputs usando o array de estado */}
+                    <div className="referencia-wrapper">
+                      <div className="referencia-grid">
                         {celulas.map((valor, i) => (
                           <React.Fragment key={i}>
                             <input
@@ -200,37 +186,58 @@ const GestaoMatriculas = () => {
                               value={valor}
                               onChange={(e) => handleInput(e, i)}
                               onKeyDown={(e) => handleKeyDown(e, i)}
-                              style={{
-                                width: "20px",
-                                textAlign: "center",
-                                textTransform: "uppercase",
+                              // ADICIONE ESTA LINHA PARA PERMITIR COLAR:
+                              onPaste={(e) => {
+                                e.preventDefault();
+                                const text = e.clipboardData
+                                  .getData("text")
+                                  .replace(/[^a-zA-Z0-9]/g, "")
+                                  .toUpperCase();
+                                const novas = [...celulas];
+                                // Preenche a partir do índice atual (i)
+                                for (
+                                  let k = 0;
+                                  k < text.length && i + k < 18;
+                                  k++
+                                ) {
+                                  novas[i + k] = text[k];
+                                }
+                                setCelulas(novas);
+                                // Foca no último preenchido ou no próximo vazio
+                                const nextIndex = Math.min(i + text.length, 17);
+                                inputsRef.current[nextIndex]?.focus();
                               }}
                             />
-                            {/* Adiciona o ponto visual nos lugares certos */}
+                            {/* Lógica do Ponto Separador usando CSS Class */}
                             {(i === 7 || i === 11) && (
-                              <span style={{ fontWeight: "bold" }}>.</span>
+                              <span className="separador-ponto">.</span>
                             )}
                           </React.Fragment>
                         ))}
                       </div>
 
-                      <button
-                        onClick={() => confirmarAprovacao(user.aluno.id)}
-                        className="btn-ok"
-                      >
-                        OK
-                      </button>
-                      <button
-                        onClick={() => {
-                          setEditandoId(null);
-                          setCelulas(Array(18).fill(""));
-                        }}
-                        className="btn-cancel"
-                      >
-                        X
-                      </button>
+                      <div className="referencia-actions">
+                        <button
+                          onClick={() => confirmarAprovacao(user.aluno.id)}
+                          className="btn-icon btn-ok"
+                          title="Confirmar"
+                        >
+                          ✓
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditandoId(null);
+                            setCelulas(Array(18).fill(""));
+                          }}
+                          className="btn-icon btn-cancel"
+                          title="Cancelar"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </div>
                   ) : (
+                    // ... seu código dos botões Validar/Rejeitar continua aqui ...
                     <div style={{ display: "flex", gap: "8px" }}>
                       <button
                         className="btn-validar"

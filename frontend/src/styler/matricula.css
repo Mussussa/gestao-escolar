@@ -377,3 +377,96 @@
   padding: 8px 12px;
   border-radius: 4px;
 }
+
+/* --- ESTILO DAS CÉLULAS DE REFERÊNCIA --- */
+
+/* Container que segura os inputs e os botões */
+.referencia-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap; /* Permite que os botões caiam para a linha de baixo no mobile */
+}
+
+/* A caixa que segura apenas os números e pontos */
+.referencia-grid {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f8f9fa;
+  padding: 5px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  
+  /* RESPONSIVIDADE CRÍTICA: Scroll horizontal no mobile */
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+/* Cada quadradinho individual */
+.celula-input {
+  width: 24px;
+  height: 32px;
+  text-align: center;
+  font-family: 'Courier New', monospace; /* Fonte monoespaçada ajuda no alinhamento */
+  font-size: 16px;
+  font-weight: bold;
+  color: #495057;
+  border: 1px solid #dee2e6;
+  border-radius: 3px;
+  background-color: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  
+  /* Remove as setas de número dos navegadores */
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.celula-input::-webkit-outer-spin-button,
+.celula-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.celula-input:focus {
+  outline: none;
+  border-color: #80bdff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+  background-color: #f0f8ff;
+  transform: scale(1.05); /* Pequeno zoom ao focar */
+}
+
+/* O ponto separador */
+.separador-ponto {
+  font-weight: bold;
+  color: #6c757d;
+  margin: 0 2px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Grupo de botões OK/Cancel */
+.referencia-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.btn-icon {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: transform 0.1s;
+}
+
+.btn-icon:active { transform: scale(0.95); }
+
+.btn-ok { background-color: #28a745; color: white; }
+.btn-cancel { background-color: #dc3545; color: white; }
+

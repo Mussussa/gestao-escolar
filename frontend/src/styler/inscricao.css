@@ -19,28 +19,28 @@
 }
 
 /* CONTAINER PRINCIPAL */
+/* CONTAINER PRINCIPAL - Ajuste para não "balançar" */
 .inscricao-container {
   display: flex;
   justify-content: center;
-  align-items: flex-start; /* começa abaixo da navbar */
-  padding: calc(var(--nav-altura) + 20px) 20px 40px;
+  align-items: flex-start;
+  padding: 100px 15px 40px; /* Padding fixo em cima para a navbar */
   background-color: var(--branco-fundo);
   min-height: 100vh;
   width: 100%;
-  box-sizing: border-box;
 }
 
-/* CARD DO FORMULÁRIO */
+/* CARD DO FORMULÁRIO - Removido vh/vw para maior estabilidade */
 .inscricao-card {
   background: white;
-  padding: 3vh 3vw;
+  padding: 30px; /* Fixo é melhor para cards */
   border-radius: 12px;
-  box-shadow: 0 1vh 2vh rgba(0,0,0,0.1);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
   max-width: 800px;
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 2vh;
+  gap: 20px;
 }
 
 /* HEADER */
@@ -142,11 +142,11 @@
 
 .input-group input,
 .input-group select {
-  padding: 1vh 1vw;
+  padding: 12px 15px; /* Altura confortável para clique/toque */
   border: 1px solid var(--cinza-borda);
   border-radius: 6px;
-  font-size: 1rem;
-  transition: border-color 0.3s;
+  font-size: 16px; /* Evita zoom automático no iOS */
+  width: 100%;
 }
 
 .input-group input:focus,
@@ -213,6 +213,9 @@
   background-color: #f4f7f6;
   font-size: 0.95rem;
   width: 100%;
+  white-space: nowrap;      /* Impede quebra de linha feia */
+  overflow: hidden;         /* Esconde o que sobra */
+  text-overflow: ellipsis;  /* Coloca "..." no final */
 }
 
 /* RESPONSIVO */

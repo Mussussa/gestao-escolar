@@ -79,7 +79,7 @@ function App() {
             </>
           )}
 
-          {(user.role === "matricula" || user.role === "admin") && (
+          {(user.role === "matricula") && (
             <>
               <NavLink to="/diretor/matriculas" className="nav-link"><FaClipboardList style={iconStyle} /> Gestão de Matrículas</NavLink>
               <NavLink to="/diretor/historicoAluno" className="nav-link"><FaHistory style={iconStyle} /> Histórico Acadêmico</NavLink>
