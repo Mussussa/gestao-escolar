@@ -480,7 +480,7 @@ exports.getDisciplinasParaRegularizar = async (req, res) => {
     // Isso evita o erro de "include" aninhado se a associação estiver confusa
     const disciplinas = await Disciplina.findAll({
       where: { cursoId: aluno.cursoId },
-      attributes: ["id", "nome"],
+      attributes: ["id", "nome" , "carga_horaria", "aulas_planejadas", "tipo", "vocacional"],
       order: [["nome", "ASC"]],
     });
 
