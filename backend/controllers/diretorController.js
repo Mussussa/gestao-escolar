@@ -4,8 +4,7 @@ const path = require('path');
 const Joi = require("joi");
 const sequelize = require('../config/database');
 const { gerarHoraInicio } = require('../utils/calculadoraHorario');
-const { Op } = require('sequelize');
-
+const { Op, Sequelize } = require("sequelize");
 
 
 // exports.obterProfessores = async (req, res) => {
