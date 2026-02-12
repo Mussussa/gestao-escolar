@@ -582,7 +582,7 @@ exports.criarAviso = async (req, res) => {
 
 exports.obterAviso = async (req, res) => {
   try {
-    const usuario = await Usuario.findOne({ where: { usuarioId: req.usuarioId } });
+    const usuario = await Usuario.findOne({ where: { id: req.usuarioId } });
 
     if (!usuario) return res.status(404).json({ erro: "usuario não encontrado." });
 
