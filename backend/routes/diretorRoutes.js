@@ -42,6 +42,7 @@ router.post("/aprovar-professor", auth, somenteDiretor, diretorController.aprova
 
 // Mural de Avisos
 router.post('/avisos', auth, somenteDiretor, diretorController.criarAviso);
+router.get('/avisos', auth, somenteDiretor, diretorController.obterAviso);
 router.delete('/avisos/:id', auth, somenteDiretor, diretorController.removerAviso);
 
 // --- Mural Financeiro (Propinas) ---

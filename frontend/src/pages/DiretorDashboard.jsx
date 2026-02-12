@@ -55,7 +55,7 @@ const DiretorDashboard = () => {
   });
 
   const buscarAvisos = async () => {
-    const res = await api.get("/aluno/avisos");
+    const res = await api.get("/diretor/avisos");
     setAvisos(res.data);
   };
 

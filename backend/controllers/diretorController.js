@@ -4,6 +4,7 @@ const path = require('path');
 const Joi = require("joi");
 const sequelize = require('../config/database');
 const { gerarHoraInicio } = require('../utils/calculadoraHorario');
+const { Op } = require('sequelize');
 
 
 
@@ -259,7 +260,7 @@ exports.buscarDisciplinas = async (req, res) => {
 
 
 
-const { Op } = require('sequelize');
+
 
 
 
@@ -579,7 +580,30 @@ exports.criarAviso = async (req, res) => {
   }
 };
 
-// Remover aviso
+exports.obterAviso = async (req, res) => {
+  try {
+    const usuario = await Usuario.findOne({ where: { usuarioId: req.usuarioId } });
+
+    if (!usuario) return res.status(404).json({ erro: "usuario não encontrado." });
+
+    const avisos = await Aviso.findAll({
+      where: {
+        [Sequelize.Op.or]: [
+          { cursoId: null, turmaId: null }, // Avisos para toda a escola
+          { cursoId: aluno.cursoId }, // Avisos do curso dele
+          { turmaId: aluno.turmaId }, // Avisos da turma dele
+        ],
+      },
+      order: [["createdAt", "DESC"]],
+      limit: 10, // Mostrar apenas os 10 mais recentes
+    });
+
+    res.json(avisos);
+  } catch (error) {
+    console.error("Erro ao buscar avisos:", error);
+    res.status(500).json({ erro: "Erro ao carregar avisos." });
+  }
+};
 
 
 
