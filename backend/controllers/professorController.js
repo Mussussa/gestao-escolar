@@ -483,7 +483,6 @@ exports.obterPautaDisciplina = async (req, res) => {
 
 // Renomeie 'configurarAvaliacoes' para 'salvarConfiguracaoNotas'
 
-const { ConfiguracaoAvaliacao, Nota } = require("../models");
 
 exports.salvarConfiguracaoNotas = async (req, res) => {
   try {
