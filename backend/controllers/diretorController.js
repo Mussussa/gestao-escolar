@@ -373,27 +373,19 @@ exports.obterHorarioTurma = async (req, res) => {
 exports.salvarHorario = async (req, res) => {
   try {
     // 1. Definição do Schema de Validação
+// 1. Definição do Schema de Validação
     const schema = Joi.object({
       turmaId: Joi.string().uuid().required().messages({
         "string.guid": "ID da turma inválido.",
         "any.required": "A turma é obrigatória."
       }),
-      professorId: Joi.string().uuid().allow(null, "").messages({
-        "string.guid": "ID do professor inválido."
-      }),
-      disciplinaId: Joi.string().uuid().allow(null, "").messages({
-        "string.guid": "ID da disciplina inválido."
-      }),
-      dia_semana: Joi.number().integer().min(1).max(7).required().messages({
-        "number.min": "Dia da semana deve ser entre 1 (Segunda) e 7 (Domingo).",
-        "any.required": "O dia da semana é obrigatório."
-      }),
-      ordem_tempo: Joi.number().integer().min(1).max(10).required().messages({
-        "any.required": "A ordem do tempo (ex: 1º tempo) é obrigatória."
-      }),
-      periodo: Joi.string().valid("Manhã", "Tarde", "Noite").required().messages({
-        "any.only": "O período deve ser Manhã, Tarde ou Noite."
-      })
+      // CORREÇÃO AQUI: .empty('') converte string vazia para undefined, e default(null) põe null
+      professorId: Joi.string().uuid().empty('').allow(null).default(null),
+      disciplinaId: Joi.string().uuid().empty('').allow(null).default(null),
+      
+      dia_semana: Joi.number().integer().min(1).max(7).required(),
+      ordem_tempo: Joi.number().integer().min(1).max(10).required(),
+      periodo: Joi.string().valid("Manhã", "Tarde", "Noite").required()
     });
 
     // 2. Validar req.body

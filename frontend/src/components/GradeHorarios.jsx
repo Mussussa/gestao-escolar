@@ -132,11 +132,11 @@ const GradeHorarios = ({ turmas, professores }) => {
   const handleSalvarSlot = async () => {
     setMensagem("");
 
-    if (!dadosSlot.disciplinaId || !dadosSlot.professorId) {
-      setMensagem("⚠️ Selecione Disciplina e Professor.");
-      setTimeout(() => setMensagem(""), 3000);
-      return;
-    }
+    // if (!dadosSlot.disciplinaId || !dadosSlot.professorId) {
+    //   setMensagem("⚠️ Selecione Disciplina e Professor.");
+    //   setTimeout(() => setMensagem(""), 3000);
+    //   return;
+    // }
 
     const turmaObj = turmas.find((t) => t.id === turmaSelecionada);
     const disciplinaAlvo = disciplinasDoCurso.find(
