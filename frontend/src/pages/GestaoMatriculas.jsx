@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../api/api";
 import "../styler/matricula.css";
-const Joi = require("joi");
+
 const GestaoMatriculas = () => {
   const [lista, setLista] = useState([]);
   const [turmasAlocadas, setTurmasAlocadas] = useState([]);
