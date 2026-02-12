@@ -129,10 +129,7 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
         "string.min": "A nova senha deve ter pelo menos 6 caracteres.",
         "any.required": "A nova senha é obrigatória."
       }),
-      confirmarSenha: Joi.string().valid(Joi.ref('novaSenha')).required().messages({
-        "any.only": "As senhas não coincidem.",
-        "any.required": "Confirme a nova senha."
-      })
+
     });
 
     const { error, value } = schema.validate(req.body);
@@ -250,10 +247,6 @@ exports.redefinirSenha = async (req, res) => {
         "string.min": "A nova senha deve ter pelo menos 6 caracteres.",
         "any.required": "A nova senha é obrigatória."
       }),
-      confirmarSenha: Joi.string().valid(Joi.ref('novaSenha')).required().messages({
-        "any.only": "As senhas não coincidem.",
-        "any.required": "A confirmação de senha é obrigatória."
-      })
     });
 
     const { error, value } = schema.validate(req.body);
