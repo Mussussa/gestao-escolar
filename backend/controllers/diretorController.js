@@ -264,7 +264,8 @@ exports.salvarDisciplinas = async (req, res) => {
         vocacional: Joi.string().valid("4", "5", "6").required().messages({
           "any.only": "O nível vocacional deve ser 4, 5 ou 6.",
           "any.required": "O nível vocacional é obrigatório."
-        })
+        }),
+        configuracaoId: Joi.string().uuid().allow(null, "").optional()
       })
     ).required()
   });
