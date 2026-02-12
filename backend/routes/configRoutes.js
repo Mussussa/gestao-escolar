@@ -3,14 +3,20 @@ const router = express.Router();
 const configController = require('../controllers/configController');
 const auth = require('../middleware/auth');
 
-// Middleware corrigido para acessar req.user ou req.usuario (depende do seu auth.js)
+// --- MIDDLEWARE CORRIGIDO ---
 const somenteDono = (req, res, next) => {
-  // Ajuste 'req.user' se o seu middleware auth salvar em 'req.usuario'
-  const usuario = req.usuarioId || req.role !== 'configuracoes'; 
-  
-  if (!usuario || usuario.role !== 'configuracoes') {
-    return res.status(403).json({ erro: "Acesso restrito ao dono do sistema." });
+  // O seu auth.js já coloca o role diretamente em req.role
+  const userRole = req.role; 
+
+  console.log("Role verificada:", userRole); // Debug para ter certeza
+
+  // Verificação simples e direta
+  if (userRole !== 'configuracoes') {
+    return res.status(403).json({ 
+      erro: "Acesso restrito ao dono do sistema." 
+    });
   }
+  
   next();
 };
 
