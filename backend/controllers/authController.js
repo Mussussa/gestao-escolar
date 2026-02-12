@@ -16,8 +16,7 @@ const transporter = nodemailer.createTransport({
 });
 
 // --- LOGIN ---
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
+
 const { Usuario, Professor, Aluno } = require("../models"); // Ajuste o caminho conforme necessário
 
 exports.login = async (req, res) => {
