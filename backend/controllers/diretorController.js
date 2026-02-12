@@ -248,9 +248,9 @@ exports.buscarDisciplinas = async (req, res) => {
 exports.salvarDisciplinas = async (req, res) => {
   // 1. Definição do Schema de Validação
   const schema = Joi.object({
-    cursoId: Joi.string().uuid().required().messages({
+    cursoId: Joi.string().uuid().messages({
       "string.guid": "ID do curso inválido.",
-      "any.required": "O ID do curso é obrigatório."
+      
     }),
     disciplinas: Joi.array().items(
       Joi.object({
