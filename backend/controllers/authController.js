@@ -17,7 +17,6 @@ const transporter = nodemailer.createTransport({
 
 // --- LOGIN ---
 
-const { Usuario, Professor, Aluno } = require("../models"); // Ajuste o caminho conforme necessário
 
 exports.login = async (req, res) => {
   try {
