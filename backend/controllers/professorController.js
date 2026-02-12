@@ -99,7 +99,6 @@ const XLSX = require("xlsx");
 // --- REGISTO DE PRESENÇAS MANUAIS ---
 // professorController.js -> Verifique se está assim:
 
-const { Presenca } = require("../models");
 
 exports.salvarPresencas = async (req, res) => {
   try {
@@ -304,7 +303,7 @@ exports.gerarModeloFaltas = async (req, res) => {
 // --- IMPORTAR PLANILHA PREENCHIDA ---
 const Joi = require("joi");
 const XLSX = require("xlsx");
-const { Presenca } = require("../models");
+
 
 exports.importarFaltasPlanilha = async (req, res) => {
   try {
