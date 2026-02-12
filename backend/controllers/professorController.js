@@ -301,7 +301,7 @@ exports.gerarModeloFaltas = async (req, res) => {
 };
 
 // --- IMPORTAR PLANILHA PREENCHIDA ---
-const Joi = require("joi");
+
 const XLSX = require("xlsx");
 
 
@@ -482,7 +482,7 @@ exports.obterPautaDisciplina = async (req, res) => {
 
 
 // Renomeie 'configurarAvaliacoes' para 'salvarConfiguracaoNotas'
-const Joi = require("joi");
+
 const { ConfiguracaoAvaliacao, Nota } = require("../models");
 
 exports.salvarConfiguracaoNotas = async (req, res) => {

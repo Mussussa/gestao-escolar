@@ -1,4 +1,4 @@
-const { Usuario, Professor, Aluno } = require("../models");
+const { Usuario, Professor, Aluno , Op } = require("../models");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const { Resend } = require('resend');
@@ -17,7 +17,6 @@ const transporter = nodemailer.createTransport({
 });
 
 // --- LOGIN ---
-const Joi = require("joi"); // Não esqueça de importar o Joi no topo do arquivo
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { Usuario, Professor, Aluno } = require("../models"); // Ajuste o caminho conforme necessário
@@ -239,8 +238,7 @@ exports.esqueciSenha = async (req, res) => {
 };
 
 // --- RECUPERAÇÃO: 2. REDEFINIR SENHA ---
-const Joi = require("joi");
-const { Op } = require("sequelize");
+
 
 exports.redefinirSenha = async (req, res) => {
   try {

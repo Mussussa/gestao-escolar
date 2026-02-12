@@ -80,6 +80,12 @@ app.use("/validar", publicasRoutes);
 // --- O MIDDLEWARE DE ERRO VEM AQUI (Sempre por último) ---
 app.use(errorMiddleware);
 
+//rotas
+
+router.get("/ping", (req, res) => {
+  res.status(200).send("pong");
+});
+
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
