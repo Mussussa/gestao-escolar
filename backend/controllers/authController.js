@@ -119,17 +119,9 @@ exports.register = async (req, res) => {
 // --- ALTERAR SENHA LOGADO ---
 exports.alterarSenhaObrigatoria = async (req, res) => {
   try {
-    // 1. Esquema de Validação Joi (Mantido igual)
     const schema = Joi.object({
-      senhaAtual: Joi.string().required().messages({
-        "any.required": "A senha atual é obrigatória.",
-        "string.empty": "Informe a sua senha atual."
-      }),
-      novaSenha: Joi.string().min(6).required().messages({
-        "string.min": "A nova senha deve ter pelo menos 6 caracteres.",
-        "any.required": "A nova senha é obrigatória."
-      }),
-
+      senhaAtual: Joi.string().required(),
+      novaSenha: Joi.string().min(6).required(),
     });
 
     const { error, value } = schema.validate(req.body);
@@ -138,35 +130,29 @@ exports.alterarSenhaObrigatoria = async (req, res) => {
     const { senhaAtual, novaSenha } = value;
     const usuarioId = req.usuarioId;
 
-    // 2. Buscar Usuário
     const usuario = await Usuario.findByPk(usuarioId);
     if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
 
     // 3. Verificar Senha Atual
     const senhaValida = await bcrypt.compare(senhaAtual, usuario.senha);
-    if (!senhaValida) {
-      return res.status(401).json({ erro: "A senha atual está incorreta." });
-    }
+    if (!senhaValida) return res.status(401).json({ erro: "A senha atual está incorreta." });
 
-    // 4. Verificar se a nova senha é igual à antiga
+    // 4. Verificar se a nova é igual à antiga
     const mesmaSenha = await bcrypt.compare(novaSenha, usuario.senha);
-    if (mesmaSenha) {
-      return res.status(400).json({ erro: "A nova senha não pode ser igual à senha atual." });
-    }
+    if (mesmaSenha) return res.status(400).json({ erro: "A nova senha não pode ser igual à atual." });
 
-    // 5. ATUALIZAÇÃO SEGURA:
-    // Apenas atribuímos a senha em texto limpo.
-    // O hook 'beforeSave' no seu Model Usuario.js detectará a mudança e fará o hash.
-    usuario.senha = novaSenha;
+    // 5. ENCRIPTAÇÃO MANUAL (Garantia de segurança)
+    const salt = await bcrypt.genSalt(10);
+    usuario.senha = await bcrypt.hash(novaSenha, salt);
     usuario.deve_alterar_senha = false; 
     
     await usuario.save();
 
-    res.json({ mensagem: "Senha alterada com sucesso! Já pode acessar o sistema." });
+    res.json({ mensagem: "Senha alterada com sucesso!" });
 
   } catch (e) {
     console.error("Erro ao alterar senha:", e);
-    res.status(500).json({ erro: "Erro interno ao processar a alteração de senha." });
+    res.status(500).json({ erro: "Erro interno no servidor." });
   }
 };
 
