@@ -273,11 +273,11 @@ exports.redefinirSenha = async (req, res) => {
     usuario.senha = novaSenha;
     
     /* NOTA: Se o seu Model NÃO tiver o hook de hash automático, 
-       descomente as linhas abaixo e apague a linha acima:
+       descomente as linhas abaixo e apague a linha acima:*/
        
        const salt = await bcrypt.genSalt(10);
        usuario.senha = await bcrypt.hash(novaSenha, salt);
-    */
+    
 
     // 4. Limpar campos de recuperação e forçar troca futura (opcional)
     usuario.reset_token = null;
