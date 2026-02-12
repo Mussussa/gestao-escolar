@@ -7,7 +7,7 @@ const auth = require('../middleware/auth');
 
 // Middleware para Direção Geral
 const somenteDiretor = (req, res, next) => {
-  if (req.role !== 'admin' && req.role !== 'configuracoes' && req.role !== 'propinas') { 
+  if (req.role !== 'admin' && req.role !== 'configuracoes' && req.role !== 'propinas' && req.role !== 'aluno') { 
     return res.status(403).json({ erro: "Acesso restrito à direção." });
   }
   next();
