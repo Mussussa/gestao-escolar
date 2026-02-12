@@ -13,6 +13,7 @@ const {
   ConfiguracaoAvaliacao,
   sequelize,
 } = require("../models");
+const Joi = require("joi");
 const { Op } = require("sequelize");
 const auth = require("../middleware/auth");
 const somenteMatricula = (req, res, next) => {
