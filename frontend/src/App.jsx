@@ -256,6 +256,7 @@ function App() {
                     "propina",
                     "professor",
                     "diretor",
+                    "pendente",
                   ]}
                 >
                   <AlterarSenha usuarioId={user?.id} />
