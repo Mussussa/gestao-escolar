@@ -30,6 +30,10 @@ const app = express();
 app.set('trust proxy', 1);
 // --- SEGURANÇA E MIDDLEWARES ---
 
+app.get("/ping", (req, res) => {
+  return res.status(200).send("pong");
+})
+
 // 1. Helmet: Protege os cabeçalhos HTTP (esconde que é Express)
 app.use(helmet({
   crossOriginResourcePolicy: false, // Necessário para permitir carregar arquivos estáticos
@@ -82,9 +86,6 @@ app.use(errorMiddleware);
 
 //rotas
 
-router.get("/ping", (req, res) => {
-  res.status(200).send("pong");
-});
 
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;

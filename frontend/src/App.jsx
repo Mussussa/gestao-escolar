@@ -63,7 +63,7 @@ function App() {
         // Ajuste a URL abaixo para o endereço do seu backend na Render/Local
         // Se estiveres local: http://localhost:5000/ping
         // Se estiveres na produção: https://teu-backend.onrender.com/ping
-        const response = await fetch("http://localhost:5000/ping");
+        const response = await fetch("https://ubuntu-web-solution-hila.onrender.com/ping");
         return response.ok;
       } catch (error) {
         return false;

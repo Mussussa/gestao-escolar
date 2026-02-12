@@ -302,7 +302,7 @@ exports.gerarModeloFaltas = async (req, res) => {
 
 // --- IMPORTAR PLANILHA PREENCHIDA ---
 
-const XLSX = require("xlsx");
+
 
 
 exports.importarFaltasPlanilha = async (req, res) => {
