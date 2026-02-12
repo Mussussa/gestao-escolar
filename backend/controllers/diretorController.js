@@ -1,4 +1,4 @@
-const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario , Aviso} = require('../models');
+const { Turma, Professor, Disciplina, Curso , Configuracao  , Horario , Usuario , Aviso , Aluno} = require('../models');
 const fs = require('fs'); // Necessário para apagar o arquivo físico
 const path = require('path');
 const Joi = require("joi");
@@ -7,25 +7,7 @@ const { gerarHoraInicio } = require('../utils/calculadoraHorario');
 const { Op, Sequelize } = require("sequelize");
 
 
-// exports.obterProfessores = async (req, res) => {
-//   try {
-//     // Busca todos os cursos cadastrados no banco
-//     const professores = await Professor.findAll({
-//       attributes: ['id', 'nome'], // Retorna apenas o que é necessário
-//       order: [['nome', 'ASC']]    // Organiza por ordem alfabética
-//     });
 
-//     // Se não houver cursos, retorna array vazio para evitar erro no Frontend
-//     if (!professores || professores.length === 0) {
-//       return res.status(200).json([]);
-//     }
-
-//     res.json(professores);
-//   } catch (e) {
-//     console.error("Erro ao buscar professores:", e);
-//     res.status(400).json({ erro: e.message });
-//   }
-// };
 exports.obtercurso = async (req, res) => {
   try {
     // Busca todos os cursos cadastrados no banco
@@ -581,20 +563,36 @@ exports.criarAviso = async (req, res) => {
 
 exports.obterAviso = async (req, res) => {
   try {
-    const usuario = await Usuario.findOne({ where: { id: req.usuarioId } });
+    // 1. Buscar o usuário e incluir os dados do Aluno vinculado
+    const usuario = await Usuario.findOne({ 
+      where: { id: req.usuarioId },
+      include: [{ model: Aluno, as: 'aluno' }] // Certifique-se que o 'as' condiz com seu Model
+    });
 
-    if (!usuario) return res.status(404).json({ erro: "usuario não encontrado." });
+    if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
 
+    // 2. Definir filtros iniciais (avisos globais)
+    let condicoes = [
+      { cursoId: null, turmaId: null }
+    ];
+
+    // 3. Se for um aluno, adicionar filtros de Curso e Turma dele
+    if (usuario.aluno) {
+      if (usuario.aluno.cursoId) {
+        condicoes.push({ cursoId: usuario.aluno.cursoId });
+      }
+      if (usuario.aluno.turmaId) {
+        condicoes.push({ turmaId: usuario.aluno.turmaId });
+      }
+    }
+
+    // 4. Buscar os avisos com base nas condições permitidas
     const avisos = await Aviso.findAll({
       where: {
-        [Sequelize.Op.or]: [
-          { cursoId: null, turmaId: null }, // Avisos para toda a escola
-          { cursoId: aluno.cursoId }, // Avisos do curso dele
-          { turmaId: aluno.turmaId }, // Avisos da turma dele
-        ],
+        [Op.or]: condicoes,
       },
       order: [["createdAt", "DESC"]],
-      limit: 10, // Mostrar apenas os 10 mais recentes
+      limit: 10,
     });
 
     res.json(avisos);
