@@ -564,19 +564,25 @@ exports.criarAviso = async (req, res) => {
 exports.obterAviso = async (req, res) => {
   try {
     // 1. Buscar o usuário e incluir os dados do Aluno vinculado
+    // Usamos o 'as: aluno' porque é como definimos na associação
     const usuario = await Usuario.findOne({ 
       where: { id: req.usuarioId },
-      include: [{ model: Aluno, as: 'aluno' }] // Certifique-se que o 'as' condiz com seu Model
+      include: [{ 
+        model: Aluno, 
+        as: 'aluno',
+        attributes: ['cursoId', 'turmaId'] // Só pegamos o necessário
+      }]
     });
 
     if (!usuario) return res.status(404).json({ erro: "Usuário não encontrado." });
 
-    // 2. Definir filtros iniciais (avisos globais)
+    // 2. Criar a lista de condições para o filtro OR
+    // Começamos com avisos globais (onde curso e turma são nulos)
     let condicoes = [
       { cursoId: null, turmaId: null }
     ];
 
-    // 3. Se for um aluno, adicionar filtros de Curso e Turma dele
+    // 3. Se o usuário for um Aluno, adicionamos os avisos específicos dele
     if (usuario.aluno) {
       if (usuario.aluno.cursoId) {
         condicoes.push({ cursoId: usuario.aluno.cursoId });
@@ -586,7 +592,7 @@ exports.obterAviso = async (req, res) => {
       }
     }
 
-    // 4. Buscar os avisos com base nas condições permitidas
+    // 4. Buscar os avisos usando o operador [Op.or]
     const avisos = await Aviso.findAll({
       where: {
         [Op.or]: condicoes,
