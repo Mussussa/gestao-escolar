@@ -218,7 +218,7 @@ exports.rejeitarMatricula = async (req, res) => {
 exports.buscaGlobal = async (req, res) => {
   try {
     const { q, cursoId } = req.query;
-    const { Op } = require("sequelize"); // Certifique-se de importar o Op
+// Certifique-se de importar o Op
 
     let whereAluno = {};
     if (q) {
