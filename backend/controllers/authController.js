@@ -1,10 +1,11 @@
-const { Usuario, Professor, Aluno , Op } = require("../models");
+const { Usuario, Professor, Aluno } = require("../models");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const { Resend } = require('resend');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 const Joi = require("joi");
+const { Op } = require("sequelize");
 
 // 1. APENAS ESTA CONFIGURAÇÃO DE ENVIO (RESEND)
 const transporter = nodemailer.createTransport({

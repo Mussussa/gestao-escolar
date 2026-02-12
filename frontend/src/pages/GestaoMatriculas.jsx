@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../api/api";
 import "../styler/matricula.css";
-
+const Joi = require("joi");
 const GestaoMatriculas = () => {
   const [lista, setLista] = useState([]);
   const [turmasAlocadas, setTurmasAlocadas] = useState([]);
@@ -122,6 +122,7 @@ const GestaoMatriculas = () => {
     } catch (error) {
       const erroServidor = error.response?.data?.erro || "Falha na comunicação";
       setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
+      console.log("falha na confirmarAprovacao" , error)
     }
   };
 
