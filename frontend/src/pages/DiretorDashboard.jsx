@@ -128,23 +128,38 @@ const DiretorDashboard = () => {
     setDisciplinas(disciplinas.filter((_, i) => i !== index));
   };
 
-  const handleSalvarDisciplinas = async () => {
+const handleSalvarDisciplinas = async () => {
     if (!cursoSelecionadoParaDisc) {
       setMensagem("⚠️ Por favor, selecione um curso primeiro!");
       return;
     }
+
+    // --- CORREÇÃO AQUI ---
+    // Criamos uma lista "limpa", removendo campos que o Joi não aceita (como configuracaoId)
+    const disciplinasParaEnviar = disciplinas.map((d) => ({
+      id: d.id || null, // Mantém ID se existir, ou null se for nova
+      nome: d.nome,
+      carga_horaria: Number(d.carga_horaria),
+      aulas_planejadas: Number(d.aulas_planejadas),
+      tipo: d.tipo,
+      vocacional: String(d.vocacional),
+      // Nota: Não incluímos 'configuracaoId', 'createdAt', etc.
+    }));
+
     try {
       const res = await api.post("/diretor/disciplinas", {
         cursoId: cursoSelecionadoParaDisc,
-        disciplinas,
+        disciplinas: disciplinasParaEnviar, // Enviamos a lista limpa
       });
+      
       setMensagem(res.data.mensagem || "Disciplinas sincronizadas!");
+      // Atualizamos o estado com o que voltou do servidor (que agora tem IDs reais)
       setDisciplinas(res.data.disciplinas);
     } catch (err) {
+      console.error("Erro no envio:", err.response?.data);
       setMensagem("Erro: " + (err.response?.data?.erro || err.message));
     }
   };
-
   const handleInscricaoProfessor = async (e) => {
     e.preventDefault();
 
