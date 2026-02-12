@@ -3,7 +3,6 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const { Resend } = require('resend');
 const crypto = require('crypto');
-const { Op } = require("sequelize");
 const nodemailer = require('nodemailer');
 const Joi = require("joi");
 
