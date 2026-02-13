@@ -33,8 +33,8 @@ module.exports = (sequelize) => {
         defaultValue: "Geral",
       },
       vocacional: {
-        type: DataTypes.ENUM("4" , "5" , "6"),
-        defaultValue: "4",
+        type: DataTypes.ENUM("3" , "4" , "5"),
+        defaultValue: "3",
         allowNull: false,
       },
       // Chaves estrangeiras (Devem ser UUID para bater com as outras tabelas)

@@ -34,7 +34,7 @@ const DiretorDashboard = () => {
     carga_horaria: "",
     aulas_planejadas: "",
     tipo: "Geral",
-    vocacional: "4",
+    vocacional: "3",
   });
 
   const [formProfessor, setFormProfessor] = useState({
@@ -320,9 +320,9 @@ const handleSalvarDisciplinas = async () => {
             }
             title="Nível Vocacional"
           >
+            <option value="3">CV3</option>
             <option value="4">CV4</option>
             <option value="5">CV5</option>
-            <option value="6">CV6</option>
           </select>
           <select
             value={novaDisciplina.tipo}
