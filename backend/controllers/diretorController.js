@@ -261,8 +261,8 @@ exports.salvarDisciplinas = async (req, res) => {
         carga_horaria: Joi.number().integer().min(1).default(1),
         aulas_planejadas: Joi.number().integer().min(1).default(30),
         tipo: Joi.string().valid("Geral", "Técnica", "Prática").default("Geral"),
-        vocacional: Joi.string().valid("4", "5", "6").required().messages({
-          "any.only": "O nível vocacional deve ser 4, 5 ou 6.",
+        vocacional: Joi.string().valid("3", "4", "5").required().messages({
+          "any.only": "O nível vocacional deve ser 3, 4 ou 5.",
           "any.required": "O nível vocacional é obrigatório."
         }),
         configuracaoId: Joi.string().uuid().allow(null, "").optional()
