@@ -135,6 +135,7 @@ const PainelProfessor = ({ professorId }) => {
         disciplinaId: aula.disciplinaId,
         turmaNome: aula.turma.nome,
         discNome: aula.disciplina.nome,
+        horarioId: aula.id,
       });
       const res = await api.get(`/professor/turma/${aula.turmaId}/alunos`);
       setAlunos(
@@ -155,20 +156,39 @@ const PainelProfessor = ({ professorId }) => {
     setDataFiltro("");
   };
 
-  const salvarChamada = async () => {
+const salvarChamada = async () => {
     setLoading(true);
+    
+    // Pegar o ID do usuário logado (Professor) do localStorage
+    const usuarioLogado = JSON.parse(localStorage.getItem("usuario"));
+    
+    if (!selecao?.horarioId) {
+      alert("Erro: Horário não identificado.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const payload = alunos.map((a) => ({
         alunoId: a.id,
         disciplinaId: selecao.disciplinaId,
+        
+        // NOVOS CAMPOS OBRIGATÓRIOS
+        horarioId: selecao.horarioId, 
+        usuarioId: usuarioLogado.id, 
+
         status: a.status || "P",
         justificativa: a.status === "FJ" ? a.justificativa : null,
         data: new Date().toISOString().split("T")[0],
       }));
+
+      console.log("Enviando Presenças:", payload); // Para Debug
+
       await api.post("/professor/presencas", { presencas: payload });
       alert("Chamada salva com sucesso!");
     } catch (err) {
-      alert("Erro ao salvar chamada.");
+      console.error(err.response?.data); // Veja o erro exato no console
+      alert("Erro ao salvar chamada: " + (err.response?.data?.erro || "Erro desconhecido"));
     } finally {
       setLoading(false);
     }
