@@ -11,7 +11,6 @@ const HistoricoAluno = () => {
 
   // --- Estados do Modal de Regularização ---
   const [showModal, setShowModal] = useState(false);
-  const [saldoDevedor, setSaldoDevedor] = useState(0);
   const [notasManuais, setNotasManuais] = useState([]);
   const [disciplinasModal, setDisciplinasModal] = useState([]); 
   const [loadingModal, setLoadingModal] = useState(false);
@@ -41,7 +40,6 @@ const HistoricoAluno = () => {
         `/matricula/disciplinas-regularizacao/${alunoSelecionado.id}`,
       );
       setDisciplinasModal(res.data);
-      setSaldoDevedor(0);
       setNotasManuais([]);
       setFiltroVocacional("Todos"); 
       setShowModal(true);
@@ -70,20 +68,20 @@ const HistoricoAluno = () => {
         (n) => n.media < 0 || n.media > 100,
       );
       if (notasInvalidas) return alert("As notas devem estar entre 0% e 100%");
-      if (notasManuais.length === 0 && saldoDevedor === 0) {
-        return alert("Insira pelo menos uma nota ou um saldo devedor.");
+      
+      if (notasManuais.length === 0) {
+        return alert("Insira pelo menos uma nota.");
       }
 
       const response = await api.post("/matricula/regularizar-veterano", {
         alunoId: alunoSelecionado.id,
-        saldoDevedor: parseFloat(saldoDevedor) || 0,
         notasAntigas: notasManuais,
       });
 
       if (response.data.avisos && response.data.avisos.length > 0) {
         alert(`Sucesso parcial!\n\n${response.data.avisos.join("\n")}`);
       } else {
-        alert("Histórico e saldo atualizados com sucesso!");
+        alert("Histórico atualizado com sucesso!");
       }
 
       setShowModal(false);
@@ -94,18 +92,14 @@ const HistoricoAluno = () => {
   };
 
   // --- 5. Filtro do Modal ---
-// LÓGICA DE FILTRAGEM (CORRIGIDA)
+  // LÓGICA DE FILTRAGEM
   const disciplinasFiltradas = disciplinasModal.filter(d => {
-    // 1. Debug: Se quiseres ver no console o que está a chegar (opcional)
-  //  console.log(`Disciplina: ${d.nome} | Vocacional: ${d.vocacional} | Filtro: ${filtroVocacional}`);
-
     if (filtroVocacional === "Todos") return true;
 
-    // 2. Proteção contra valores nulos
+    // Proteção contra valores nulos
     if (!d.vocacional) return false; 
 
-    // 3. Comparação Segura (Converte ambos para String)
-    // Isso garante que 4 (número) seja igual a "4" (texto)
+    // Comparação Segura (Converte ambos para String)
     return String(d.vocacional) === String(filtroVocacional);
   });
 
@@ -251,53 +245,41 @@ const HistoricoAluno = () => {
           <div className="modal-content grande">
             <h2>Regularizar: {alunoSelecionado?.nome}</h2>
             
-            <div className="modal-body">
-              <div className="form-group-row">
-                <label>Saldo Devedor Inicial (MT):</label>
-                <input
-                  type="number"
-                  value={saldoDevedor}
-                  onChange={(e) => setSaldoDevedor(e.target.value)}
-                  className="input-saldo"
-                />
+            <hr />
+
+            {/* BARRA DE FILTROS */}
+            <div className="cabecalho-filtro">
+              <strong>Grade Curricular:</strong>
+              <div className="filtros-botoes">
+                 {["Todos", "3", "4", "5"].map(cv => (
+                   <button 
+                     key={cv}
+                     className={filtroVocacional === cv ? "btn-filtro active" : "btn-filtro"}
+                     onClick={() => setFiltroVocacional(cv)}
+                   >
+                     {cv === "Todos" ? "Todos" : `CV${cv}`}
+                   </button>
+                 ))}
               </div>
+            </div>
 
-              <hr />
-
-              {/* BARRA DE FILTROS */}
-              <div className="cabecalho-filtro">
-                <strong>Grade Curricular:</strong>
-                <div className="filtros-botoes">
-                   {["Todos", "4", "5", "6"].map(cv => (
-                     <button 
-                       key={cv}
-                       className={filtroVocacional === cv ? "btn-filtro active" : "btn-filtro"}
-                       onClick={() => setFiltroVocacional(cv)}
-                     >
-                       {cv === "Todos" ? "Todos" : `CV${cv}`}
-                     </button>
-                   ))}
-                </div>
-              </div>
-
-              {/* CONTAINER COM SCROLL EM X */}
-              <div className="scroll-container-x">
-                <div className="lista-disciplinas-horizontal">
-                  {disciplinasFiltradas.map((d) => (
-                    <div key={d.id} className="card-disciplina-mini">
-                      <span className="badge-cv-mini">CV{d.vocacional}</span>
-                      <span className="nome-disc" title={d.nome}>{d.nome}</span>
-                      <input
-                        type="number"
-                        min="0"
-                        max="100"
-                        placeholder="%"
-                        onChange={(e) => handleNotaChange(d.id, e.target.value)}
-                      />
-                    </div>
-                  ))}
-                  {disciplinasFiltradas.length === 0 && <p>Nenhuma disciplina encontrada.</p>}
-                </div>
+            {/* CONTAINER COM SCROLL EM X */}
+            <div className="scroll-container-x">
+              <div className="lista-disciplinas-horizontal">
+                {disciplinasFiltradas.map((d) => (
+                  <div key={d.id} className="card-disciplina-mini">
+                    <span className="badge-cv-mini">CV{d.vocacional}</span>
+                    <span className="nome-disc" title={d.nome}>{d.nome}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      placeholder="%"
+                      onChange={(e) => handleNotaChange(d.id, e.target.value)}
+                    />
+                  </div>
+                ))}
+                {disciplinasFiltradas.length === 0 && <p>Nenhuma disciplina encontrada.</p>}
               </div>
             </div>
 
