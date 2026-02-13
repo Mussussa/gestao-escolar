@@ -383,7 +383,10 @@ exports.salvarHorario = async (req, res) => {
       professorId: Joi.string().uuid().empty('').allow(null).default(null),
       disciplinaId: Joi.string().uuid().empty('').allow(null).default(null),
       
-      dia_semana: Joi.number().integer().min(1).max(7).required(),
+      dia_semana: Joi.string().valid(
+        'Segunda-feira', 'Terça-feira', 'Quarta-feira', 
+        'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'
+      ).required(),
       ordem_tempo: Joi.number().integer().min(1).max(10).required(),
       periodo: Joi.string().valid("Manhã", "Tarde", "Noite").required()
     });

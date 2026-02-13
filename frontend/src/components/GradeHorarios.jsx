@@ -132,36 +132,19 @@ const GradeHorarios = ({ turmas, professores }) => {
 const handleSalvarSlot = async () => {
     setMensagem("");
 
-    // 1. Mapa de conversão: Nome do Dia (Frontend) -> Número (Backend)
-    const mapaDias = {
-      "Segunda-feira": 1,
-      "Terça-feira": 2,
-      "Quarta-feira": 3,
-      "Quinta-feira": 4,
-      "Sexta-feira": 5,
-      "Sábado": 6,
-      "Domingo": 7
-    };
-
-    // Converte o dia atual (ex: "Segunda-feira") para número (ex: 1)
-    const diaNumero = mapaDias[editandoSlot.dia];
+    // NÃO precisamos mais converter para número. O banco quer o texto.
+    const diaTexto = editandoSlot.dia; // Ex: "Segunda-feira"
 
     const turmaObj = turmas.find((t) => t.id === turmaSelecionada);
-    
-    // --- Lógica de Validação de Carga Horária (Mantida) ---
-    const disciplinaAlvo = disciplinasDoCurso.find(
-      (d) => d.id === dadosSlot.disciplinaId,
-    );
+    const disciplinaAlvo = disciplinasDoCurso.find((d) => d.id === dadosSlot.disciplinaId);
 
+    // --- Validação de Carga Horária (Mantida) ---
     if (disciplinaAlvo) {
       const usadas = getAulasAlocadas(disciplinaAlvo.id);
-      
-      // Busca se já existe algo neste slot específico
       const aulaExistenteNestaCelula = horarios.find(
-        (h) => h.dia_semana === diaNumero && h.ordem_tempo === editandoSlot.tempo,
+        (h) => h.dia_semana === diaTexto && h.ordem_tempo === editandoSlot.tempo,
       );
 
-      // Se estamos editando a mesma disciplina no mesmo slot, não conta como +1
       let contagemReal =
         aulaExistenteNestaCelula &&
         aulaExistenteNestaCelula.disciplinaId === disciplinaAlvo.id
@@ -169,58 +152,44 @@ const handleSalvarSlot = async () => {
           : usadas + 1;
 
       if (contagemReal > disciplinaAlvo.carga_horaria) {
-        setMensagem(
-          `⚠️ Erro: Limite de ${disciplinaAlvo.carga_horaria}h excedido para esta disciplina.`,
-        );
+        setMensagem(`⚠️ Limite de ${disciplinaAlvo.carga_horaria}h excedido.`);
         setTimeout(() => setMensagem(""), 3000);
         return;
       }
     }
 
     try {
-      // 2. Preparar o Payload (O que vai para o servidor)
       const payload = {
         turmaId: turmaSelecionada,
-        dia_semana: diaNumero, // Envia o NÚMERO (1-7)
-        ordem_tempo: Number(editandoSlot.tempo), // Garante que é número
+        dia_semana: diaTexto, // ENVIA "Segunda-feira" DIRETAMENTE
+        ordem_tempo: Number(editandoSlot.tempo),
         periodo: turmaObj?.turno || "Manhã",
-        
-        // Se for string vazia (""), envia null. Se tiver ID, envia o ID.
         disciplinaId: dadosSlot.disciplinaId || null,
         professorId: dadosSlot.professorId || null,
       };
 
-      // console.log("Enviando:", payload); // Para debug se necessário
-
       const res = await api.post("/diretor/horarios", payload);
       const horarioSalvo = res.data.horario;
 
-      // 3. Atualizar a lista localmente
       setHorarios((prev) => [
-        // Removemos o item antigo deste slot (usando o número do dia para comparar)
         ...prev.filter(
           (h) =>
             !(
-              h.dia_semana === diaNumero && 
+              h.dia_semana === diaTexto && 
               h.ordem_tempo === payload.ordem_tempo
             ),
         ),
-        // Adicionamos o novo (ou atualizado)
         horarioSalvo,
       ]);
 
-      setMensagem("✅ Horário atualizado com sucesso!");
+      setMensagem("✅ Salvo com sucesso!");
       setTimeout(() => setMensagem(""), 3000);
-
-      // Fechar o modal
       setEditandoSlot(null);
       setDadosSlot({ disciplinaId: "", professorId: "" });
       
     } catch (err) {
       console.error("Erro no save:", err);
-      const msgErro = err.response?.data?.erro || "Erro ao salvar horário.";
-      setMensagem("❌ " + msgErro);
-      setTimeout(() => setMensagem(""), 4000);
+      setMensagem("❌ " + (err.response?.data?.erro || "Erro ao salvar."));
     }
   };
   return (
