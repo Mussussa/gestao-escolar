@@ -34,7 +34,7 @@ module.exports = (sequelize) => {
       allowNull: false
     },
     dia_semana: {
-      type: DataTypes.ENUM('Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'),
+      type: DataTypes.ENUM('Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado' , 'Domingo'),
       allowNull: false
     },
     ordem_tempo: { type: DataTypes.INTEGER, allowNull: false },

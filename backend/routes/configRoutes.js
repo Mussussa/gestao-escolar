@@ -3,18 +3,24 @@ const router = express.Router();
 const configController = require('../controllers/configController');
 const auth = require('../middleware/auth');
 
-// Middleware extra apenas para esta rota
+// --- MIDDLEWARE CORRIGIDO ---
 const somenteDono = (req, res, next) => {
-  if (req.role !== 'configuracoes') {
-    return res.status(403).json({ erro: "Acesso restrito ao dono do sistema." });
+  // O seu auth.js já coloca o role diretamente em req.role
+  const userRole = req.role; 
+
+  console.log("Role verificada:", userRole); // Debug para ter certeza
+
+  // Verificação simples e direta
+  if (userRole !== 'configuracoes') {
+    return res.status(403).json({ 
+      erro: "Acesso restrito ao dono do sistema." 
+    });
   }
+  
   next();
 };
 
-// Rota para buscar as configurações
 router.get('/', auth, somenteDono, configController.obterConfiguracao);
-
-// Rota para salvar/atualizar
-router.post('/',auth, somenteDono, configController.salvarConfiguracao);
+router.post('/', auth, somenteDono, configController.salvarConfiguracao);
 
 module.exports = router;

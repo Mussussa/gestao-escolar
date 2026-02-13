@@ -16,6 +16,7 @@ const publicasRoutes = require("./routes/publicasRoutes");
 const faturamentoJob = require('./jobs/faturamento'); // Importa o job de faturamento
 const helmet = require('helmet'); // Adicione esta linha
 const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-limit também
+const errorMiddleware = require("./middleware/errorMiddleware");
 
 // --- IMPORTAÇÃO DAS ROTAS ---
 // (Mantenha suas importações aqui...)
@@ -28,6 +29,10 @@ const app = express();
 
 app.set('trust proxy', 1);
 // --- SEGURANÇA E MIDDLEWARES ---
+
+app.get("/ping", (req, res) => {
+  return res.status(200).send("pong");
+})
 
 // 1. Helmet: Protege os cabeçalhos HTTP (esconde que é Express)
 app.use(helmet({
@@ -75,6 +80,12 @@ app.use("/api/professor", professorRoutes);
 app.use("/api/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
 app.use("/api/aluno", alunoRoutes);
 app.use("/validar", publicasRoutes);
+
+// --- O MIDDLEWARE DE ERRO VEM AQUI (Sempre por último) ---
+app.use(errorMiddleware);
+
+//rotas
+
 
 // --- INICIAR SERVIDOR ---
 const PORT = process.env.PORT || 5000;

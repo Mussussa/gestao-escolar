@@ -1,6 +1,7 @@
 const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Op} = require("../models");
 
 const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
+const Joi = require("joi");
 
 // 1. Ver o horário do próprio professor
 // professorController.js
@@ -97,18 +98,67 @@ const XLSX = require("xlsx");
 
 // --- REGISTO DE PRESENÇAS MANUAIS ---
 // professorController.js -> Verifique se está assim:
+
+
 exports.salvarPresencas = async (req, res) => {
   try {
-    const { presencas } = req.body; 
+    // 1. Definição do Schema para CADA item do array
+    const itemPresencaSchema = Joi.object({
+      alunoId: Joi.string().uuid().required().messages({
+        "string.guid": "ID do aluno inválido.",
+        "any.required": "O ID do aluno é obrigatório."
+      }),
+      disciplinaId: Joi.string().uuid().required().messages({
+        "string.guid": "ID da disciplina inválido.",
+        "any.required": "A disciplina é obrigatória."
+      }),
+      horarioId: Joi.string().uuid().required().messages({
+        "string.guid": "ID do horário inválido.",
+        "any.required": "O horário é obrigatório."
+      }),
+      usuarioId: Joi.string().uuid().required(), // Professor que está fazendo a chamada
+      data: Joi.date().iso().required().messages({
+        "date.format": "Formato de data inválido.",
+        "any.required": "A data é obrigatória."
+      }),
+      status: Joi.string().valid("P", "F").required().messages({
+        "any.only": "O status deve ser 'P' (Presença) ou 'F' (Falta).",
+        "any.required": "O status da presença é obrigatório."
+      }),
+      justificativa: Joi.string().allow(null, "").max(255).messages({
+        "string.max": "A justificativa não pode exceder 255 caracteres."
+      })
+    });
+
+    // 2. Schema para o Body (Array de objetos)
+    const schema = Joi.object({
+      presencas: Joi.array().items(itemPresencaSchema).min(1).required().messages({
+        "array.min": "É necessário enviar pelo menos uma presença.",
+        "any.required": "A lista de presenças é obrigatória."
+      })
+    });
+
+    // 3. Executar Validação
+    const { error, value } = schema.validate(req.body);
+
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
+    const { presencas } = value;
+
     
-    // Adicionei "justificativa" no updateOnDuplicate
+
+    // 4. Salvar ou Atualizar em massa
+    // O Joi garante que a estrutura de 'presencas' está 100% correta aqui
     await Presenca.bulkCreate(presencas, { 
       updateOnDuplicate: ["status", "justificativa"] 
     });
     
     res.json({ mensagem: "Chamada salva com sucesso!" });
   } catch (e) {
-    res.status(400).json({ erro: "Erro ao salvar presenças: " + e.message });
+    console.error("Erro ao salvar presenças:", e);
+    res.status(500).json({ erro: "Erro interno ao processar a folha de presenças." });
   }
 };
 
@@ -251,30 +301,80 @@ exports.gerarModeloFaltas = async (req, res) => {
 };
 
 // --- IMPORTAR PLANILHA PREENCHIDA ---
+
+
+
+
 exports.importarFaltasPlanilha = async (req, res) => {
   try {
+    // 1. Validação do Body (Metadados)
+    const bodySchema = Joi.object({
+      disciplinaId: Joi.string().uuid().required().messages({
+        "string.guid": "ID da disciplina inválido.",
+        "any.required": "A disciplina é obrigatória para a importação."
+      })
+    });
+
+    const { error: bodyError, value: bodyValue } = bodySchema.validate(req.body);
+    if (bodyError) return res.status(400).json({ erro: bodyError.details[0].message });
+
+    // 2. Verificação de Arquivo
     if (!req.files || !req.files.planilha) {
-      return res.status(400).json({ erro: "Nenhum ficheiro enviado" });
+      return res.status(400).json({ erro: "Nenhum ficheiro Excel enviado." });
     }
 
-    const { disciplinaId } = req.body;
+    const { disciplinaId } = bodyValue;
     const arquivo = req.files.planilha;
     const workbook = XLSX.read(arquivo.data, { type: "buffer" });
     const nomeFolha = workbook.SheetNames[0];
     const dados = XLSX.utils.sheet_to_json(workbook.Sheets[nomeFolha]);
 
-    // Mapeamos os dados do Excel para o formato do Banco
-    const presencasParaSalvar = dados.map(linha => ({
-      alunoId: linha["ID (Não mexer)"],
-      disciplinaId: disciplinaId,
-      status: linha["Presença (P ou F)"].toUpperCase() === "F" ? "F" : "P",
-      data: linha["Data (YYYY-MM-DD)"]
-    }));
+    // 3. Validação do Conteúdo da Planilha (Linha por Linha)
+    const itemPlanilhaSchema = Joi.object({
+      alunoId: Joi.string().uuid().required(),
+      disciplinaId: Joi.string().uuid().required(),
+      status: Joi.string().valid("P", "F").required(),
+      data: Joi.date().iso().required()
+    });
 
-    await Presenca.bulkCreate(presencasParaSalvar, { updateOnDuplicate: ["status"] });
+    const presencasParaSalvar = [];
+    
+    // Mapeamos e validamos cada linha
+    for (let i = 0; i < dados.length; i++) {
+      const linha = dados[i];
+      const objFormatado = {
+        alunoId: linha["ID (Não mexer)"],
+        disciplinaId: disciplinaId,
+        status: String(linha["Presença (P ou F)"] || "").toUpperCase() === "F" ? "F" : "P",
+        data: linha["Data (YYYY-MM-DD)"]
+      };
 
-    res.json({ mensagem: `Sucesso! ${presencasParaSalvar.length} presenças processadas.` });
+      // Validar a linha atual
+      const { error: linhaError } = itemPlanilhaSchema.validate(objFormatado);
+      if (linhaError) {
+        return res.status(400).json({ 
+          erro: `Erro na linha ${i + 2} do Excel: ${linhaError.details[0].message}` 
+        });
+      }
+
+      presencasParaSalvar.push(objFormatado);
+    }
+
+    
+
+    // 4. Salvar no Banco
+    if (presencasParaSalvar.length > 0) {
+      await Presenca.bulkCreate(presencasParaSalvar, { 
+        updateOnDuplicate: ["status"] 
+      });
+    }
+
+    res.json({ 
+      mensagem: `Sucesso! ${presencasParaSalvar.length} registros da planilha processados.` 
+    });
+
   } catch (e) {
+    console.error("Erro na importação:", e);
     res.status(500).json({ erro: "Erro ao processar planilha: " + e.message });
   }
 };
@@ -382,27 +482,59 @@ exports.obterPautaDisciplina = async (req, res) => {
 
 
 // Renomeie 'configurarAvaliacoes' para 'salvarConfiguracaoNotas'
+
+
 exports.salvarConfiguracaoNotas = async (req, res) => {
   try {
-    const { disciplinaId, testes } = req.body; 
+    // 1. Esquema de Validação Joi
+    const schema = Joi.object({
+      disciplinaId: Joi.string().uuid().required().messages({
+        "string.guid": "ID da disciplina inválido.",
+        "any.required": "A disciplina é obrigatória."
+      }),
+      testes: Joi.array().items(
+        Joi.object({
+          nome: Joi.string().trim().required().messages({
+            "any.required": "O nome da avaliação (ex: Teste 1) é obrigatório."
+          }),
+          peso: Joi.number().integer().min(1).max(100).required().messages({
+            "number.base": "O peso deve ser um número.",
+            "number.min": "O peso mínimo é 1%.",
+            "any.required": "O peso é obrigatório."
+          })
+        })
+      ).min(1).required().messages({
+        "array.min": "Defina pelo menos uma avaliação para esta disciplina."
+      })
+    });
 
-    // Validações básicas
-    if (!disciplinaId || !Array.isArray(testes)) return res.status(400).json({ erro: "Dados inválidos." });
-    const soma = testes.reduce((acc, t) => acc + (Number(t.peso) || 0), 0);
-    if (soma !== 100) return res.status(400).json({ erro: "A soma dos pesos deve ser 100%." });
+    // 2. Executar Validação
+    const { error, value } = schema.validate(req.body);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
 
-    // --- SOLUÇÃO AQUI ---
-    // 1. Deletar as notas que referenciam as configurações desta disciplina
-    // Caso contrário, o banco bloqueia o destroy abaixo
+    const { disciplinaId, testes } = value;
+
+    // 3. Validação Lógica: Soma dos Pesos deve ser 100
+    const soma = testes.reduce((acc, t) => acc + t.peso, 0);
+    if (soma !== 100) {
+      return res.status(400).json({ erro: `A soma dos pesos é ${soma}%. Deve ser exatamente 100%.` });
+    }
+
+    // 
+
+    // 4. Resetar Configurações e Notas Relacionadas
     const configsAntigas = await ConfiguracaoAvaliacao.findAll({ where: { disciplinaId } });
     const idsAntigos = configsAntigas.map(c => c.id);
     
+    // Deletar notas dependentes para evitar erro de Foreign Key
     await Nota.destroy({ where: { configuracaoId: idsAntigos } });
 
-    // 2. Agora sim, deleta as configurações
+    // Deletar as configurações atuais
     await ConfiguracaoAvaliacao.destroy({ where: { disciplinaId } });
     
-    // 3. Cria as novas
+    // 5. Criar as novas configurações em massa
     const configs = await ConfiguracaoAvaliacao.bulkCreate(
       testes.map(t => ({ 
         nome: t.nome, 
@@ -411,10 +543,11 @@ exports.salvarConfiguracaoNotas = async (req, res) => {
       }))
     );
 
-    res.json({ mensagem: "Configuração e notas resetadas com sucesso!", configs });
+    res.json({ mensagem: "Pesos configurados e notas resetadas com sucesso!", configs });
+
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ erro: e.message });
+    console.error("Erro ao salvar config de notas:", e);
+    res.status(500).json({ erro: "Erro interno ao processar pesos das notas." });
   }
 };
 // Adicione esta função que está a faltar para a rota GET

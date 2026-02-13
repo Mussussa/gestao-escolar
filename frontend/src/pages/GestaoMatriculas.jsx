@@ -122,6 +122,7 @@ const GestaoMatriculas = () => {
     } catch (error) {
       const erroServidor = error.response?.data?.erro || "Falha na comunicação";
       setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
+      console.log("falha na confirmarAprovacao" , error)
     }
   };
 

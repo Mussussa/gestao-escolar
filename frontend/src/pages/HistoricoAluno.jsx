@@ -97,7 +97,7 @@ const HistoricoAluno = () => {
 // LÓGICA DE FILTRAGEM (CORRIGIDA)
   const disciplinasFiltradas = disciplinasModal.filter(d => {
     // 1. Debug: Se quiseres ver no console o que está a chegar (opcional)
-    console.log(`Disciplina: ${d.nome} | Vocacional: ${d.vocacional} | Filtro: ${filtroVocacional}`);
+  //  console.log(`Disciplina: ${d.nome} | Vocacional: ${d.vocacional} | Filtro: ${filtroVocacional}`);
 
     if (filtroVocacional === "Todos") return true;
 

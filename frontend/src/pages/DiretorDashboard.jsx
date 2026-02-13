@@ -55,7 +55,7 @@ const DiretorDashboard = () => {
   });
 
   const buscarAvisos = async () => {
-    const res = await api.get("/aluno/avisos");
+    const res = await api.get("/diretor/avisos");
     setAvisos(res.data);
   };
 
@@ -128,50 +128,81 @@ const DiretorDashboard = () => {
     setDisciplinas(disciplinas.filter((_, i) => i !== index));
   };
 
-  const handleSalvarDisciplinas = async () => {
+const handleSalvarDisciplinas = async () => {
     if (!cursoSelecionadoParaDisc) {
       setMensagem("⚠️ Por favor, selecione um curso primeiro!");
       return;
     }
+
+    // --- CORREÇÃO AQUI ---
+    // Criamos uma lista "limpa", removendo campos que o Joi não aceita (como configuracaoId)
+    const disciplinasParaEnviar = disciplinas.map((d) => ({
+      id: d.id || null, // Mantém ID se existir, ou null se for nova
+      nome: d.nome,
+      carga_horaria: Number(d.carga_horaria),
+      aulas_planejadas: Number(d.aulas_planejadas),
+      tipo: d.tipo,
+      vocacional: String(d.vocacional),
+      // Nota: Não incluímos 'configuracaoId', 'createdAt', etc.
+    }));
+
     try {
       const res = await api.post("/diretor/disciplinas", {
         cursoId: cursoSelecionadoParaDisc,
-        disciplinas,
+        disciplinas: disciplinasParaEnviar, // Enviamos a lista limpa
       });
+      
       setMensagem(res.data.mensagem || "Disciplinas sincronizadas!");
+      // Atualizamos o estado com o que voltou do servidor (que agora tem IDs reais)
       setDisciplinas(res.data.disciplinas);
     } catch (err) {
+      console.error("Erro no envio:", err.response?.data);
       setMensagem("Erro: " + (err.response?.data?.erro || err.message));
     }
   };
-
   const handleInscricaoProfessor = async (e) => {
     e.preventDefault();
-    const telefoneLimpo = formProfessor.telefone.replace(/\D/g, "");
-    const regexMoz = /^(82|83|84|85|86|87)[0-9]{7}$/;
 
-    if (!regexMoz.test(telefoneLimpo)) {
-      setMensagem("⚠️ Telefone inválido!");
+    // 1. Validação de Telefone (conforme o seu Backend espera)
+    const telefoneLimpo = formProfessor.telefone.replace(/\D/g, "");
+    if (telefoneLimpo.length < 9) {
+      setMensagem("⚠️ O telefone deve ter pelo menos 9 dígitos.");
       return;
     }
 
+    // 2. Criação do FormData (Essencial para envio de arquivos)
     const formData = new FormData();
-    formData.append("nome", formProfessor.nome);
-    formData.append("email", formProfessor.email);
-    formData.append("telefone", telefoneLimpo);
-    formData.append("especialidade", formProfessor.especialidade || "");
-    formData.append("nivel_academico", formProfessor.nivel_academico);
-    formData.append("estado", formProfessor.estado);
 
+    // Garantimos que os nomes das chaves são IDÊNTICOS ao que o Joi espera no Backend
+    formData.append("nome", formProfessor.nome.trim());
+    formData.append("email", formProfessor.email.toLowerCase().trim());
+    formData.append("telefone", telefoneLimpo);
+    formData.append("especialidade", formProfessor.especialidade.trim());
+    formData.append("nivel_academico", formProfessor.nivel_academico);
+
+    // O Multer espera a chave 'bi'
     if (formProfessor.arquivoBI) {
       formData.append("bi", formProfessor.arquivoBI);
+    } else {
+      setMensagem("⚠️ O arquivo BI é obrigatório.");
+      return;
     }
 
     try {
-      await api.post("/diretor/professores", formData);
-      setMensagem("✅ Professor cadastrado!");
+      // IMPORTANTE: Não envie o objeto como JSON, envie o formData diretamente
+      const res = await api.post("/diretor/professores", formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
+
+      setMensagem("✅ " + res.data.mensagem);
+
+      // Atualizar lista e limpar form
       const resProfs = await api.get("/diretor/professores");
       setListaProfessores(resProfs.data || []);
+
+      // Resetar o formulário
       setFormProfessor({
         nome: "",
         email: "",
@@ -182,7 +213,10 @@ const DiretorDashboard = () => {
         arquivoBI: null,
       });
     } catch (err) {
-      setMensagem("❌ Erro ao cadastrar professor.");
+      // Captura a mensagem de erro vinda do Joi no Backend
+      const msgErro =
+        err.response?.data?.erro || "Erro ao cadastrar professor.";
+      setMensagem("❌ " + msgErro);
     }
   };
 
@@ -311,8 +345,8 @@ const DiretorDashboard = () => {
         <ul className="lista-items-temp">
           {disciplinas.map((d, index) => (
             <li key={index} className="item-temp">
-              <strong>CV{d.vocacional}</strong> - {d.nome} - {d.carga_horaria}h |{" "}
-              <strong>{d.aulas_planejadas} aulas</strong> ({d.tipo})
+              <strong>CV{d.vocacional}</strong> - {d.nome} - {d.carga_horaria}h
+              | <strong>{d.aulas_planejadas} aulas</strong> ({d.tipo})
               <button
                 className="btn-remove-small"
                 onClick={() => removerDisciplinaLocal(index)}

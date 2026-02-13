@@ -210,15 +210,29 @@ exports.listarPagamentosMural = async (req, res) => {
   }
 };
 // 3. Aprovar Pagamento (Manual pelo Diretor)
+
+
 exports.aprovarPagamento = async (req, res) => {
   try {
-    const { id } = req.params;
-    const { referenciaManual } = req.body; // Captura a referência vinda do input de quadradinhos
+    // --- ADIÇÃO DO JOI ---
+    const schemaParams = Joi.object({
+      id: Joi.string().uuid().required()
+    });
+    const schemaBody = Joi.object({
+      referenciaManual: Joi.string().trim().required().messages({
+        "string.empty": "É necessário inserir a referência do pagamento."
+      })
+    });
 
-    // 1. Validação básica da referência
-    if (!referenciaManual) {
-      return res.status(400).json({ erro: "É necessário inserir a referência do pagamento." });
-    }
+    const { error: errParam } = schemaParams.validate(req.params);
+    if (errParam) return res.status(400).json({ erro: "ID de pagamento inválido." });
+
+    const { error: errBody, value: bodyValue } = schemaBody.validate(req.body);
+    if (errBody) return res.status(400).json({ erro: errBody.details[0].message });
+    // ----------------------
+
+    const { id } = req.params;
+    const { referenciaManual } = bodyValue; 
 
     // 2. Busca o pagamento
     const pagamento = await Pagamento.findByPk(id, {
@@ -241,12 +255,12 @@ exports.aprovarPagamento = async (req, res) => {
 
     const valorFinal = pagamento.valor_atual;
 
-    // 4. Gerar o PDF (Passando a referência manual para o recibo)
+    // 4. Gerar o PDF
     const urlRelativaPdf = await gerarReciboOficial(
       { 
         ...pagamento.dataValues, 
         valor_pago: valorFinal, 
-        referencia: referenciaManual // Garante que a ref apareça no PDF
+        referencia: referenciaManual 
       },
       pagamento.aluno,
     );
@@ -256,7 +270,7 @@ exports.aprovarPagamento = async (req, res) => {
       status: "pago",
       valor_pago: valorFinal,
       data_confirmacao: new Date(),
-      referencia: referenciaManual, // Guarda a referência inserida manualmente
+      referencia: referenciaManual,
       talao_url: urlRelativaPdf,
     });
 
@@ -273,9 +287,22 @@ exports.aprovarPagamento = async (req, res) => {
 
 // Função para gerar fatura inicial ou mensal
 // Função para gerar fatura inicial ou mensal (Versão Inteligente)
+
+
 exports.gerarFaturaAluno = async (req, res) => {
   try {
-    const { alunoId } = req.body;
+    // --- ADIÇÃO DO JOI ---
+    const schema = Joi.object({
+      alunoId: Joi.string().uuid().required().messages({
+        "any.required": "ID do aluno é obrigatório."
+      })
+    });
+
+    const { error, value } = schema.validate(req.body);
+    if (error) return res.status(400).json({ erro: error.details[0].message });
+    // ----------------------
+
+    const { alunoId } = value;
     const hoje = new Date();
     
     // 1. FORMATAÇÃO DO MÊS
@@ -283,11 +310,10 @@ exports.gerarFaturaAluno = async (req, res) => {
     const mesFormatado = mesAtualNome.charAt(0).toUpperCase() + mesAtualNome.slice(1);
     const anoAtual = hoje.getFullYear();
 
-    // 2. CONFIGURAÇÃO DE FÉRIAS (Março e Janeiro incluídos como pediste)
-    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; // Lista de meses de férias (ajuste conforme necessário)
+    // 2. CONFIGURAÇÃO DE FÉRIAS
+    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; 
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
-    // --- O BLOQUEIO ---
     if (eFerias) {
       return res.status(400).json({
         erro: `Não é possível gerar fatura para ${mesFormatado}.`,
@@ -317,7 +343,7 @@ exports.gerarFaturaAluno = async (req, res) => {
     // 5. DEFINIR VALOR
     let valor_original = alunoComCurso.curso.duracao_anos === 3 ? 2500.0 : 1000.0;
 
-    // 6. CRIAR O REGISTO (Se chegou aqui, é porque NÃO é férias)
+    // 6. CRIAR O REGISTO
     const novoPagamento = await Pagamento.create({
       alunoId,
       mes: mesFormatado,
@@ -326,7 +352,7 @@ exports.gerarFaturaAluno = async (req, res) => {
       valor_atual: valor_original,
       status: "pendente",
       tipo_mes: "lectivo", 
-      data_vencimento: new Date(anoAtual, hoje.getMonth(), 5), // Vencimento padrão dia 5
+      data_vencimento: new Date(anoAtual, hoje.getMonth(), 5), 
       referencia: `MANUAL${Date.now().toString().slice(-6)}`,
     });
 

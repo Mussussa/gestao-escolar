@@ -7,7 +7,7 @@ const auth = require('../middleware/auth');
 
 // Middleware para Direção Geral
 const somenteDiretor = (req, res, next) => {
-  if (req.role !== 'admin' && req.role !== 'configuracoes' && req.role !== 'propinas') { 
+  if (req.role !== 'admin' && req.role !== 'configuracoes' && req.role !== 'propinas' && req.role !== 'aluno') { 
     return res.status(403).json({ erro: "Acesso restrito à direção." });
   }
   next();
@@ -42,6 +42,7 @@ router.post("/aprovar-professor", auth, somenteDiretor, diretorController.aprova
 
 // Mural de Avisos
 router.post('/avisos', auth, somenteDiretor, diretorController.criarAviso);
+router.get('/avisos', auth, somenteDiretor, diretorController.obterAviso);
 router.delete('/avisos/:id', auth, somenteDiretor, diretorController.removerAviso);
 
 // --- Mural Financeiro (Propinas) ---

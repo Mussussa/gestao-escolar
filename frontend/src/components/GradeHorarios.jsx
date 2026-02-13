@@ -129,25 +129,20 @@ const GradeHorarios = ({ turmas, professores }) => {
     return <span className="celula-vazia">+ Adicionar</span>;
   };
 
-  const handleSalvarSlot = async () => {
+const handleSalvarSlot = async () => {
     setMensagem("");
 
-    if (!dadosSlot.disciplinaId || !dadosSlot.professorId) {
-      setMensagem("⚠️ Selecione Disciplina e Professor.");
-      setTimeout(() => setMensagem(""), 3000);
-      return;
-    }
+    // NÃO precisamos mais converter para número. O banco quer o texto.
+    const diaTexto = editandoSlot.dia; // Ex: "Segunda-feira"
 
     const turmaObj = turmas.find((t) => t.id === turmaSelecionada);
-    const disciplinaAlvo = disciplinasDoCurso.find(
-      (d) => d.id === dadosSlot.disciplinaId,
-    );
+    const disciplinaAlvo = disciplinasDoCurso.find((d) => d.id === dadosSlot.disciplinaId);
 
+    // --- Validação de Carga Horária (Mantida) ---
     if (disciplinaAlvo) {
       const usadas = getAulasAlocadas(disciplinaAlvo.id);
       const aulaExistenteNestaCelula = horarios.find(
-        (h) =>
-          h.dia_semana === editandoSlot.dia && h.ordem_tempo === editandoSlot.tempo,
+        (h) => h.dia_semana === diaTexto && h.ordem_tempo === editandoSlot.tempo,
       );
 
       let contagemReal =
@@ -157,9 +152,7 @@ const GradeHorarios = ({ turmas, professores }) => {
           : usadas + 1;
 
       if (contagemReal > disciplinaAlvo.carga_horaria) {
-        setMensagem(
-          `⚠️ Erro: Limite de ${disciplinaAlvo.carga_horaria}h excedido.`,
-        );
+        setMensagem(`⚠️ Limite de ${disciplinaAlvo.carga_horaria}h excedido.`);
         setTimeout(() => setMensagem(""), 3000);
         return;
       }
@@ -168,11 +161,11 @@ const GradeHorarios = ({ turmas, professores }) => {
     try {
       const payload = {
         turmaId: turmaSelecionada,
-        dia_semana: editandoSlot.dia,
-        ordem_tempo: editandoSlot.tempo,
+        dia_semana: diaTexto, // ENVIA "Segunda-feira" DIRETAMENTE
+        ordem_tempo: Number(editandoSlot.tempo),
         periodo: turmaObj?.turno || "Manhã",
-        disciplinaId: dadosSlot.disciplinaId,
-        professorId: dadosSlot.professorId,
+        disciplinaId: dadosSlot.disciplinaId || null,
+        professorId: dadosSlot.professorId || null,
       };
 
       const res = await api.post("/diretor/horarios", payload);
@@ -182,24 +175,23 @@ const GradeHorarios = ({ turmas, professores }) => {
         ...prev.filter(
           (h) =>
             !(
-              h.dia_semana === editandoSlot.dia &&
-              h.ordem_tempo === editandoSlot.tempo
+              h.dia_semana === diaTexto && 
+              h.ordem_tempo === payload.ordem_tempo
             ),
         ),
         horarioSalvo,
       ]);
 
-      setMensagem("✅ Horário atualizado com sucesso!");
+      setMensagem("✅ Salvo com sucesso!");
       setTimeout(() => setMensagem(""), 3000);
-
       setEditandoSlot(null);
       setDadosSlot({ disciplinaId: "", professorId: "" });
+      
     } catch (err) {
+      console.error("Erro no save:", err);
       setMensagem("❌ " + (err.response?.data?.erro || "Erro ao salvar."));
-      setTimeout(() => setMensagem(""), 3000);
     }
   };
-
   return (
     <div className="grade-container">
       <h3>📅 Montar Grade de Horários</h3>

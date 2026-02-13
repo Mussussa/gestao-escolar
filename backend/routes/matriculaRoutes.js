@@ -13,6 +13,7 @@ const {
   ConfiguracaoAvaliacao,
   sequelize,
 } = require("../models");
+const Joi = require("joi");
 const { Op } = require("sequelize");
 const auth = require("../middleware/auth");
 const somenteMatricula = (req, res, next) => {
@@ -46,13 +47,29 @@ router.get("/disciplinas-regularizacao/:alunoId", auth, somenteMatricula ,matric
 router.post( "/regularizar-veterano",auth, somenteMatricula, matriculaController.regularizarVeterano);
 
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
+
+
 router.get("/meu-status/:usuarioId", async (req, res) => {
   try {
+    // 1. Esquema de Validação Joi para o parâmetro da URL
+    const schema = Joi.object({
+      usuarioId: Joi.string().uuid().required().messages({
+        "string.guid": "O identificador do usuário é inválido.",
+        "any.required": "O ID do usuário é obrigatório."
+      })
+    });
+
+    // 2. Executar a validação
+    const { error } = schema.validate(req.params);
+    if (error) {
+      return res.status(400).json({ erro: error.details[0].message });
+    }
+
     const { Aluno } = require("../models");
 
+    // 3. Busca o aluno vinculado ao usuarioId
     const aluno = await Aluno.findOne({
       where: { usuarioId: req.params.usuarioId },
-      // AQUI VOCÊ ESCOLHE OS CAMPOS:
       attributes: [
         "nome",
         "progresso",
@@ -65,17 +82,18 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
         "contato_nome",
         "telefone_emergencia",
         "motivo_rejeicao",
-
         "createdAt",
       ],
     });
 
-    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+    if (!aluno) {
+      return res.status(404).json({ erro: "Dados do aluno não encontrados para este usuário." });
+    }
 
     res.json(aluno);
   } catch (err) {
     console.error("Erro ao buscar status:", err);
-    res.status(500).json({ erro: "Erro ao buscar status" });
+    res.status(500).json({ erro: "Erro interno ao buscar informações de status." });
   }
 });
 
@@ -113,25 +131,41 @@ router.get("/pendentes", auth, somenteMatricula, async (req, res) => {
 });
 // 4. Aprovar documento e alocar em turma automaticamente
 
+
+
 router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
+  // 1. ESQUEMAS DE VALIDAÇÃO
+  const paramsSchema = Joi.object({
+    id: Joi.string().uuid().required().messages({
+      "string.guid": "ID do aluno inválido.",
+      "any.required": "ID do aluno é obrigatório."
+    })
+  });
+
+  const bodySchema = Joi.object({
+    referenciaManual: Joi.string()
+      .trim()
+      .pattern(/^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/)
+      .required()
+      .messages({
+        "string.pattern.base": "Formato de referência inválido (00000000.AAAA.000000).",
+        "string.empty": "A referência é obrigatória.",
+        "any.required": "O campo referência é obrigatório."
+      })
+  });
+
+  // 2. EXECUTAR VALIDAÇÕES
+  const { error: paramsError } = paramsSchema.validate(req.params);
+  if (paramsError) return res.status(400).json({ erro: paramsError.details[0].message });
+
+  const { error: bodyError, value: bodyValue } = bodySchema.validate(req.body);
+  if (bodyError) return res.status(400).json({ erro: bodyError.details[0].message });
+
+  const { referenciaManual } = bodyValue;
   const t = await sequelize.transaction();
 
   try {
-    const { referenciaManual } = req.body;
-    const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
-
-    // --- 1. VALIDAÇÃO ---
-    if (!referenciaManual) {
-      await t.rollback();
-      return res.status(400).json({ erro: "A referência é obrigatória." });
-    }
-
-    if (!regexReferencia.test(referenciaManual)) {
-      await t.rollback();
-      return res.status(400).json({ erro: "Formato de referência inválido (00000000.AAAA.000000)." });
-    }
-
-    // --- 2. LOCALIZAR ALUNO ---
+    // --- 3. LOCALIZAR ALUNO ---
     const aluno = await Aluno.findByPk(req.params.id, {
       include: [{ model: Curso, as: "curso" }],
       transaction: t,
@@ -142,7 +176,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
       return res.status(400).json({ erro: "Aluno não encontrado ou já aprovado." });
     }
 
-    // --- 3. LÓGICA DE TURMA (Vagas) ---
+    // --- 4. LÓGICA DE TURMA (Vagas) ---
     const turmasDoCurso = await Turma.findAll({
       where: { cursoId: aluno.cursoId },
       transaction: t,
@@ -151,10 +185,12 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
     let turmaSelecionada = turmasDoCurso.find(t => t.vagas_ocupadas < t.vagas);
     if (!turmaSelecionada) {
       await t.rollback();
-      return res.status(400).json({ erro: "Não há vagas disponíveis." });
+      return res.status(400).json({ erro: "Não há vagas disponíveis para este curso." });
     }
 
-    // --- 4. ATUALIZAR STATUS E ROLE ---
+    // 
+
+    // --- 5. ATUALIZAR STATUS E ROLE ---
     const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
     if (usuario) {
       usuario.role = "aluno";
@@ -167,16 +203,14 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
 
     await turmaSelecionada.increment("vagas_ocupadas", { by: 1, transaction: t });
 
-    // --- 5. LÓGICA DE FÉRIAS NO PAGAMENTO ---
+    // --- 6. LÓGICA DE FÉRIAS NO PAGAMENTO ---
     const hoje = new Date();
     const mesAtualRaw = hoje.toLocaleString("pt-PT", { month: "long" });
     const mesFormatado = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
     
-    // LISTA DE FÉRIAS (Sincronizada com o teu plano)
-    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; // Lista de meses de férias (ajuste conforme necessário)
+    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"];
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
-    // SE NÃO FOR FÉRIAS, GERA PAGAMENTO. SE FOR FÉRIAS, O ALUNO É APROVADO SEM FATURA.
     if (!eFerias) {
       let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
 
@@ -194,8 +228,6 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
         },
         { transaction: t },
       );
-    } else {
-        console.log(`Matrícula em mês de férias (${mesFormatado}). Nenhuma propina gerada.`);
     }
 
     await t.commit();
@@ -208,7 +240,8 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
 
   } catch (err) {
     if (t) await t.rollback();
-    res.status(500).json({ erro: "Erro ao aprovar documento." });
+    console.error("Erro ao aprovar documento:", err);
+    res.status(500).json({ erro: "Erro interno ao processar aprovação." });
   }
 });
 
