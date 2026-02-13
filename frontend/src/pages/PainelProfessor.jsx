@@ -157,7 +157,7 @@ const PainelProfessor = ({ professorId }) => {
   };
 
 const salvarChamada = async () => {
-    setLoading(true);
+    //setLoading(true);
     
     // Pegar o ID do usuário logado (Professor) do localStorage
     const usuarioLogado = JSON.parse(localStorage.getItem("usuario"));
