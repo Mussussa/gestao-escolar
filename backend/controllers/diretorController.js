@@ -74,64 +74,80 @@ exports.obterProfessores = async (req, res) => {
 exports.registarProfessor = async (req, res) => {
   // 1. Definição do Schema de Validação
   const schema = Joi.object({
-    nome: Joi.string().min(3).trim().required().messages({
-      "string.min": "O nome deve ter pelo menos 3 caracteres.",
-      "any.required": "O nome é obrigatório."
-    }),
-    email: Joi.string().email().lowercase().required().messages({
-      "string.email": "Formato de e-mail inválido.",
-      "any.required": "O e-mail é obrigatório."
-    }),
-    telefone: Joi.string().min(9).max(15).required().messages({
-      "string.min": "O telefone deve ter pelo menos 9 dígitos.",
-      "any.required": "O telefone é obrigatório."
-    }),
-    especialidade: Joi.string().required().messages({
-      "any.required": "A especialidade é obrigatória."
-    }),
-    nivel_academico: Joi.string().required().messages({
-      "any.required": "O nível académico é obrigatório."
-    })
+    nome: Joi.string().min(3).trim().required(),
+    email: Joi.string().email().lowercase().required(),
+    telefone: Joi.string().min(9).max(15).required(),
+    especialidade: Joi.string().required(),
+    nivel_academico: Joi.string().required()
   });
 
-  // 2. Validar req.body (antes da transação)
+  // 2. Validação
   const { error, value } = schema.validate(req.body);
   if (error) {
     return res.status(400).json({ erro: error.details[0].message });
   }
 
-  // 3. Verificar se o arquivo BI foi enviado (Multer)
+  // 3. Verificar arquivo
   if (!req.file) {
     return res.status(400).json({ erro: "O arquivo BI é obrigatório." });
   }
 
   const t = await sequelize.transaction(); 
+  
   try {
     const { nome, email, telefone, especialidade, nivel_academico } = value;
 
-    // 4. Verificar duplicidade manual (opcional, mas bom para mensagens claras)
+    // 4. Verificar duplicidade (E-mail)
     const professorExistente = await Professor.findOne({ where: { email } });
     if (professorExistente) {
       await t.rollback();
-      return res.status(400).json({ erro: "Este e-mail já está cadastrado para um professor." });
+      return res.status(400).json({ erro: "Este e-mail já está cadastrado." });
     }
 
-    // 5. Gerar Login Automático
+    // --- NOVA LÓGICA: UPLOAD PARA O SUPABASE ---
+    const file = req.file;
+    // Cria um nome único para o arquivo
+    const nomeLimpo = nome.split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '');
+    const timestamp = Date.now();
+    const extensao = file.originalname.split('.').pop();
+    // Ex: professores/bi-joao-123456789.pdf
+    const pathSupabase = `professores/bi-${nomeLimpo}-${timestamp}.${extensao}`;
+
+    // A. Enviar o Buffer para o Supabase
+    const { error: uploadError } = await supabase.storage
+      .from("documentos") // Certifica-te que o bucket 'documentos' existe
+      .upload(pathSupabase, file.buffer, {
+        contentType: file.mimetype,
+        upsert: false
+      });
+
+    if (uploadError) {
+      throw new Error("Erro ao fazer upload do BI no Supabase: " + uploadError.message);
+    }
+
+    // B. Obter a URL Pública
+    const { data: publicData } = supabase.storage
+      .from("documentos")
+      .getPublicUrl(pathSupabase);
+
+    const biUrl = publicData.publicUrl;
+    // -------------------------------------------
+
+    // 5. Gerar Login
     const senhaPadrao = "teacher_2026";
     const usernameGerado = `${nome.split(' ')[0].toLowerCase()}${telefone.slice(-4)}`;
 
-    // 6. Criar Professor
+    // 6. Criar Professor (USANDO A URL DO SUPABASE AGORA)
     const novoProfessor = await Professor.create({
       nome,
       email,
       telefone,
       especialidade,
       nivel_academico,
-      bi: req.file.filename
+      bi: biUrl, // <--- AQUI: Salvamos o Link do Supabase, não o filename
     }, { transaction: t });
 
-    // 7. Criar Usuário vinculado
-    // Lembre-se: O hash da senha é feito pelo hook 'beforeSave' no model Usuario
+    // 7. Criar Usuário
     await Usuario.create({
       username: usernameGerado,
       email,
@@ -144,7 +160,7 @@ exports.registarProfessor = async (req, res) => {
     await t.commit();
 
     res.status(201).json({ 
-      mensagem: "Professor e Login criados com sucesso!", 
+      mensagem: "Professor registado com sucesso!", 
       acesso: {
         usuario: usernameGerado,
         senha_temporaria: senhaPadrao
@@ -159,7 +175,7 @@ exports.registarProfessor = async (req, res) => {
        return res.status(400).json({ erro: "E-mail, Telefone ou Username já em uso." });
     }
 
-    res.status(500).json({ erro: "Erro interno ao processar cadastro." });
+    res.status(500).json({ erro: "Erro interno ao processar cadastro: " + e.message });
   }
 };
 

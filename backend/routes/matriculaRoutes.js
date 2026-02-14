@@ -313,4 +313,75 @@ router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
   }
 });
 
+// 1. Rota para buscar turmas disponíveis para um aluno específico
+router.get("/turmas-disponiveis/:alunoId", auth, somenteMatricula, async (req, res) => {
+  try {
+    const { alunoId } = req.params;
+    const aluno = await Aluno.findByPk(alunoId);
+    
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+
+    // Busca turmas do MESMO curso, que NÃO sejam a atual, e que tenham VAGAS
+    const turmas = await Turma.findAll({
+      where: {
+        cursoId: aluno.cursoId,
+        id: { [Op.ne]: aluno.turmaId }, // Diferente da atual
+        // Opcional: Se quiser mostrar só as que têm vaga, descomente abaixo:
+        vagas_ocupadas: { [Op.lt]: sequelize.col('vagas') } 
+      }
+    });
+
+    // Filtra no JS para garantir (opcional, mas seguro)
+    const disponiveis = turmas.map(t => ({
+      id: t.id,
+      nome: t.nome,
+      vagas: t.vagas,
+      ocupadas: t.vagas_ocupadas,
+      temVaga: t.vagas_ocupadas < t.vagas
+    }));
+
+    res.json(disponiveis);
+  } catch (error) {
+    res.status(500).json({ erro: "Erro ao buscar turmas." });
+  }
+});
+
+// 2. Rota para mover o aluno (Manual)
+router.put("/remanejar-manual", auth, somenteMatricula, async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { alunoId, novaTurmaId } = req.body;
+
+    const aluno = await Aluno.findByPk(alunoId, { transaction: t });
+    const novaTurma = await Turma.findByPk(novaTurmaId, { transaction: t });
+    const turmaAntigaId = aluno.turmaId;
+
+    if (!novaTurma) throw new Error("Turma destino não encontrada.");
+    
+    // Verifica vaga
+    if (novaTurma.vagas_ocupadas >= novaTurma.vagas) {
+      throw new Error("A turma selecionada não tem vagas disponíveis.");
+    }
+
+    // Decrementa antiga
+    if (turmaAntigaId) {
+      await Turma.decrement('vagas_ocupadas', { by: 1, where: { id: turmaAntigaId }, transaction: t });
+    }
+
+    // Incrementa nova
+    await novaTurma.increment('vagas_ocupadas', { by: 1, transaction: t });
+
+    // Atualiza Aluno
+    aluno.turmaId = novaTurma.id;
+    await aluno.save({ transaction: t });
+
+    await t.commit();
+    res.json({ mensagem: "Aluno movido com sucesso!" });
+
+  } catch (error) {
+    if (t) await t.rollback();
+    res.status(400).json({ erro: error.message || "Erro ao mover aluno." });
+  }
+});
+
 module.exports = router;

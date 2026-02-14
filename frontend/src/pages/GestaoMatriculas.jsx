@@ -7,8 +7,14 @@ const GestaoMatriculas = () => {
   const [turmasAlocadas, setTurmasAlocadas] = useState([]);
   const [mensagem, setMensagem] = useState({ texto: "", tipo: "" });
 
+  // --- ESTADOS PARA O RECURSO DE MOVER ---
+  const [modalMoverOpen, setModalMoverOpen] = useState(false);
+  const [alunoParaMover, setAlunoParaMover] = useState(null);
+  const [turmasDisponiveis, setTurmasDisponiveis] = useState([]);
+  const [turmaDestinoId, setTurmaDestinoId] = useState("");
+  // --------------------------------------
+
   const [editandoId, setEditandoId] = useState(null);
-  // Criamos um array de 18 posições vazias para as 18 células (8+4+6)
   const [celulas, setCelulas] = useState(Array(18).fill(""));
   const inputsRef = useRef([]);
 
@@ -45,26 +51,59 @@ const GestaoMatriculas = () => {
     }
   }, [mensagem]);
 
-  // --- LÓGICA DE PULOS (AUTOFOCUS) ---
+  // --- FUNÇÕES DE MOVER ALUNO (NOVAS) ---
+  const abrirModalMover = async (aluno) => {
+    try {
+      // 1. Busca as turmas possíveis para este aluno
+      const res = await api.get(`/matricula/turmas-disponiveis/${aluno.id}`);
+      setTurmasDisponiveis(res.data);
+      
+      // 2. Prepara o modal
+      setAlunoParaMover(aluno);
+      setTurmaDestinoId(""); // Reseta seleção
+      setModalMoverOpen(true);
+    } catch (error) {
+      setMensagem({ texto: "Erro ao buscar turmas disponíveis.", tipo: "erro" });
+    }
+  };
+
+  const confirmarMover = async () => {
+    if (!turmaDestinoId) {
+      alert("Selecione uma turma de destino.");
+      return;
+    }
+
+    try {
+      await api.put("/matricula/remanejar-manual", {
+        alunoId: alunoParaMover.id,
+        novaTurmaId: turmaDestinoId
+      });
+
+      setMensagem({ texto: "✅ Aluno movido com sucesso!", tipo: "sucesso" });
+      setModalMoverOpen(false);
+      setAlunoParaMover(null);
+      carregarTurmasAlocadas(); // Atualiza a lista na tela
+    } catch (error) {
+      const msg = error.response?.data?.erro || "Erro ao mover aluno.";
+      setMensagem({ texto: `⚠️ ${msg}`, tipo: "erro" });
+    }
+  };
+  // --------------------------------------
+
+  // ... (TODA A TUA LÓGICA DE REFERÊNCIA, KEYDOWN, ETC MANTÉM-SE IGUAL) ...
+  // ... (Estou ocultando para poupar espaço, mas mantem o teu código do handleInput, handleKeyDown, etc) ...
+  
   const handleInput = (e, index) => {
     const val = e.target.value.toUpperCase();
-
-    // Criamos a cópia do estado atual
     const novasCelulas = [...celulas];
-
-    // Se o valor for vazio (apagado), atualizamos o estado
     if (val === "") {
       novasCelulas[index] = "";
       setCelulas(novasCelulas);
       return;
     }
-
-    // Se digitou algo, pega apenas o último caractere
     const caractere = val.slice(-1);
     novasCelulas[index] = caractere;
     setCelulas(novasCelulas);
-
-    // Pular para o próximo se não for o último
     if (index < 17 && caractere !== "") {
       inputsRef.current[index + 1].focus();
     }
@@ -73,13 +112,11 @@ const GestaoMatriculas = () => {
   const handleKeyDown = (e, index) => {
     if (e.key === "Backspace") {
       if (!celulas[index] && index > 0) {
-        // Se a célula já está vazia, volta e apaga a anterior
         const novasCelulas = [...celulas];
         novasCelulas[index - 1] = "";
         setCelulas(novasCelulas);
         inputsRef.current[index - 1].focus();
       } else {
-        // Se tem algo, apenas apaga a atual (o onChange cuida disso)
         const novasCelulas = [...celulas];
         novasCelulas[index] = "";
         setCelulas(novasCelulas);
@@ -92,12 +129,10 @@ const GestaoMatriculas = () => {
   };
 
   const confirmarAprovacao = async (alunoId) => {
-    // Monta a string no formato XXXXXXXX.XXXX.XXXXXX
     const parte1 = celulas.slice(0, 8).join("");
     const parte2 = celulas.slice(8, 12).join("");
     const parte3 = celulas.slice(12, 18).join("");
     const referenciaFinal = `${parte1}.${parte2}.${parte3}`;
-
     const regexReferencia = /^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/;
 
     if (!regexReferencia.test(referenciaFinal)) {
@@ -122,14 +157,12 @@ const GestaoMatriculas = () => {
     } catch (error) {
       const erroServidor = error.response?.data?.erro || "Falha na comunicação";
       setMensagem({ texto: `⚠️ ${erroServidor}`, tipo: "erro" });
-      console.log("falha na confirmarAprovacao" , error)
     }
   };
 
   const rejeitarCandidato = async (alunoId) => {
     const motivo = window.prompt("Digite o motivo da rejeição:");
     if (!motivo) return;
-
     try {
       const res = await api.put(`/matricula/rejeitar/${alunoId}`, { motivo });
       setMensagem({ texto: `⛔ ${res.data.mensagem}`, tipo: "sucesso" });
@@ -147,10 +180,52 @@ const GestaoMatriculas = () => {
         </div>
       )}
 
+      {/* --- MODAL DE MOVER ALUNO (NOVO) --- */}
+      {modalMoverOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>🔄 Mover Aluno</h3>
+            <p><strong>Aluno:</strong> {alunoParaMover?.nome}</p>
+            <p>Selecione a nova turma:</p>
+            
+            <div className="lista-turmas-mover">
+              {turmasDisponiveis.length === 0 ? (
+                <p style={{color: 'red'}}>Nenhuma outra turma disponível para este curso.</p>
+              ) : (
+                <select 
+                  value={turmaDestinoId} 
+                  onChange={(e) => setTurmaDestinoId(e.target.value)}
+                  style={{ width: '100%', padding: '10px', marginBottom: '20px' }}
+                >
+                  <option value="">-- Selecione uma turma --</option>
+                  {turmasDisponiveis.map(t => (
+                    <option key={t.id} value={t.id} disabled={!t.temVaga}>
+                      {t.nome} - ({t.ocupadas}/{t.vagas} vagas) {!t.temVaga && "(Cheia)"}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={() => setModalMoverOpen(false)}>Cancelar</button>
+              <button 
+                className="btn-save" 
+                onClick={confirmarMover}
+                disabled={!turmaDestinoId}
+              >
+                Confirmar Mudança
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="admin-container">
         <h2>Candidatos Aguardando Validação</h2>
         <table className="admin-table">
-          <thead>
+            {/* ... (SEU CÓDIGO DA TABELA MANTÉM-SE IGUAL) ... */}
+            <thead>
             <tr>
               <th>Nome Completo</th>
               <th>Documento</th>
@@ -164,7 +239,7 @@ const GestaoMatriculas = () => {
                 <td>
                   {user.aluno?.documento_url && (
                     <a
-                      href={user.aluno.documento_url} // <--- USA A URL DIRETA DO SUPABASE
+                      href={user.aluno.documento_url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-pdf"
@@ -187,7 +262,6 @@ const GestaoMatriculas = () => {
                               value={valor}
                               onChange={(e) => handleInput(e, i)}
                               onKeyDown={(e) => handleKeyDown(e, i)}
-                              // ADICIONE ESTA LINHA PARA PERMITIR COLAR:
                               onPaste={(e) => {
                                 e.preventDefault();
                                 const text = e.clipboardData
@@ -195,7 +269,6 @@ const GestaoMatriculas = () => {
                                   .replace(/[^a-zA-Z0-9]/g, "")
                                   .toUpperCase();
                                 const novas = [...celulas];
-                                // Preenche a partir do índice atual (i)
                                 for (
                                   let k = 0;
                                   k < text.length && i + k < 18;
@@ -204,12 +277,10 @@ const GestaoMatriculas = () => {
                                   novas[i + k] = text[k];
                                 }
                                 setCelulas(novas);
-                                // Foca no último preenchido ou no próximo vazio
                                 const nextIndex = Math.min(i + text.length, 17);
                                 inputsRef.current[nextIndex]?.focus();
                               }}
                             />
-                            {/* Lógica do Ponto Separador usando CSS Class */}
                             {(i === 7 || i === 11) && (
                               <span className="separador-ponto">.</span>
                             )}
@@ -238,7 +309,6 @@ const GestaoMatriculas = () => {
                       </div>
                     </div>
                   ) : (
-                    // ... seu código dos botões Validar/Rejeitar continua aqui ...
                     <div style={{ display: "flex", gap: "8px" }}>
                       <button
                         className="btn-validar"
@@ -282,7 +352,13 @@ const GestaoMatriculas = () => {
                     <td>{aluno.nome}</td>
                     <td>{aluno.curso}</td>
                     <td>
-                      <button className="btn-remanejar">🔄 Mover</button>
+                      {/* --- AQUI ESTÁ O BOTÃO ATUALIZADO --- */}
+                      <button 
+                        className="btn-remanejar"
+                        onClick={() => abrirModalMover(aluno)}
+                      >
+                        🔄 Mover
+                      </button>
                     </td>
                   </tr>
                 ))}
