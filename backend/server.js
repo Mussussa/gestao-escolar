@@ -17,6 +17,7 @@ const faturamentoJob = require('./jobs/faturamento'); // Importa o job de fatura
 const helmet = require('helmet'); // Adicione esta linha
 const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-limit também
 const errorMiddleware = require("./middleware/errorMiddleware");
+const cookieParser = require('cookie-parser');
 
 // --- IMPORTAÇÃO DAS ROTAS ---
 // (Mantenha suas importações aqui...)
@@ -42,10 +43,12 @@ app.use(helmet({
 // 2. CORS
 app.use(cors({
   origin: '*', 
+  credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
+app.use(cookieParser());
 // 3. Rate Limit: Evita ataques de força bruta e negação de serviço (DoS)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // Janela de 15 minutos
