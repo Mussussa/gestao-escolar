@@ -1,102 +1,119 @@
 const express = require('express');
-// Removido express-fileupload para evitar conflito com o Multer que configuramos
 const { sequelize } = require('./models/index'); 
 require('dotenv').config();
 const cors = require('cors'); 
 const path = require('path');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const cookieParser = require('cookie-parser'); // Importante para os Cookies
 
 // --- IMPORTAÇÃO DAS ROTAS ---
 const configRoutes = require('./routes/configRoutes');
 const diretorRoutes = require('./routes/diretorRoutes');
 const professorRoutes = require("./routes/professorRoutes");
 const authRoutes = require('./routes/authRoutes');
-const matriculaRoutes = require('./routes/matriculaRoutes'); // 1. Nova rota
+const matriculaRoutes = require('./routes/matriculaRoutes');
 const alunoRoutes = require("./routes/alunoRoutes");
 const publicasRoutes = require("./routes/publicasRoutes");
-const faturamentoJob = require('./jobs/faturamento'); // Importa o job de faturamento
-const helmet = require('helmet'); // Adicione esta linha
-const rateLimit = require('express-rate-limit'); // Aproveite e adicione o rate-limit também
 const errorMiddleware = require("./middleware/errorMiddleware");
 
-// --- IMPORTAÇÃO DAS ROTAS ---
-// (Mantenha suas importações aqui...)
+// Jobs
+const faturamentoJob = require('./jobs/faturamento');
 
 const app = express();
 
-
-
-
-
+// IMPORTANTE: Necessário para o Render/Vercel saberem que estão atrás de um proxy (HTTPS)
 app.set('trust proxy', 1);
-// --- SEGURANÇA E MIDDLEWARES ---
 
-app.get("/ping", (req, res) => {
-  return res.status(200).send("pong");
-})
-
-// 1. Helmet: Protege os cabeçalhos HTTP (esconde que é Express)
+// --- 1. SEGURANÇA (HELMET) ---
 app.use(helmet({
-  crossOriginResourcePolicy: false, // Necessário para permitir carregar arquivos estáticos
+  crossOriginResourcePolicy: false, // Permite carregar imagens/arquivos
 }));
 
-// 2. CORS
-app.use(cors({
-  origin: '*', 
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'], 
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
+// --- 2. CORS (A CORREÇÃO ESTÁ AQUI) ---
+// Função dinâmica para aceitar Vercel e Localhost
+const corsOptions = {
+  origin: (origin, callback) => {
+    // !origin permite requisições sem origem (como Postman ou Apps Mobile)
+    if (!origin) return callback(null, true);
 
-// 3. Rate Limit: Evita ataques de força bruta e negação de serviço (DoS)
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // Janela de 15 minutos
-  max: 100, // Limite de 100 pedidos por IP a cada 15 minutos
-  message: { erro: "Muitas requisições vindas deste IP. Tente novamente mais tarde." }
-});
-app.use('/api/', limiter); // Aplica apenas nas rotas de API (deixa os arquivos estáticos livres)
+    // Lista de domínios permitidos explicitamente
+    const allowedOrigins = [
+      "http://localhost:5173", // Teu frontend local
+      "https://ubuntu-web-solution-sige-hila.vercel.app" ,// Teu domínio principal
+      "https://ubuntu-web-git-a857c3-ismael-mussussa-chaibos-projects-e97eddce.vercel.app/"// testes
+    ];
 
+    // Verifica se está na lista OU se é um subdomínio da Vercel (para os deploys de teste)
+    if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith(".vercel.app")) {
+      callback(null, true);
+    } else {
+      console.log("Bloqueado pelo CORS:", origin); // Ajuda no debug
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true, // <--- OBRIGATÓRIO PARA COOKIES
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
+};
+
+app.use(cors(corsOptions));
+
+// --- 3. PARSERS (COOKIES E JSON) ---
+app.use(cookieParser()); // <--- TEM DE VIR ANTES DAS ROTAS
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// --- ARQUIVOS ESTÁTICOS ---
+// --- 4. RATE LIMIT ---
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 100, // 100 pedidos por IP
+  message: { erro: "Muitas requisições vindas deste IP. Tente novamente mais tarde." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+// Aplica o limitador apenas nas rotas de API
+app.use('/api/', limiter);
+
+// --- 5. ARQUIVOS ESTÁTICOS ---
 app.use('/files', express.static(path.join(__dirname, 'uploads')));
 app.use('/comprovativos', express.static(path.join(__dirname, 'uploads/comprovativos')));
 
-// --- SINCRONIZAÇÃO COM O BANCO ---
+// --- 6. SINCRONIZAÇÃO BD ---
 async function syncDB() {
   try {
     await sequelize.sync({ force: false, alter: true });
-    console.log("✅ Tabelas sincronizadas no banco local!");
+    console.log("✅ Tabelas sincronizadas!");
   } catch (error) {
     console.error("❌ Erro ao sincronizar tabelas:", error);
   }
 }
 syncDB();
 
-// --- USO DAS ROTAS ---
+// --- 7. ROTAS ---
+app.get("/ping", (req, res) => res.status(200).send("pong"));
+
 app.use('/api/auth', authRoutes);
 app.use('/api/diretor', diretorRoutes);
 app.use('/api/configuracoes', configRoutes);
 app.use("/api/professor", professorRoutes);
-app.use("/api/matricula", matriculaRoutes); // 2. Registro da rota de matrícula
+app.use("/api/matricula", matriculaRoutes);
 app.use("/api/aluno", alunoRoutes);
 app.use("/validar", publicasRoutes);
 
-// --- O MIDDLEWARE DE ERRO VEM AQUI (Sempre por último) ---
+// --- 8. ERROR HANDLER (SEMPRE EM ÚLTIMO) ---
 app.use(errorMiddleware);
 
-//rotas
-
-
-// --- INICIAR SERVIDOR ---
+// --- 9. SERVER START ---
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`🚀 Servidor rodando na porta https://ubuntu-web-solution-sige-hila.vercel.app:${PORT}`);
+  console.log(`🚀 Servidor rodando na porta ${PORT}`);
   
-  // CHAMADA DO JOB DE FATURAMENTO
+  // JOB FATURAMENTO
   try {
     faturamentoJob(); 
-    console.log('✅ Agendador de faturamento ativado (Execução: Dia 25 às 08:00)');
+    console.log('✅ Agendador de faturamento ativado');
   } catch (error) {
-    console.error('❌ Falha ao iniciar o agendador de faturamento:', error);
+    console.error('❌ Falha ao iniciar agendador:', error);
   }
 });

@@ -1,23 +1,26 @@
-// middleware/auth.js
 const jwt = require("jsonwebtoken");
 
 module.exports = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) return res.status(401).json({ erro: "Token não fornecido" });
+  // 1. Tenta pegar o token diretamente dos Cookies
+  // Nota: Isso só funciona se você instalou e configurou o 'cookie-parser' no server.js
+  const token = req.cookies.token;
 
-  const parts = authHeader.split(" ");
-  if (parts.length !== 2) return res.status(401).json({ erro: "Erro no token" });
+  // 2. Se não houver token no cookie, rejeita o acesso
+  if (!token) {
+    return res.status(401).json({ erro: "Acesso negado. Faça login novamente." });
+  }
 
-  const [scheme, token] = parts;
-
-  // IMPORTANTE: Use a mesma chave do .env que usou no login
+  // 3. Verifica se o token é válido
   jwt.verify(token, process.env.JWT_SECRET || "CHAVE_MESTRA_ESCOLAR_2024", (err, decoded) => {
-    if (err) return res.status(401).json({ erro: "Token inválido" });
+    if (err) {
+      return res.status(401).json({ erro: "Sessão expirada ou inválida." });
+    }
 
+    // 4. Se o token for válido, anexa os dados ao request (igual ao que tinhas antes)
     req.usuarioId = decoded.id;
     req.professorId = decoded.professorId;
     req.alunoId = decoded.alunoId;
-    req.role = decoded.role; // Aqui está o segredo: 'configuracoes' ou 'admin'
+    req.role = decoded.role;
 
     return next();
   });

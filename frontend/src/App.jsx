@@ -44,6 +44,7 @@ import HistoricoAluno from "./pages/HistoricoAluno";
 import AlterarSenha from "./pages/TrocarSenhaObrigatoria";
 import EsqueciSenha from "./pages/EsqueciSenha";
 import RedefinirSenha from "./pages/RedefinirSenha";
+import api from "./api/api"; // <-- Importe o seu axios configurado
 
 import "./App.css";
 
@@ -63,7 +64,9 @@ function App() {
         // Ajuste a URL abaixo para o endereço do seu backend na Render/Local
         // Se estiveres local: http://localhost:5000/ping
         // Se estiveres na produção: https://teu-backend.onrender.com/ping
-        const response = await fetch("https://ubuntu-web-solution-hila.onrender.com/ping");
+        const response = await fetch(
+          "https://ubuntu-web-solution-hila.onrender.com/ping",
+        );
         return response.ok;
       } catch (error) {
         return false;
@@ -220,9 +223,17 @@ function App() {
             </NavLink>
 
             <button
-              onClick={() => {
-                localStorage.clear();
-                window.location.href = "/";
+              onClick={async () => {
+                try {
+                  // 1. Avisa o backend para destruir o cookie
+                  await api.post("/auth/logout");
+                } catch (error) {
+                  console.error("Erro ao fazer logout", error);
+                } finally {
+                  // 2. Limpa o localStorage (dados do usuário) e redireciona
+                  localStorage.clear();
+                  window.location.href = "/login";
+                }
               }}
               className="nav-link btn-sair"
             >

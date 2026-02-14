@@ -7,6 +7,7 @@ const nodemailer = require('nodemailer');
 const Joi = require("joi");
 const { Op } = require("sequelize");
 
+
 // 1. APENAS ESTA CONFIGURAÇÃO DE ENVIO (RESEND)
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -85,9 +86,21 @@ exports.login = async (req, res) => {
       { expiresIn: "8h" }
     );
 
+    // Define se estamos em produção (Render) ou desenvolvimento (Localhost)
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    // Grava o Token no Cookie (O navegador guarda, o JS não vê)
+    res.cookie('token', token, {
+      httpOnly: true, // Segurança contra XSS
+      secure: isProduction, // HTTPS em produção
+      sameSite: isProduction ? 'None' : 'Lax', // Necessário para Cross-Domain (Vercel -> Render)
+      maxAge: 8 * 60 * 60 * 1000 // 8 horas
+    });
+
     // 7. Retornar resposta
-    res.json({
-      token,
+res.json({
+      mensagem: "Login realizado com sucesso!", 
+      // O token foi removido daqui
       usuario: {
         id: usuario.id,
         username: usuario.username,
@@ -100,6 +113,18 @@ exports.login = async (req, res) => {
     console.error("Erro no Login:", e);
     res.status(500).json({ erro: "Erro interno no servidor" });
   }
+};
+
+exports.logout = (req, res) => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'None' : 'Lax'
+  });
+  
+  res.json({ mensagem: "Logout efetuado com sucesso" });
 };
 
 // --- REGISTER ---
