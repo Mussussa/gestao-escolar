@@ -118,17 +118,44 @@ const DiretorDashboard = () => {
     carregarDisciplinasDoCurso();
   }, [cursoSelecionadoParaDisc]);
 
-  const adicionarDisciplinaLocal = () => {
-    if (!novaDisciplina.nome || !novaDisciplina.carga_horaria) return;
+const adicionarDisciplinaLocal = () => {
+    // 1. Verificação: Impede adicionar se faltar algum dado
+    if (!novaDisciplina.nome || !novaDisciplina.carga_horaria || !novaDisciplina.aulas_planejadas) {
+      setMensagem("⚠️ Preencha Nome, Carga Horária e Total de Aulas!");
+      return;
+    }
+
+    // 2. VERIFICAÇÃO DE DUPLICIDADE (Segurança extra)
+    // Procura se já existe uma disciplina com o mesmo nome na lista temporária
+    const disciplinaJaExiste = disciplinas.find(
+      (d) => d.nome.toLowerCase().trim() === novaDisciplina.nome.toLowerCase().trim()
+    );
+
+    if (disciplinaJaExiste) {
+      setMensagem(`⚠️ A disciplina "${novaDisciplina.nome}" já está na lista!`);
+      return; // Pára aqui, não deixa adicionar a cópia
+    }
+
+    // 3. Adiciona a disciplina à lista temporária
     setDisciplinas([...disciplinas, { ...novaDisciplina }]);
-    setNovaDisciplina({ nome: "", carga_horaria: "", tipo: "Geral" });
+
+    // 4. Reset Inteligente: Limpa o que muda, mantém o que se repete
+    setNovaDisciplina({
+      ...novaDisciplina, // Mantém o 'tipo' e 'vocacional' atuais
+      nome: "",
+      carga_horaria: "",
+      aulas_planejadas: "",
+    });
+    
+    // Limpa qualquer mensagem de erro anterior
+    setMensagem(""); 
   };
 
   const removerDisciplinaLocal = (index) => {
     setDisciplinas(disciplinas.filter((_, i) => i !== index));
   };
 
-const handleSalvarDisciplinas = async () => {
+  const handleSalvarDisciplinas = async () => {
     if (!cursoSelecionadoParaDisc) {
       setMensagem("⚠️ Por favor, selecione um curso primeiro!");
       return;
@@ -151,7 +178,7 @@ const handleSalvarDisciplinas = async () => {
         cursoId: cursoSelecionadoParaDisc,
         disciplinas: disciplinasParaEnviar, // Enviamos a lista limpa
       });
-      
+
       setMensagem(res.data.mensagem || "Disciplinas sincronizadas!");
       // Atualizamos o estado com o que voltou do servidor (que agora tem IDs reais)
       setDisciplinas(res.data.disciplinas);
