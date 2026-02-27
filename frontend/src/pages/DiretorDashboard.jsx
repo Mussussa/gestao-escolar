@@ -118,9 +118,27 @@ const DiretorDashboard = () => {
     carregarDisciplinasDoCurso();
   }, [cursoSelecionadoParaDisc]);
 
-const adicionarDisciplinaLocal = () => {
+  // Adicione isto junto aos outros useEffects (perto da linha 80)
+  useEffect(() => {
+    if (mensagem) {
+      // Inicia um cronómetro de 5000 milissegundos (5 segundos)
+      const timer = setTimeout(() => {
+        setMensagem(""); // Limpa a mensagem
+      }, 5000);
+
+      // Limpeza: se uma nova mensagem chegar antes dos 5s,
+      // ou se saíres da página, ele cancela o timer antigo.
+      return () => clearTimeout(timer);
+    }
+  }, [mensagem]);
+
+  const adicionarDisciplinaLocal = () => {
     // 1. Verificação: Impede adicionar se faltar algum dado
-    if (!novaDisciplina.nome || !novaDisciplina.carga_horaria || !novaDisciplina.aulas_planejadas) {
+    if (
+      !novaDisciplina.nome ||
+      !novaDisciplina.carga_horaria ||
+      !novaDisciplina.aulas_planejadas
+    ) {
       setMensagem("⚠️ Preencha Nome, Carga Horária e Total de Aulas!");
       return;
     }
@@ -128,7 +146,9 @@ const adicionarDisciplinaLocal = () => {
     // 2. VERIFICAÇÃO DE DUPLICIDADE (Segurança extra)
     // Procura se já existe uma disciplina com o mesmo nome na lista temporária
     const disciplinaJaExiste = disciplinas.find(
-      (d) => d.nome.toLowerCase().trim() === novaDisciplina.nome.toLowerCase().trim()
+      (d) =>
+        d.nome.toLowerCase().trim() ===
+        novaDisciplina.nome.toLowerCase().trim(),
     );
 
     if (disciplinaJaExiste) {
@@ -146,9 +166,9 @@ const adicionarDisciplinaLocal = () => {
       carga_horaria: "",
       aulas_planejadas: "",
     });
-    
+
     // Limpa qualquer mensagem de erro anterior
-    setMensagem(""); 
+    setMensagem("");
   };
 
   const removerDisciplinaLocal = (index) => {
