@@ -5,6 +5,7 @@ const Joi = require("joi");
 const sequelize = require('../config/database');
 const { gerarHoraInicio } = require('../utils/calculadoraHorario');
 const { Op, Sequelize } = require("sequelize");
+const { createClient } = require('@supabase/supabase-js');
 
 
 
@@ -70,6 +71,12 @@ exports.obterProfessores = async (req, res) => {
 
 // ja ser consumido no frontend (post)
 // 2. Registar Professor
+
+// Configuração do Supabase (A mesma que usaste no outro arquivo)
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY; // Use a Key correta
+const supabase = createClient(supabaseUrl, supabaseKey);
+
 
 exports.registarProfessor = async (req, res) => {
   // 1. Definição do Schema de Validação
