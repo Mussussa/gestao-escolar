@@ -16,6 +16,7 @@ const GestaoMatriculas = () => {
 
   const [editandoId, setEditandoId] = useState(null);
   const [celulas, setCelulas] = useState(Array(18).fill(""));
+  const [numeroMatriculaInput, setNumeroMatriculaInput] = useState("");
   const inputsRef = useRef([]);
 
   const carregarCandidatos = async () => {
@@ -140,9 +141,16 @@ const GestaoMatriculas = () => {
       return;
     }
 
+    // --- NOVA VALIDAÇÃO DO NÚMERO MANUAL ---
+    if (!numeroMatriculaInput || numeroMatriculaInput.length !== 5) {
+      alert("Por favor, insira o N.º de Matrícula com 5 dígitos (ex: 26001).");
+      return;
+    }
+
     try {
       const res = await api.put(`/matricula/aprovar-doc/${alunoId}`, {
         referenciaManual: referenciaFinal,
+        numero_matricula: numeroMatriculaInput,
       });
 
       setMensagem({
@@ -152,6 +160,7 @@ const GestaoMatriculas = () => {
 
       setEditandoId(null);
       setCelulas(Array(18).fill(""));
+      setNumeroMatriculaInput("");
       carregarCandidatos();
       carregarTurmasAlocadas();
     } catch (error) {
@@ -252,6 +261,17 @@ const GestaoMatriculas = () => {
                 <td>
                   {editandoId === user.aluno?.id ? (
                     <div className="referencia-wrapper">
+                      {/* --- NOVO INPUT PARA A MATRÍCULA --- */}
+                      <div style={{ marginBottom: "10px" }}>
+                        <input
+                          type="text"
+                          placeholder="N.º Matrícula (ex: 26001)"
+                          maxLength={5}
+                          value={numeroMatriculaInput}
+                          onChange={(e) => setNumeroMatriculaInput(e.target.value.replace(/\D/g, ''))} // Só aceita números
+                          style={{ padding: "8px", width: "100%", borderRadius: "4px", border: "1px solid #ccc" }}
+                        />
+                      </div>
                       <div className="referencia-grid">
                         {celulas.map((valor, i) => (
                           <React.Fragment key={i}>
@@ -300,6 +320,7 @@ const GestaoMatriculas = () => {
                           onClick={() => {
                             setEditandoId(null);
                             setCelulas(Array(18).fill(""));
+                            setNumeroMatriculaInput("");
                           }}
                           className="btn-icon btn-cancel"
                           title="Cancelar"
