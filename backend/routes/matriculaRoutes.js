@@ -197,7 +197,7 @@ const { referenciaManual, numero_matricula } = bodyValue;
     }
 
     const matriculaExistente = await Aluno.findOne({ 
-      where: { Numero_matricula: numero_matricula },
+      where: { numero_matricula: numero_matricula },
       transaction: t 
     });
 
@@ -233,7 +233,7 @@ const { referenciaManual, numero_matricula } = bodyValue;
 
     aluno.status = "doc_aprovado";
     aluno.turmaId = turmaSelecionada.id;
-    aluno.Numero_matricula = numero_matricula;
+    aluno.numero_matricula = numero_matricula;
     await aluno.save({ transaction: t });
 
     await turmaSelecionada.increment("vagas_ocupadas", {

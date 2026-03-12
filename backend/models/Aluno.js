@@ -32,7 +32,8 @@ module.exports = (sequelize) => {
       numero_matricula: {
         type: DataTypes.STRING,
         unique: true,
-        allowNull: true // É null quando o aluno está pendente
+        allowNull: true, // É null quando o aluno está pendente
+        field: 'numero_matricula'
       },
       nome: { type: DataTypes.STRING, allowNull: false },
 
