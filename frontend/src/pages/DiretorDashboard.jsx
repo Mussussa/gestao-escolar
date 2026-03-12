@@ -259,6 +259,8 @@ const DiretorDashboard = () => {
         estado: "Ativo",
         arquivoBI: null,
       });
+      // Limpar o campo de arquivo visualmente (reset do input file)
+      document.querySelector('input[type="file"]').value = "";
     } catch (err) {
       // Captura a mensagem de erro vinda do Joi no Backend
       const msgErro =
@@ -377,8 +379,8 @@ const DiretorDashboard = () => {
               setNovaDisciplina({ ...novaDisciplina, tipo: e.target.value })
             }
           >
-            <option value="Geral">Geral</option>
-            <option value="Técnica">Técnica</option>
+            <option value="Génericas">Génericas</option>
+            <option value="Obrigátorias">Obrigátorias</option>
           </select>
           <button
             type="button"
@@ -424,6 +426,7 @@ const DiretorDashboard = () => {
             <input
               type="text"
               required
+              value={formProfessor.nome}
               onChange={(e) =>
                 setFormProfessor({ ...formProfessor, nome: e.target.value })
               }
