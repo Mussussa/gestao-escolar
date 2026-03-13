@@ -235,6 +235,7 @@ const { referenciaManual, numero_matricula } = bodyValue;
     aluno.turmaId = turmaSelecionada.id;
     aluno.numero_matricula = numero_matricula;
     await aluno.save({ transaction: t });
+     console.log("dados Guardados: " , aluno );
 
     await turmaSelecionada.increment("vagas_ocupadas", {
       by: 1,
@@ -275,6 +276,8 @@ const { referenciaManual, numero_matricula } = bodyValue;
         ? "Matrícula aprovada! (Isento de propina por ser mês de férias)"
         : "Matrícula aprovada e fatura gerada!",
       dados: { aluno: aluno.nome, turma: turmaSelecionada.nome },
+     
+      
     });
   } catch (err) {
     if (t) await t.rollback();

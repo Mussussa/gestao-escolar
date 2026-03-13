@@ -170,7 +170,8 @@ const HistoricoAluno = () => {
                 <div className="grid-info">
                   <p><strong>Nome:</strong> {alunoSelecionado.nome}</p>
                   <p><strong>Curso:</strong> {alunoSelecionado.curso}</p>
-                  <p><strong>ID Matrícula:</strong> {alunoSelecionado.id.substring(0, 8).toUpperCase()}</p>
+                  <p><strong>ID Matrícula:</strong> {alunoSelecionado.numero_matricula
+}</p>
                 </div>
               </section>
 
