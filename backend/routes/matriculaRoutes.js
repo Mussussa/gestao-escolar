@@ -253,6 +253,7 @@ const { referenciaManual, numero_matricula } = bodyValue;
 
     if (!eFerias) {
       let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
+      const dataVencimentoSegura = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 5);
 
       await Pagamento.create(
         {
@@ -263,7 +264,7 @@ const { referenciaManual, numero_matricula } = bodyValue;
           valor_atual: valorCalculado,
           status: "pendente",
           tipo_mes: "lectivo",
-          data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5),
+          data_vencimento: dataVencimentoSegura,
           referencia: referenciaManual,
         },
         { transaction: t },

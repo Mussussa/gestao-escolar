@@ -17,7 +17,7 @@ const iniciarFaturamentoAutomatico = () => {
 
     
     // 1. DEFINIÇÃO DE FÉRIAS
-    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"]; // Lista de meses de férias (ajuste conforme necessário)
+    const mesesDeFerias = ["Janeiro", /*"Dezembro" , */ "Fevereiro" , "Julho" , ""]; // Lista de meses de férias (ajuste conforme necessário)
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
     // 2. O BLOQUEIO: Se for férias, mata o processo aqui!
