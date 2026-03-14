@@ -5,7 +5,7 @@ exports.validarReciboPublico = async (req, res) => {
   try {
     // 1. Esquema de Validação Joi para o parâmetro da URL
     const schema = Joi.object({
-      referencia: Joi.string().trim().min(4).max(18).required().messages({
+      referencia: Joi.string().trim().min(18).max(20).required().messages({
         "string.empty": "A referência não pode estar vazia.",
         "string.min": "Referência muito curta.",
         "string.max": "Referência inválida."
