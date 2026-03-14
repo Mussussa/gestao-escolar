@@ -12,7 +12,7 @@ const HistoricoAluno = () => {
   // --- Estados do Modal de Regularização ---
   const [showModal, setShowModal] = useState(false);
   const [notasManuais, setNotasManuais] = useState([]);
-  const [disciplinasModal, setDisciplinasModal] = useState([]); 
+  const [disciplinasModal, setDisciplinasModal] = useState([]);
   const [loadingModal, setLoadingModal] = useState(false);
   const [filtroVocacional, setFiltroVocacional] = useState("Todos");
 
@@ -23,6 +23,7 @@ const HistoricoAluno = () => {
     try {
       const res = await api.get(`/matricula/busca-global?q=${busca}`);
       setAlunos(res.data);
+      console.log("Dados recebidos do primeiro aluno:", res.data[0]);
       setAlunoSelecionado(null);
     } catch (err) {
       console.error("Erro na pesquisa:", err);
@@ -41,7 +42,7 @@ const HistoricoAluno = () => {
       );
       setDisciplinasModal(res.data);
       setNotasManuais([]);
-      setFiltroVocacional("Todos"); 
+      setFiltroVocacional("Todos");
       setShowModal(true);
     } catch (err) {
       console.error("Erro ao carregar disciplinas:", err);
@@ -68,7 +69,7 @@ const HistoricoAluno = () => {
         (n) => n.media < 0 || n.media > 100,
       );
       if (notasInvalidas) return alert("As notas devem estar entre 0% e 100%");
-      
+
       if (notasManuais.length === 0) {
         return alert("Insira pelo menos uma nota.");
       }
@@ -93,11 +94,11 @@ const HistoricoAluno = () => {
 
   // --- 5. Filtro do Modal ---
   // LÓGICA DE FILTRAGEM
-  const disciplinasFiltradas = disciplinasModal.filter(d => {
+  const disciplinasFiltradas = disciplinasModal.filter((d) => {
     if (filtroVocacional === "Todos") return true;
 
     // Proteção contra valores nulos
-    if (!d.vocacional) return false; 
+    if (!d.vocacional) return false;
 
     // Comparação Segura (Converte ambos para String)
     return String(d.vocacional) === String(filtroVocacional);
@@ -148,7 +149,7 @@ const HistoricoAluno = () => {
           {alunoSelecionado ? (
             <div className="ficha-print">
               <div className="watermark">SECRETARIA</div>
-              
+
               {/* CABEÇALHO DA FICHA */}
               <section className="bloco-info">
                 <div className="header-ficha">
@@ -159,19 +160,37 @@ const HistoricoAluno = () => {
                       onClick={abrirModalRegularizacao}
                       disabled={loadingModal}
                     >
-                      {loadingModal ? "Carregando..." : "⚙️ Regularizar Veterano"}
+                      {loadingModal
+                        ? "Carregando..."
+                        : "⚙️ Regularizar Veterano"}
                     </button>
                   </div>
-                  <span className={`badge-financeiro ${alunoSelecionado.corFinanceira}`}>
+                  <span
+                    className={`badge-financeiro ${alunoSelecionado.corFinanceira}`}
+                  >
                     {alunoSelecionado.statusFinanceiro}
                   </span>
                 </div>
 
                 <div className="grid-info">
-                  <p><strong>Nome:</strong> {alunoSelecionado.nome}</p>
-                  <p><strong>Curso:</strong> {alunoSelecionado.curso}</p>
-                  <p><strong>ID Matrícula:</strong> {alunoSelecionado.numero_matricula
-}</p>
+                  <p>
+                    <strong>Nome:</strong> {alunoSelecionado.nome}
+                  </p>
+                  <p>
+                    <strong>Curso:</strong> {alunoSelecionado.curso}
+                  </p>
+                  <p>
+                    <strong>ID Matrícula:</strong>{" "}
+                    {alunoSelecionado.numero_matricula ? (
+                      <span style={{ color: "green", fontWeight: "bold" }}>
+                        {alunoSelecionado.numero_matricula}
+                      </span>
+                    ) : (
+                      <span style={{ color: "red", fontWeight: "bold" }}>
+                        "Sem matrícula / NULL"
+                      </span>
+                    )}
+                  </p>
                 </div>
               </section>
 
@@ -190,7 +209,13 @@ const HistoricoAluno = () => {
                   <tbody>
                     {alunoSelecionado.desempenhoAcademico.map((item, idx) => (
                       <tr key={idx}>
-                        <td style={{ fontWeight: "600", wordWrap: "break-word", maxWidth: "250px" }}>
+                        <td
+                          style={{
+                            fontWeight: "600",
+                            wordWrap: "break-word",
+                            maxWidth: "250px",
+                          }}
+                        >
                           {item.disciplina}
                         </td>
                         <td>
@@ -200,9 +225,14 @@ const HistoricoAluno = () => {
                             ))}
                           </div>
                         </td>
-                        <td className="txt-center"><strong>{item.mediaFinal}%</strong></td>
+                        <td className="txt-center">
+                          <strong>{item.mediaFinal}%</strong>
+                        </td>
                         <td>
-                          <span className="status-tag" style={{ color: item.cor }}>
+                          <span
+                            className="status-tag"
+                            style={{ color: item.cor }}
+                          >
                             {item.situacao}
                           </span>
                         </td>
@@ -228,7 +258,10 @@ const HistoricoAluno = () => {
                 </div>
               </section>
 
-              <button className="btn-imprimir no-print" onClick={() => window.print()}>
+              <button
+                className="btn-imprimir no-print"
+                onClick={() => window.print()}
+              >
                 🖨️ Gerar PDF / Imprimir
               </button>
             </div>
@@ -245,22 +278,26 @@ const HistoricoAluno = () => {
         <div className="modal-overlay">
           <div className="modal-content grande">
             <h2>Regularizar: {alunoSelecionado?.nome}</h2>
-            
+
             <hr />
 
             {/* BARRA DE FILTROS */}
             <div className="cabecalho-filtro">
               <strong>Grade Curricular:</strong>
               <div className="filtros-botoes">
-                 {["Todos", "3", "4", "5"].map(cv => (
-                   <button 
-                     key={cv}
-                     className={filtroVocacional === cv ? "btn-filtro active" : "btn-filtro"}
-                     onClick={() => setFiltroVocacional(cv)}
-                   >
-                     {cv === "Todos" ? "Todos" : `CV${cv}`}
-                   </button>
-                 ))}
+                {["Todos", "3", "4", "5"].map((cv) => (
+                  <button
+                    key={cv}
+                    className={
+                      filtroVocacional === cv
+                        ? "btn-filtro active"
+                        : "btn-filtro"
+                    }
+                    onClick={() => setFiltroVocacional(cv)}
+                  >
+                    {cv === "Todos" ? "Todos" : `CV${cv}`}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -270,7 +307,9 @@ const HistoricoAluno = () => {
                 {disciplinasFiltradas.map((d) => (
                   <div key={d.id} className="card-disciplina-mini">
                     <span className="badge-cv-mini">CV{d.vocacional}</span>
-                    <span className="nome-disc" title={d.nome}>{d.nome}</span>
+                    <span className="nome-disc" title={d.nome}>
+                      {d.nome}
+                    </span>
                     <input
                       type="number"
                       min="0"
@@ -280,12 +319,19 @@ const HistoricoAluno = () => {
                     />
                   </div>
                 ))}
-                {disciplinasFiltradas.length === 0 && <p>Nenhuma disciplina encontrada.</p>}
+                {disciplinasFiltradas.length === 0 && (
+                  <p>Nenhuma disciplina encontrada.</p>
+                )}
               </div>
             </div>
 
             <div className="modal-footer">
-              <button onClick={() => setShowModal(false)} className="btn-cancel">Cancelar</button>
+              <button
+                onClick={() => setShowModal(false)}
+                className="btn-cancel"
+              >
+                Cancelar
+              </button>
               <button className="btn-save" onClick={salvarRegularizacao}>
                 Salvar Alterações
               </button>

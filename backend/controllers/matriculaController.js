@@ -371,6 +371,7 @@ exports.buscaGlobal = async (req, res) => {
       return {
         id: aluno.id,
         nome: aluno.nome,
+        numero_matricula: aluno.numero_matricula || aluno.Numero_matricula,
         curso: aluno.curso?.nome,
         statusFinanceiro:
           totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
