@@ -92,7 +92,9 @@ const DashboardAluno = () => {
       <header className="dash-header">
         <div>
           <h1>Bem-vindo, {dados.perfil?.nome}</h1>
+
           <p className="sub-info">
+            <strong>Número de matricula:</strong> {dados.perfil?.numero_matricula} | 
             <strong>Curso:</strong> {dados.perfil?.turma?.curso?.nome} | 
             <strong> Turma:</strong> {dados.perfil?.turma?.nome} |
             <strong> Regime:</strong> {dados.perfil?.turma?.curso?.regime || "Laboral"}
