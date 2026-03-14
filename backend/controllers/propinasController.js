@@ -164,7 +164,7 @@ exports.listarPagamentosMural = async (req, res) => {
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
-      attributes: ["id", "nome"],
+      attributes: ["id", "nome" , "numero_matricula"],
       include: [
         {
           model: Curso,
