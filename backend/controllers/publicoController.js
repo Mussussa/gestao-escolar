@@ -16,6 +16,7 @@ exports.validarReciboPublico = async (req, res) => {
     const { error, value } = schema.validate(req.params);
 
     if (error) {
+      console.log("problema na validacao publica do recibo: " , error)
       return res.status(400).send(`
         <div style="text-align:center; font-family:sans-serif; margin-top:50px;">
           <h1 style="color:orange;">⚠️ Formato Inválido</h1>
