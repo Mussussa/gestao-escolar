@@ -404,7 +404,10 @@ const PainelPropinas = () => {
                     <div className="aluno-info">
                       <strong className="aluno-nome">{item.nome}</strong>
                       <small className="aluno-curso">
-                        {item.curso || "Sem curso"}
+                        CURSO:
+                        {item.curso || "Sem curso"} 
+                        , ID: 
+                        {item.numero_matricula || "Sem ID"}
                       </small>
                     </div>
                   </td>

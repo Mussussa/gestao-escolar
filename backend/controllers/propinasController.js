@@ -1,6 +1,7 @@
 const { Pagamento, Aluno, Curso, Turma ,Sequelize } = require("../models");
 const { Op } = Sequelize;
 const { gerarReciboOficial } = require("../utils/geradorPdf");
+const Joi = require("joi");
 // Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
 const aplicarMultasProgressivas = async () => {
   const hoje = new Date();
@@ -164,7 +165,7 @@ exports.listarPagamentosMural = async (req, res) => {
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
-      attributes: ["id", "nome"],
+      attributes: ["id", "nome" , "numero_matricula"],
       include: [
         {
           model: Curso,
@@ -191,6 +192,7 @@ exports.listarPagamentosMural = async (req, res) => {
         id_aluno: aluno.id,
         nome: aluno.nome,
         curso: aluno.curso?.nome,
+        numero_matricula: aluno.numero_matricula,
         pagamento: ultimoPagamento,
         mesReferencia: mesParaFiltrar, // Informamos ao front qual mês está sendo exibido
         situacao: ultimoPagamento ? ultimoPagamento.status : "sem_registro",

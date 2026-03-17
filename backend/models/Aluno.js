@@ -29,6 +29,12 @@ module.exports = (sequelize) => {
         defaultValue: DataTypes.UUIDV4,
         primaryKey: true,
       },
+      numero_matricula: {
+        type: DataTypes.STRING,
+        unique: true,
+        allowNull: true, // É null quando o aluno está pendente
+        field: 'numero_matricula'
+      },
       nome: { type: DataTypes.STRING, allowNull: false },
 
       // --- DADOS ACADÊMICOS ---

@@ -42,12 +42,21 @@ router.get(
   matriculaController.buscaGlobal,
 );
 
-router.get("/disciplinas-regularizacao/:alunoId", auth, somenteMatricula ,matriculaController.getDisciplinasParaRegularizar);
+router.get(
+  "/disciplinas-regularizacao/:alunoId",
+  auth,
+  somenteMatricula,
+  matriculaController.getDisciplinasParaRegularizar,
+);
 
-router.post( "/regularizar-veterano",auth, somenteMatricula, matriculaController.regularizarVeterano);
+router.post(
+  "/regularizar-veterano",
+  auth,
+  somenteMatricula,
+  matriculaController.regularizarVeterano,
+);
 
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
-
 
 router.get("/meu-status/:usuarioId", async (req, res) => {
   try {
@@ -55,8 +64,8 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
     const schema = Joi.object({
       usuarioId: Joi.string().uuid().required().messages({
         "string.guid": "O identificador do usuário é inválido.",
-        "any.required": "O ID do usuário é obrigatório."
-      })
+        "any.required": "O ID do usuário é obrigatório.",
+      }),
     });
 
     // 2. Executar a validação
@@ -87,13 +96,17 @@ router.get("/meu-status/:usuarioId", async (req, res) => {
     });
 
     if (!aluno) {
-      return res.status(404).json({ erro: "Dados do aluno não encontrados para este usuário." });
+      return res
+        .status(404)
+        .json({ erro: "Dados do aluno não encontrados para este usuário." });
     }
 
     res.json(aluno);
   } catch (err) {
     console.error("Erro ao buscar status:", err);
-    res.status(500).json({ erro: "Erro interno ao buscar informações de status." });
+    res
+      .status(500)
+      .json({ erro: "Erro interno ao buscar informações de status." });
   }
 });
 
@@ -131,37 +144,42 @@ router.get("/pendentes", auth, somenteMatricula, async (req, res) => {
 });
 // 4. Aprovar documento e alocar em turma automaticamente
 
-
-
 router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
   // 1. ESQUEMAS DE VALIDAÇÃO
   const paramsSchema = Joi.object({
     id: Joi.string().uuid().required().messages({
       "string.guid": "ID do aluno inválido.",
-      "any.required": "ID do aluno é obrigatório."
-    })
+      "any.required": "ID do aluno é obrigatório.",
+    }),
   });
 
   const bodySchema = Joi.object({
     referenciaManual: Joi.string()
-      .trim()
       .pattern(/^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/)
+      .required(),
+    // --- NOVA REGRA DO JOI AQUI ---
+    numero_matricula: Joi.string()
+      .length(5)
+      .pattern(/^[0-9]+$/)
       .required()
       .messages({
-        "string.pattern.base": "Formato de referência inválido (00000000.AAAA.000000).",
-        "string.empty": "A referência é obrigatória.",
-        "any.required": "O campo referência é obrigatório."
-      })
+        "string.length":
+          "O número de matrícula deve ter exatamente 5 dígitos (ex: 26001).",
+        "string.pattern.base": "A matrícula deve conter apenas números.",
+        "any.required": "O número de matrícula é obrigatório.",
+      }),
   });
 
   // 2. EXECUTAR VALIDAÇÕES
   const { error: paramsError } = paramsSchema.validate(req.params);
-  if (paramsError) return res.status(400).json({ erro: paramsError.details[0].message });
+  if (paramsError)
+    return res.status(400).json({ erro: paramsError.details[0].message });
 
   const { error: bodyError, value: bodyValue } = bodySchema.validate(req.body);
-  if (bodyError) return res.status(400).json({ erro: bodyError.details[0].message });
+  if (bodyError)
+    return res.status(400).json({ erro: bodyError.details[0].message });
 
-  const { referenciaManual } = bodyValue;
+const { referenciaManual, numero_matricula } = bodyValue;
   const t = await sequelize.transaction();
 
   try {
@@ -173,7 +191,19 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
 
     if (!aluno || aluno.status === "doc_aprovado") {
       await t.rollback();
-      return res.status(400).json({ erro: "Aluno não encontrado ou já aprovado." });
+      return res
+        .status(400)
+        .json({ erro: "Aluno não encontrado ou já aprovado." });
+    }
+
+    const matriculaExistente = await Aluno.findOne({ 
+      where: { numero_matricula: numero_matricula },
+      transaction: t 
+    });
+
+    if (matriculaExistente) {
+      await t.rollback();
+      return res.status(400).json({ erro: `A matrícula ${numero_matricula} já está a ser usada por outro aluno!` });
     }
 
     // --- 4. LÓGICA DE TURMA (Vagas) ---
@@ -182,13 +212,17 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
       transaction: t,
     });
 
-    let turmaSelecionada = turmasDoCurso.find(t => t.vagas_ocupadas < t.vagas);
+    let turmaSelecionada = turmasDoCurso.find(
+      (t) => t.vagas_ocupadas < t.vagas,
+    );
     if (!turmaSelecionada) {
       await t.rollback();
-      return res.status(400).json({ erro: "Não há vagas disponíveis para este curso." });
+      return res
+        .status(400)
+        .json({ erro: "Não há vagas disponíveis para este curso." });
     }
 
-    // 
+    //
 
     // --- 5. ATUALIZAR STATUS E ROLE ---
     const usuario = await Usuario.findByPk(aluno.usuarioId, { transaction: t });
@@ -199,20 +233,27 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
 
     aluno.status = "doc_aprovado";
     aluno.turmaId = turmaSelecionada.id;
+    aluno.numero_matricula = numero_matricula;
     await aluno.save({ transaction: t });
+     console.log("dados Guardados: " , aluno );
 
-    await turmaSelecionada.increment("vagas_ocupadas", { by: 1, transaction: t });
+    await turmaSelecionada.increment("vagas_ocupadas", {
+      by: 1,
+      transaction: t,
+    });
 
     // --- 6. LÓGICA DE FÉRIAS NO PAGAMENTO ---
     const hoje = new Date();
     const mesAtualRaw = hoje.toLocaleString("pt-PT", { month: "long" });
-    const mesFormatado = mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
-    
-    const mesesDeFerias = ["Janeiro", "Dezembro" , "Fevereiro"];
+    const mesFormatado =
+      mesAtualRaw.charAt(0).toUpperCase() + mesAtualRaw.slice(1);
+
+    const mesesDeFerias = ["Janeiro", "Dezembro", "Fevereiro"];
     const eFerias = mesesDeFerias.includes(mesFormatado);
 
     if (!eFerias) {
       let valorCalculado = aluno.curso?.duracao_anos === 3 ? 2500.0 : 1000.0;
+      const dataVencimentoSegura = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 5);
 
       await Pagamento.create(
         {
@@ -223,7 +264,7 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
           valor_atual: valorCalculado,
           status: "pendente",
           tipo_mes: "lectivo",
-          data_vencimento: new Date(hoje.getFullYear(), hoje.getMonth(), 5),
+          data_vencimento: dataVencimentoSegura,
           referencia: referenciaManual,
         },
         { transaction: t },
@@ -232,12 +273,13 @@ router.put("/aprovar-doc/:id", auth, somenteMatricula, async (req, res) => {
 
     await t.commit();
     res.json({
-      mensagem: eFerias 
-        ? "Matrícula aprovada! (Isento de propina por ser mês de férias)" 
+      mensagem: eFerias
+        ? "Matrícula aprovada! (Isento de propina por ser mês de férias)"
         : "Matrícula aprovada e fatura gerada!",
       dados: { aluno: aluno.nome, turma: turmaSelecionada.nome },
+     
+      
     });
-
   } catch (err) {
     if (t) await t.rollback();
     console.error("Erro ao aprovar documento:", err);
@@ -314,37 +356,42 @@ router.get("/pesquisa-academica", auth, somenteMatricula, async (req, res) => {
 });
 
 // 1. Rota para buscar turmas disponíveis para um aluno específico
-router.get("/turmas-disponiveis/:alunoId", auth, somenteMatricula, async (req, res) => {
-  try {
-    const { alunoId } = req.params;
-    const aluno = await Aluno.findByPk(alunoId);
-    
-    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
+router.get(
+  "/turmas-disponiveis/:alunoId",
+  auth,
+  somenteMatricula,
+  async (req, res) => {
+    try {
+      const { alunoId } = req.params;
+      const aluno = await Aluno.findByPk(alunoId);
 
-    // Busca turmas do MESMO curso, que NÃO sejam a atual, e que tenham VAGAS
-    const turmas = await Turma.findAll({
-      where: {
-        cursoId: aluno.cursoId,
-        id: { [Op.ne]: aluno.turmaId }, // Diferente da atual
-        // Opcional: Se quiser mostrar só as que têm vaga, descomente abaixo:
-        vagas_ocupadas: { [Op.lt]: sequelize.col('vagas') } 
-      }
-    });
+      if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado" });
 
-    // Filtra no JS para garantir (opcional, mas seguro)
-    const disponiveis = turmas.map(t => ({
-      id: t.id,
-      nome: t.nome,
-      vagas: t.vagas,
-      ocupadas: t.vagas_ocupadas,
-      temVaga: t.vagas_ocupadas < t.vagas
-    }));
+      // Busca turmas do MESMO curso, que NÃO sejam a atual, e que tenham VAGAS
+      const turmas = await Turma.findAll({
+        where: {
+          cursoId: aluno.cursoId,
+          id: { [Op.ne]: aluno.turmaId }, // Diferente da atual
+          // Opcional: Se quiser mostrar só as que têm vaga, descomente abaixo:
+          vagas_ocupadas: { [Op.lt]: sequelize.col("vagas") },
+        },
+      });
 
-    res.json(disponiveis);
-  } catch (error) {
-    res.status(500).json({ erro: "Erro ao buscar turmas." });
-  }
-});
+      // Filtra no JS para garantir (opcional, mas seguro)
+      const disponiveis = turmas.map((t) => ({
+        id: t.id,
+        nome: t.nome,
+        vagas: t.vagas,
+        ocupadas: t.vagas_ocupadas,
+        temVaga: t.vagas_ocupadas < t.vagas,
+      }));
+
+      res.json(disponiveis);
+    } catch (error) {
+      res.status(500).json({ erro: "Erro ao buscar turmas." });
+    }
+  },
+);
 
 // 2. Rota para mover o aluno (Manual)
 router.put("/remanejar-manual", auth, somenteMatricula, async (req, res) => {
@@ -357,7 +404,7 @@ router.put("/remanejar-manual", auth, somenteMatricula, async (req, res) => {
     const turmaAntigaId = aluno.turmaId;
 
     if (!novaTurma) throw new Error("Turma destino não encontrada.");
-    
+
     // Verifica vaga
     if (novaTurma.vagas_ocupadas >= novaTurma.vagas) {
       throw new Error("A turma selecionada não tem vagas disponíveis.");
@@ -365,11 +412,15 @@ router.put("/remanejar-manual", auth, somenteMatricula, async (req, res) => {
 
     // Decrementa antiga
     if (turmaAntigaId) {
-      await Turma.decrement('vagas_ocupadas', { by: 1, where: { id: turmaAntigaId }, transaction: t });
+      await Turma.decrement("vagas_ocupadas", {
+        by: 1,
+        where: { id: turmaAntigaId },
+        transaction: t,
+      });
     }
 
     // Incrementa nova
-    await novaTurma.increment('vagas_ocupadas', { by: 1, transaction: t });
+    await novaTurma.increment("vagas_ocupadas", { by: 1, transaction: t });
 
     // Atualiza Aluno
     aluno.turmaId = novaTurma.id;
@@ -377,7 +428,6 @@ router.put("/remanejar-manual", auth, somenteMatricula, async (req, res) => {
 
     await t.commit();
     res.json({ mensagem: "Aluno movido com sucesso!" });
-
   } catch (error) {
     if (t) await t.rollback();
     res.status(400).json({ erro: error.message || "Erro ao mover aluno." });

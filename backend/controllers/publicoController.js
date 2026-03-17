@@ -5,17 +5,22 @@ exports.validarReciboPublico = async (req, res) => {
   try {
     // 1. Esquema de Validação Joi para o parâmetro da URL
     const schema = Joi.object({
-      referencia: Joi.string().trim().min(4).max(18).required().messages({
-        "string.empty": "A referência não pode estar vazia.",
-        "string.min": "Referência muito curta.",
-        "string.max": "Referência inválida."
-      })
+      referencia: Joi.string()
+        .trim()
+        .pattern(/^[a-zA-Z0-9]{8}\.[a-zA-Z0-9]{4}\.[a-zA-Z0-9]{6}$/)
+        .required()
+        .messages({
+          "string.empty": "A referência não pode estar vazia.",
+          "string.pattern.base":
+            "Formato de referência inválido. Use XXXXXXXX.XXXX.XXXXXX",
+        }),
     });
 
     // 2. Executar Validação
     const { error, value } = schema.validate(req.params);
 
     if (error) {
+      console.log("problema na validacao publica do recibo: ", error);
       return res.status(400).send(`
         <div style="text-align:center; font-family:sans-serif; margin-top:50px;">
           <h1 style="color:orange;">⚠️ Formato Inválido</h1>
@@ -28,11 +33,11 @@ exports.validarReciboPublico = async (req, res) => {
 
     // 3. Busca o pagamento no banco
     const pagamento = await Pagamento.findOne({
-      where: { referencia: referencia, status: 'pago' },
-      include: [{ model: Aluno, as: "aluno", attributes: ['nome'] }]
+      where: { referencia: referencia, status: "pago" },
+      include: [{ model: Aluno, as: "aluno", attributes: ["nome"] }],
     });
 
-    // 
+    //
 
     if (!pagamento) {
       return res.status(404).send(`
@@ -52,7 +57,7 @@ exports.validarReciboPublico = async (req, res) => {
         <p style="background:#f4f4f4; padding:10px; border-radius:5px;"><strong>Referência:</strong> ${pagamento.referencia}</p>
         <div style="text-align:left; margin-top:20px;">
           <p><strong>Estudante:</strong> ${pagamento.aluno.nome}</p>
-          <p><strong>Data:</strong> ${new Date(pagamento.data_confirmacao).toLocaleDateString('pt-PT')}</p>
+          <p><strong>Data:</strong> ${new Date(pagamento.data_confirmacao).toLocaleDateString("pt-PT")}</p>
           <p><strong>Valor Pago:</strong> ${pagamento.valor_pago.toLocaleString()} MT</p>
         </div>
         <hr style="border:1px solid #eee; margin:20px 0;">

@@ -16,6 +16,7 @@ const GestaoMatriculas = () => {
 
   const [editandoId, setEditandoId] = useState(null);
   const [celulas, setCelulas] = useState(Array(18).fill(""));
+  const [numeroMatriculaInput, setNumeroMatriculaInput] = useState("");
   const inputsRef = useRef([]);
 
   const carregarCandidatos = async () => {
@@ -57,13 +58,16 @@ const GestaoMatriculas = () => {
       // 1. Busca as turmas possíveis para este aluno
       const res = await api.get(`/matricula/turmas-disponiveis/${aluno.id}`);
       setTurmasDisponiveis(res.data);
-      
+
       // 2. Prepara o modal
       setAlunoParaMover(aluno);
       setTurmaDestinoId(""); // Reseta seleção
       setModalMoverOpen(true);
     } catch (error) {
-      setMensagem({ texto: "Erro ao buscar turmas disponíveis.", tipo: "erro" });
+      setMensagem({
+        texto: "Erro ao buscar turmas disponíveis.",
+        tipo: "erro",
+      });
     }
   };
 
@@ -76,7 +80,7 @@ const GestaoMatriculas = () => {
     try {
       await api.put("/matricula/remanejar-manual", {
         alunoId: alunoParaMover.id,
-        novaTurmaId: turmaDestinoId
+        novaTurmaId: turmaDestinoId,
       });
 
       setMensagem({ texto: "✅ Aluno movido com sucesso!", tipo: "sucesso" });
@@ -92,7 +96,7 @@ const GestaoMatriculas = () => {
 
   // ... (TODA A TUA LÓGICA DE REFERÊNCIA, KEYDOWN, ETC MANTÉM-SE IGUAL) ...
   // ... (Estou ocultando para poupar espaço, mas mantem o teu código do handleInput, handleKeyDown, etc) ...
-  
+
   const handleInput = (e, index) => {
     const val = e.target.value.toUpperCase();
     const novasCelulas = [...celulas];
@@ -140,9 +144,16 @@ const GestaoMatriculas = () => {
       return;
     }
 
+    // --- NOVA VALIDAÇÃO DO NÚMERO MANUAL ---
+    if (!numeroMatriculaInput || numeroMatriculaInput.length !== 5) {
+      alert("Por favor, insira o N.º de Matrícula com 5 dígitos (ex: 26001).");
+      return;
+    }
+
     try {
       const res = await api.put(`/matricula/aprovar-doc/${alunoId}`, {
         referenciaManual: referenciaFinal,
+        numero_matricula: numeroMatriculaInput,
       });
 
       setMensagem({
@@ -152,6 +163,7 @@ const GestaoMatriculas = () => {
 
       setEditandoId(null);
       setCelulas(Array(18).fill(""));
+      setNumeroMatriculaInput("");
       carregarCandidatos();
       carregarTurmasAlocadas();
     } catch (error) {
@@ -185,22 +197,31 @@ const GestaoMatriculas = () => {
         <div className="modal-overlay">
           <div className="modal-content">
             <h3>🔄 Mover Aluno</h3>
-            <p><strong>Aluno:</strong> {alunoParaMover?.nome}</p>
+            <p>
+              <strong>Aluno:</strong> {alunoParaMover?.nome}
+            </p>
             <p>Selecione a nova turma:</p>
-            
+
             <div className="lista-turmas-mover">
               {turmasDisponiveis.length === 0 ? (
-                <p style={{color: 'red'}}>Nenhuma outra turma disponível para este curso.</p>
+                <p style={{ color: "red" }}>
+                  Nenhuma outra turma disponível para este curso.
+                </p>
               ) : (
-                <select 
-                  value={turmaDestinoId} 
+                <select
+                  value={turmaDestinoId}
                   onChange={(e) => setTurmaDestinoId(e.target.value)}
-                  style={{ width: '100%', padding: '10px', marginBottom: '20px' }}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    marginBottom: "20px",
+                  }}
                 >
                   <option value="">-- Selecione uma turma --</option>
-                  {turmasDisponiveis.map(t => (
+                  {turmasDisponiveis.map((t) => (
                     <option key={t.id} value={t.id} disabled={!t.temVaga}>
-                      {t.nome} - ({t.ocupadas}/{t.vagas} vagas) {!t.temVaga && "(Cheia)"}
+                      {t.nome} - ({t.ocupadas}/{t.vagas} vagas){" "}
+                      {!t.temVaga && "(Cheia)"}
                     </option>
                   ))}
                 </select>
@@ -208,9 +229,14 @@ const GestaoMatriculas = () => {
             </div>
 
             <div className="modal-actions">
-              <button className="btn-cancel" onClick={() => setModalMoverOpen(false)}>Cancelar</button>
-              <button 
-                className="btn-save" 
+              <button
+                className="btn-cancel"
+                onClick={() => setModalMoverOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                className="btn-save"
                 onClick={confirmarMover}
                 disabled={!turmaDestinoId}
               >
@@ -224,8 +250,8 @@ const GestaoMatriculas = () => {
       <div className="admin-container">
         <h2>Candidatos Aguardando Validação</h2>
         <table className="admin-table">
-            {/* ... (SEU CÓDIGO DA TABELA MANTÉM-SE IGUAL) ... */}
-            <thead>
+          {/* ... (SEU CÓDIGO DA TABELA MANTÉM-SE IGUAL) ... */}
+          <thead>
             <tr>
               <th>Nome Completo</th>
               <th>Documento</th>
@@ -252,6 +278,26 @@ const GestaoMatriculas = () => {
                 <td>
                   {editandoId === user.aluno?.id ? (
                     <div className="referencia-wrapper">
+                      {/* --- NOVO INPUT PARA A MATRÍCULA --- */}
+                      <div style={{ marginBottom: "10px" }}>
+                        <input
+                          type="text"
+                          placeholder="N.º Matrícula (ex: 26001)"
+                          maxLength={5}
+                          value={numeroMatriculaInput}
+                          onChange={(e) =>
+                            setNumeroMatriculaInput(
+                              e.target.value.replace(/\D/g, ""),
+                            )
+                          } // Só aceita números
+                          style={{
+                            padding: "8px",
+                            width: "100%",
+                            borderRadius: "4px",
+                            border: "1px solid #ccc",
+                          }}
+                        />
+                      </div>
                       <div className="referencia-grid">
                         {celulas.map((valor, i) => (
                           <React.Fragment key={i}>
@@ -300,6 +346,7 @@ const GestaoMatriculas = () => {
                           onClick={() => {
                             setEditandoId(null);
                             setCelulas(Array(18).fill(""));
+                            setNumeroMatriculaInput("");
                           }}
                           className="btn-icon btn-cancel"
                           title="Cancelar"
@@ -349,11 +396,12 @@ const GestaoMatriculas = () => {
               <tbody>
                 {turma.alunos?.map((aluno) => (
                   <tr key={aluno.id}>
+                    <td>{aluno.numero_matricula}</td>
                     <td>{aluno.nome}</td>
                     <td>{aluno.curso}</td>
                     <td>
                       {/* --- AQUI ESTÁ O BOTÃO ATUALIZADO --- */}
-                      <button 
+                      <button
                         className="btn-remanejar"
                         onClick={() => abrirModalMover(aluno)}
                       >
