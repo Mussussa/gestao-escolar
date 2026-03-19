@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api from "../api/api";
-import "../styler/matricula.css"; // Usa os mesmos estilos da sua gestão
+import "../styler/edicao-alunos.css"; // <-- IMPORTANTE: O novo CSS
 import { FaEdit, FaSearch, FaTimes, FaSave } from "react-icons/fa";
 
 const EdicaoAlunos = () => {
@@ -8,11 +8,9 @@ const EdicaoAlunos = () => {
   const [busca, setBusca] = useState("");
   const [mensagem, setMensagem] = useState({ texto: "", tipo: "" });
 
-  // --- ESTADOS DO MODAL DE EDIÇÃO ---
   const [modalAberto, setModalAberto] = useState(false);
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
   
-  // Estado para guardar os dados do formulário
   const [formData, setFormData] = useState({
     numero_matricula: "",
     nome: "",
@@ -23,8 +21,6 @@ const EdicaoAlunos = () => {
     contato_nome: ""
   });
 
-  // --- CARREGAR ALUNOS ---
-  // Vamos reaproveitar a sua rota de busca global ou criar uma simples
   const pesquisarAlunos = async () => {
     try {
       const res = await api.get(`/matricula/busca-global?q=${busca}`);
@@ -35,7 +31,7 @@ const EdicaoAlunos = () => {
   };
 
   useEffect(() => {
-    pesquisarAlunos(); // Carrega os dados iniciais
+    pesquisarAlunos(); 
   }, []);
 
   useEffect(() => {
@@ -45,10 +41,8 @@ const EdicaoAlunos = () => {
     }
   }, [mensagem]);
 
-  // --- ABRIR MODAL COM OS DADOS DO ALUNO ---
   const abrirModalEditar = async (idAluno) => {
     try {
-      // Busca os dados completos do aluno no backend
       const res = await api.get(`/matricula/aluno/${idAluno}`);
       const dados = res.data;
 
@@ -68,14 +62,13 @@ const EdicaoAlunos = () => {
     }
   };
 
-  // --- SALVAR ALTERAÇÕES ---
   const salvarEdicao = async (e) => {
     e.preventDefault();
     try {
       const res = await api.put(`/matricula/editar-dados/${alunoSelecionado}`, formData);
       setMensagem({ texto: `✅ ${res.data.mensagem}`, tipo: "sucesso" });
       setModalAberto(false);
-      pesquisarAlunos(); // Recarrega a tabela para mostrar os novos dados
+      pesquisarAlunos(); 
     } catch (error) {
       const erroServidor = error.response?.data?.erro || "Erro ao salvar alterações.";
       setMensagem({ texto: `❌ ${erroServidor}`, tipo: "erro" });
@@ -83,7 +76,7 @@ const EdicaoAlunos = () => {
   };
 
   return (
-    <div className="admin-container" style={{ marginTop: "20px" }}>
+    <div className="edicao-container">
       {mensagem.texto && (
         <div className={`alerta-sistema ${mensagem.tipo}`}>
           {mensagem.texto}
@@ -93,13 +86,13 @@ const EdicaoAlunos = () => {
       <h2>✏️ Edição de Dados Biométricos e Matrícula</h2>
       
       {/* Barra de Pesquisa */}
-      <div style={{ marginBottom: "20px", display: "flex", gap: "10px" }}>
+      <div className="search-bar-wrapper">
         <input
           type="text"
+          className="input-busca"
           placeholder="Buscar por nome ou matrícula..."
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          style={{ padding: "10px", width: "300px", borderRadius: "5px", border: "1px solid #ccc" }}
           onKeyPress={(e) => e.key === "Enter" && pesquisarAlunos()}
         />
         <button className="btn-primary" onClick={pesquisarAlunos}>
@@ -107,45 +100,43 @@ const EdicaoAlunos = () => {
         </button>
       </div>
 
-      {/* Tabela de Alunos */}
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Matrícula</th>
-            <th>Nome Completo</th>
-            <th>Curso</th>
-            <th>Ação</th>
-          </tr>
-        </thead>
-        <tbody>
-          {alunos.map((aluno) => (
-            <tr key={aluno.id}>
-              <td>{aluno.numero_matricula || "Sem Matrícula"}</td>
-              <td>{aluno.nome}</td>
-              <td>{aluno.curso || "N/A"}</td>
-              <td>
-                <button
-                  className="btn-validar"
-                  style={{ backgroundColor: "#f39c12", border: "none" }}
-                  onClick={() => abrirModalEditar(aluno.id)}
-                >
-                  <FaEdit /> Editar Dados
-                </button>
-              </td>
-            </tr>
-          ))}
-          {alunos.length === 0 && (
+      {/* Tabela de Alunos com Wrapper para Responsividade */}
+      <div className="table-wrapper">
+        <table className="edicao-table">
+          <thead>
             <tr>
-              <td colSpan="4" style={{ textAlign: "center", padding: "20px" }}>Nenhum aluno encontrado.</td>
+              <th>Matrícula</th>
+              <th>Nome Completo</th>
+              <th>Curso</th>
+              <th>Ação</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {alunos.map((aluno) => (
+              <tr key={aluno.id}>
+                <td><strong>{aluno.numero_matricula || "Sem Matrícula"}</strong></td>
+                <td>{aluno.nome}</td>
+                <td>{aluno.curso || "N/A"}</td>
+                <td>
+                  <button className="btn-editar" onClick={() => abrirModalEditar(aluno.id)}>
+                    <FaEdit /> Editar Dados
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {alunos.length === 0 && (
+              <tr>
+                <td colSpan="4" style={{ textAlign: "center", padding: "20px" }}>Nenhum aluno encontrado.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* MODAL DE EDIÇÃO */}
       {modalAberto && (
         <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: "600px" , maxHeight: "70%" }}>
+          <div className="modal-content-custom">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3>Editar Dados do Aluno</h3>
               <button onClick={() => setModalAberto(false)} className="btn-remove-small">
@@ -153,39 +144,39 @@ const EdicaoAlunos = () => {
               </button>
             </div>
             
-            <form onSubmit={salvarEdicao} style={{ marginTop: "15px", display: "grid", gap: "10px" }}>
-              
-              <div className="form-group">
-                <label>Número de Matrícula:</label>
-                <input
-                  type="text"
-                  maxLength={5}
-                  value={formData.numero_matricula}
-                  onChange={(e) => setFormData({ ...formData, numero_matricula: e.target.value.replace(/\D/g, "") })}
-                  required
-                />
-              </div>
+            <form onSubmit={salvarEdicao}>
+              <div className="form-grid" style={{ marginTop: "15px" }}>
+                
+                <div className="form-group form-group-full">
+                  <label>Número de Matrícula (ID):</label>
+                  <input
+                    type="text"
+                    maxLength={5}
+                    value={formData.numero_matricula}
+                    onChange={(e) => setFormData({ ...formData, numero_matricula: e.target.value.replace(/\D/g, "") })}
+                    required
+                  />
+                </div>
 
-              <div className="form-group">
-                <label>Nome Completo:</label>
-                <input
-                  type="text"
-                  value={formData.nome}
-                  onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
-                  required
-                />
-              </div>
+                <div className="form-group form-group-full">
+                  <label>Nome Completo:</label>
+                  <input
+                    type="text"
+                    value={formData.nome}
+                    onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                    required
+                  />
+                </div>
 
-              <div className="form-group">
-                <label>Contacto Pessoal:</label>
-                <input
-                  type="text"
-                  value={formData.contacto}
-                  onChange={(e) => setFormData({ ...formData, contacto: e.target.value })}
-                />
-              </div>
+                <div className="form-group form-group-full">
+                  <label>Contacto Pessoal:</label>
+                  <input
+                    type="text"
+                    value={formData.contacto}
+                    onChange={(e) => setFormData({ ...formData, contacto: e.target.value })}
+                  />
+                </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div className="form-group">
                   <label>Tipo Sanguíneo:</label>
                   <select
@@ -213,9 +204,7 @@ const EdicaoAlunos = () => {
                     placeholder="Ex: Nenhuma, Penicilina..."
                   />
                 </div>
-              </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <div className="form-group">
                   <label>Nome (Emergência):</label>
                   <input
@@ -224,6 +213,7 @@ const EdicaoAlunos = () => {
                     onChange={(e) => setFormData({ ...formData, contato_nome: e.target.value })}
                   />
                 </div>
+
                 <div className="form-group">
                   <label>Telefone (Emergência):</label>
                   <input
@@ -232,9 +222,10 @@ const EdicaoAlunos = () => {
                     onChange={(e) => setFormData({ ...formData, telefone_emergencia: e.target.value })}
                   />
                 </div>
+
               </div>
 
-              <div className="modal-actions" style={{ marginTop: "20px" }}>
+              <div className="modal-actions">
                 <button type="button" className="btn-cancel" onClick={() => setModalAberto(false)}>
                   Cancelar
                 </button>
