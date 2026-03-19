@@ -145,7 +145,7 @@ const EdicaoAlunos = () => {
       {/* MODAL DE EDIÇÃO */}
       {modalAberto && (
         <div className="modal-overlay">
-          <div className="modal-content" style={{ maxWidth: "600px" }}>
+          <div className="modal-content" style={{ maxWidth: "600px" , maxHeight: "70%" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3>Editar Dados do Aluno</h3>
               <button onClick={() => setModalAberto(false)} className="btn-remove-small">
