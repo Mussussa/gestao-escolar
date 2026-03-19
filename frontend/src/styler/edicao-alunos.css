@@ -1,0 +1,195 @@
+/* --- CONTAINER PRINCIPAL --- */
+.edicao-container {
+  padding: 20px;
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  margin-top: 20px;
+}
+
+.edicao-container h2 {
+  color: #2c3e50;
+  margin-bottom: 20px;
+  font-size: 1.5rem;
+  border-bottom: 2px solid #ecf0f1;
+  padding-bottom: 10px;
+}
+
+/* --- BARRA DE PESQUISA --- */
+.search-bar-wrapper {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap; /* Faz quebrar a linha em ecrãs pequenos */
+}
+
+.input-busca {
+  flex: 1;
+  min-width: 250px;
+  padding: 10px 15px;
+  border-radius: 5px;
+  border: 1px solid #bdc3c7;
+  font-size: 1rem;
+  transition: border-color 0.3s ease;
+}
+
+.input-busca:focus {
+  outline: none;
+  border-color: #3498db;
+  box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+}
+
+/* --- TABELA RESPONSIVA --- */
+.table-wrapper {
+  overflow-x: auto; /* Permite scroll horizontal em telemóveis */
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #ecf0f1;
+}
+
+.edicao-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px; /* Garante que a tabela não esmaga os dados */
+}
+
+.edicao-table th, .edicao-table td {
+  padding: 12px 15px;
+  text-align: left;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.edicao-table th {
+  background-color: #f8f9fa;
+  color: #2c3e50;
+  font-weight: 600;
+}
+
+.edicao-table tbody tr:hover {
+  background-color: #f1f8ff;
+}
+
+/* --- BOTÕES --- */
+.btn-primary, .btn-editar, .btn-save, .btn-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.btn-primary { background-color: #3498db; color: white; }
+.btn-primary:hover { background-color: #2980b9; }
+
+.btn-editar { background-color: #f39c12; color: white; }
+.btn-editar:hover { background-color: #d68910; }
+
+.btn-save { background-color: #27ae60; color: white; }
+.btn-save:hover { background-color: #219150; }
+
+.btn-cancel { background-color: #95a5a6; color: white; }
+.btn-cancel:hover { background-color: #7f8c8d; }
+
+.btn-remove-small {
+  background: transparent;
+  border: none;
+  color: #e74c3c;
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 5px;
+}
+.btn-remove-small:hover { color: #c0392b; }
+
+/* --- MODAL E FORMULÁRIOS --- */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 15px;
+}
+
+.modal-content-custom {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto; /* Adiciona scroll se a tela for muito pequena */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.form-group-full {
+  grid-column: span 2;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: #34495e;
+  font-size: 0.9rem;
+}
+
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bdc3c7;
+  border-radius: 5px;
+  font-size: 1rem;
+}
+
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: #3498db;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+  padding-top: 15px;
+  border-top: 1px solid #ecf0f1;
+}
+
+/* --- ALERTA --- */
+.alerta-sistema {
+  padding: 15px;
+  border-radius: 5px;
+  margin-bottom: 20px;
+  font-weight: bold;
+}
+.alerta-sistema.sucesso { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+.alerta-sistema.erro { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+/* --- RESPONSIVIDADE (MOBILE) --- */
+@media (max-width: 600px) {
+  .form-grid {
+    grid-template-columns: 1fr; /* Transforma as 2 colunas em 1 só */
+  }
+  .form-group-full {
+    grid-column: span 1;
+  }
+  .modal-actions {
+    flex-direction: column-reverse; /* Coloca os botões um em cima do outro */
+  }
+  .btn-save, .btn-cancel {
+    width: 100%;
+    justify-content: center;
+  }
+}
