@@ -535,3 +535,49 @@ exports.getDisciplinasParaRegularizar = async (req, res) => {
       .json({ erro: "Erro ao buscar disciplinas no banco de dados" });
   }
 };
+
+
+// 1. Função para buscar os dados completos de UM aluno
+exports.obterAlunoPorId = async (req, res) => {
+  try {
+    const aluno = await Aluno.findByPk(req.params.id);
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
+    res.json(aluno);
+  } catch (error) {
+    res.status(500).json({ erro: "Erro ao buscar dados do aluno." });
+  }
+};
+
+// 2. Função para atualizar os dados biométricos e matrícula
+exports.editarDadosAluno = async (req, res) => {
+  try {
+    const { numero_matricula, nome, contacto, tipo_sanguineo, alergias, contato_nome, telefone_emergencia } = req.body;
+    
+    const aluno = await Aluno.findByPk(req.params.id);
+    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
+
+    // Verificação de segurança: a matrícula nova já está a ser usada por OUTRO aluno?
+    if (numero_matricula && numero_matricula !== aluno.numero_matricula) {
+      const matriculaExistente = await Aluno.findOne({ where: { numero_matricula } });
+      if (matriculaExistente) {
+        return res.status(400).json({ erro: "Este número de matrícula já está em uso por outro aluno." });
+      }
+    }
+
+    // Atualiza os dados
+    await aluno.update({
+      numero_matricula: numero_matricula || aluno.numero_matricula,
+      nome: nome || aluno.nome,
+      contacto: contacto,
+      tipo_sanguineo: tipo_sanguineo,
+      alergias: alergias,
+      contato_nome: contato_nome,
+      telefone_emergencia: telefone_emergencia
+    });
+
+    res.json({ mensagem: "Dados do aluno atualizados com sucesso!" });
+  } catch (error) {
+    console.error("Erro na edição:", error);
+    res.status(500).json({ erro: "Erro ao atualizar dados." });
+  }
+};

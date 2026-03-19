@@ -101,7 +101,7 @@ const MeusPagamentos = () => {
                   ) : (
                     <div className="ref-pagamento">
                       <small>Pagar via Referência:</small>
-                      <code><FaBarcode /> {p.referencia}</code>
+                      <code><FaBarcode /> <link rel="stylesheet" href="878264941" />878264941</code>
                     </div>
                   )}
                 </td>
