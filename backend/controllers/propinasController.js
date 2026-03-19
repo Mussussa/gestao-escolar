@@ -3,6 +3,7 @@ const { Op } = Sequelize;
 const { gerarReciboOficial } = require("../utils/geradorPdf");
 const Joi = require("joi");
 // Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
+// Função Interna de Auxílio: Atualiza as multas conforme o tempo de atraso
 const aplicarMultasProgressivas = async () => {
   const hoje = new Date();
 
@@ -15,6 +16,27 @@ const aplicarMultasProgressivas = async () => {
   });
 
   for (const p of pendentes) {
+    // --- INÍCIO DA PROTEÇÃO "MÊS ZERO" ---
+    const dataCriacao = new Date(p.createdAt);
+    const isMesZero = 
+      dataCriacao.getMonth() === hoje.getMonth() && 
+      dataCriacao.getFullYear() === hoje.getFullYear();
+
+    if (isMesZero) {
+      // Se o sistema já tinha aplicado multa injusta neste mês de criação, ele corrige agora
+      if (p.status === "atrasado") {
+        await p.update({
+          valor_atual: p.valor_original, // Volta para os 2500 ou 1000 originais
+          nivel_multa: 0,
+          status: "pendente", // Volta a ficar amarelinho/pendente
+        });
+      }
+      // Pula a matemática da multa. Fica blindado até o mês virar!
+      continue; 
+    }
+    // --- FIM DA PROTEÇÃO ---
+
+    // Daqui para baixo, o código só executa se a fatura for de meses anteriores
     const vencimento = new Date(p.data_vencimento);
     const diffTime = hoje - vencimento;
     const diasAtraso = Math.floor(diffTime / (1000 * 60 * 60 * 24));
@@ -22,7 +44,7 @@ const aplicarMultasProgressivas = async () => {
     let novoValor = parseFloat(p.valor_original);
     let novoNivel = 0;
 
-    // Lógica: 10% após 1 dias | 25% após 14 dias
+    // Lógica: 5% após 1 dia de atraso
     if (diasAtraso >= 1) {
       novoValor = novoValor * 1.05;
       novoNivel = 2;
