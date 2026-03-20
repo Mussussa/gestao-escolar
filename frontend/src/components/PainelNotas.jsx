@@ -117,62 +117,21 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
     }
   };
 
-  const handleSalvarNota = async (alunoId, configId, valor) => {
+const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
     if (valor === "") return;
-
     let notaNum = parseFloat(valor);
-
-    // Validação estrita
-    if (isNaN(notaNum)) return;
-
-    if (notaNum > 100 || notaNum < 0) {
+    if (isNaN(notaNum) || notaNum > 100 || notaNum < 0) {
       alert("A nota deve estar entre 0 e 100%");
-      // Opcional: recarregar os dados para resetar o input para o valor anterior
       return;
     }
 
     try {
       const payload = {
-        notas: [
-          {
-            alunoId,
-            disciplinaId,
-            configuracaoId: configId,
-            valor: notaNum,
-            tipo: "TESTE",
-          },
-        ],
+        notas: [{ alunoId, disciplinaId, configuracaoId: configId, valor: notaNum, tipo }]
       };
-
+      
       await api.post("/professor/notas", payload);
-      setAlunos((prevAlunos) =>
-        prevAlunos.map((aluno) => {
-          if (aluno.id === alunoId) {
-            let novasNotas = [...(aluno.notas || [])];
-
-            const idx = novasNotas.findIndex(
-              (n) => n.configuracaoId === configId,
-            );
-            if (idx > -1) novasNotas[idx].valor = notaNum;
-            else novasNotas.push({ configuracaoId: configId, valor: notaNum });
-
-            // Chama o utilitário sem lógica de exame
-            const calculos = calcularStatusAluno(
-              novasNotas,
-              configuracoes,
-              aluno.totalPresencas || 0,
-              aluno.aulas_planejadas || 30,
-            );
-
-            return {
-              ...aluno,
-              notas: novasNotas,
-              ...calculos,
-            };
-          }
-          return aluno;
-        }),
-      );
+      carregarDados(); // A forma mais segura de atualizar a tela com reavaliações é recarregar os dados do backend
     } catch (err) {
       console.error("Erro ao salvar nota", err);
     }
@@ -193,7 +152,7 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
             Lançamento de Notas (%)
           </h1>
           <p className="text-sm text-gray-500">
-            Mínimo 50% para Aprovação • Presença Mínima 80%
+            Mínimo 80% para Aprovação • Presença Mínima 50%
           </p>
         </div>
         <button
@@ -289,6 +248,12 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
               <th className="p-4 bg-blue-900 text-center border-l border-gray-700">
                 Média Final (%)
               </th>
+              <th className="p-4 bg-yellow-600 text-center text-white border-l border-gray-700">
+                1ª Reav.
+              </th>
+              <th className="p-4 bg-orange-700 text-center text-white border-l border-gray-700">
+                2ª Reav.
+              </th>
               <th className="p-4 bg-gray-900 text-center border-l border-gray-700">
                 Resultado
               </th>
@@ -309,6 +274,7 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                     >
                       Frequência: {aluno.percPresenca || 0}%
                     </div>
+                    
                   </td>
 
                   {configuracoes.map((conf) => (
@@ -330,6 +296,35 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
 
                   <td className="p-4 text-center font-black bg-blue-50 text-blue-900 border-l">
                     {aluno.mf ? `${aluno.mf}%` : "0%"}
+                  </td>
+                  {/* --- 1ª REAVALIAÇÃO --- */}
+                  <td className="p-4 text-center border-l bg-yellow-50">
+                    {aluno.precisaReavaliacao ? (
+                      <input
+                        type="number"
+                        placeholder="Nota"
+                        className="w-16 border border-yellow-400 rounded p-1.5 text-center"
+                        defaultValue={aluno.notas?.find(n => n.tipo === "REAVALIACAO_1")?.valor || ""}
+                        onBlur={(e) => handleSalvarNota(aluno.id, configuracoes[0]?.id, e.target.value, "REAVALIACAO_1")}
+                      />
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
+                  </td>
+
+                  {/* --- 2ª REAVALIAÇÃO --- */}
+                  <td className="p-4 text-center border-l bg-orange-50">
+                    {(aluno.precisaReavaliacao && aluno.notas?.find(n => n.tipo === "REAVALIACAO_1")?.valor < 80) ? (
+                      <input
+                        type="number"
+                        placeholder="Nota"
+                        className="w-16 border border-orange-400 rounded p-1.5 text-center"
+                        defaultValue={aluno.notas?.find(n => n.tipo === "REAVALIACAO_2")?.valor || ""}
+                        onBlur={(e) => handleSalvarNota(aluno.id, configuracoes[0]?.id, e.target.value, "REAVALIACAO_2")}
+                      />
+                    ) : (
+                      <span className="text-gray-400">-</span>
+                    )}
                   </td>
 
                   <td
