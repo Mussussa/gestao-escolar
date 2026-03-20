@@ -11,8 +11,8 @@ const HistoricoAcademico = () => {
   // Lista de opções para o Select
   const niveisVocacionais = [
     { valor: "3", label: "CV3 (Nível 3)" },
-    { valor: "4", label: "CV3 (Nível 4)" },
-    { valor: "5", label: "CV6 (Nível 5)" },
+    { valor: "4", label: "CV4 (Nível 4)" },
+    { valor: "5", label: "CV5 (Nível 5)" },
   ];
 
   const carregarHistorico = async () => {
