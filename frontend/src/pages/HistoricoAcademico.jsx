@@ -113,7 +113,9 @@ const HistoricoAcademico = () => {
                         <td className="text-center" style={{ fontWeight: "bold", color: "#c2410c", backgroundColor: "#fff7ed" }}>
                           {n.reav2 || "-"}
                         </td>
-                        {/* ------------------------- */}
+                        {/* ------------------------- */
+                        
+                        }
 
                         <td
                           className="text-center"
