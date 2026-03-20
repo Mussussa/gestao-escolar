@@ -100,8 +100,8 @@ const MeusPagamentos = () => {
                     </button>
                   ) : (
                     <div className="ref-pagamento">
-                      <small>Pagar via Referência:</small>
-                      <code><FaBarcode /> {p.referencia}</code>
+                      <small>Pagar via E-mola:</small>
+                      <code><FaBarcode /> <a href="878264941">878264941</a></code>
                     </div>
                   )}
                 </td>

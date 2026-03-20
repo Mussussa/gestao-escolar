@@ -285,6 +285,7 @@ const GestaoMatriculas = () => {
                           placeholder="N.º Matrícula (ex: 26001)"
                           maxLength={5}
                           value={numeroMatriculaInput}
+                          required
                           onChange={(e) =>
                             setNumeroMatriculaInput(
                               e.target.value.replace(/\D/g, ""),

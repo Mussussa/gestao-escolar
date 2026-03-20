@@ -56,6 +56,9 @@ router.post(
   matriculaController.regularizarVeterano,
 );
 
+router.get("/aluno/:id", auth, somenteMatricula , matriculaController.obterAlunoPorId);
+router.put("/editar-dados/:id", auth,somenteMatricula ,  matriculaController.editarDadosAluno);
+
 // 2. Buscar status do aluno logado (Usada no Componente StatusMatricula)
 
 router.get("/meu-status/:usuarioId", async (req, res) => {

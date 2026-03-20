@@ -44,6 +44,7 @@ import HistoricoAluno from "./pages/HistoricoAluno";
 import AlterarSenha from "./pages/TrocarSenhaObrigatoria";
 import EsqueciSenha from "./pages/EsqueciSenha";
 import RedefinirSenha from "./pages/RedefinirSenha";
+import EdicaoAlunos from "./pages/EdicaoAlunos";
 import api from "./api/api"; // <-- Importe o seu axios configurado
 
 import "./App.css";
@@ -189,6 +190,9 @@ function App() {
                 <NavLink to="/diretor/historicoAluno" className="nav-link">
                   <FaHistory style={iconStyle} /> Histórico Acadêmico
                 </NavLink>
+                <NavLink to="/diretor/editar-alunos" className="nav-link">
+                  <FaUserPlus style={iconStyle} /> Edição de Alunos
+                </NavLink>
               </>
             )}
 
@@ -326,6 +330,18 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
+            <Route
+              path="/diretor/editar-alunos"
+              element={
+                <ProtectedRoute
+                  allowedRoles={["matricula", "admin", "diretor"]}
+                >
+                  <EdicaoAlunos />
+                </ProtectedRoute>
+              }
+            />
+            
             <Route
               path="/diretor/historicoAluno"
               element={
