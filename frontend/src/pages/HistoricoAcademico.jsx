@@ -136,7 +136,7 @@ const HistoricoAcademico = () => {
                   ) : (
                     <tr>
                       <td colSpan="6" className="vazio" style={{ textAlign: "center", padding: "20px" }}>
-                        Nenhuma nota consolidada para o nível CV{vocacional}.
+                        Nenhuma nota consolidada para o nível CV {vocacional}.
                       </td>
                     </tr>
                   )}
