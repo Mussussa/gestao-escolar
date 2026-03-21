@@ -393,12 +393,15 @@ exports.gerarFaturaAluno = async (req, res) => {
 
 
 // 5. Registar Adiantamento e Auto-Liquidação
+// 5. Registar Adiantamento e Auto-Liquidação (Com Geração de Recibos)
 exports.registrarAdiantamento = async (req, res) => {
-  // Validação dos dados que vêm do Frontend
+  // Validação dos dados (com os 18 caracteres obrigatórios)
   const schema = Joi.object({
     alunoId: Joi.string().uuid().required(),
     valor: Joi.number().positive().required(),
-    referencia: Joi.string().trim().required()
+    referencia: Joi.string().trim().length(18).required().messages({
+      "string.length": "A referência deve ter exatamente 18 caracteres."
+    })
   });
 
   const { error, value } = schema.validate(req.body);
@@ -408,7 +411,7 @@ exports.registrarAdiantamento = async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // 1. Verificar se a referência base já foi usada noutro talão avulso
+    // 1. Verificar se a referência base já foi usada
     const refExiste = await Pagamento.findOne({ 
       where: { referencia: { [Op.like]: `${referencia}%` } } 
     });
@@ -418,66 +421,99 @@ exports.registrarAdiantamento = async (req, res) => {
       return res.status(400).json({ erro: "Esta referência bancária já foi utilizada no sistema." });
     }
 
-    // 2. Encontrar o Aluno para atualizar a carteira dele
+    // 2. Encontrar o Aluno
     const aluno = await Aluno.findByPk(alunoId, { transaction: t });
     if (!aluno) {
       await t.rollback();
       return res.status(404).json({ erro: "Aluno não encontrado." });
     }
 
-    // 3. Adicionar o valor novo ao Saldo Atual do aluno
-    let saldoAtual = parseFloat(aluno.saldo_credito || 0);
-    let novoSaldo = saldoAtual + parseFloat(valor);
-
-    // 4. A MAGIA: Buscar todas as faturas não pagas deste aluno (da mais antiga para a mais nova)
-    const faturasPendentes = await Pagamento.findAll({
-      where: {
-        alunoId: aluno.id,
-        status: { [Op.ne]: "pago" }
-      },
-      order: [["createdAt", "ASC"]],
-      transaction: t,
-      include: [{ model: Aluno, as: "aluno" }] // Necessário para gerar o recibo, se quiseres
-    });
-
+    let dinheiroDisponivel = parseFloat(valor);
     let faturasPagasCount = 0;
+    
+    // --- NOVIDADE: Array para guardar todos os recibos gerados ---
+    let recibosGerados = []; 
 
-    // 5. Auto-Liquidação: O sistema vai pagando as faturas enquanto houver saldo
-    for (const fatura of faturasPendentes) {
-      const valorCobrado = parseFloat(fatura.valor_atual);
-
-      // Se o dinheiro do saldo for suficiente para pagar esta fatura
-      if (novoSaldo >= valorCobrado) {
-        novoSaldo -= valorCobrado; // Desconta da carteira
-        
-        // Como o campo referência é UNIQUE, criamos uma variação para talões que pagam múltiplos meses
-        const refAuto = `${referencia}-AUTO-${faturasPagasCount + 1}`;
-
-        await fatura.update({
-          status: "pago",
-          valor_pago: valorCobrado,
-          data_confirmacao: new Date(),
-          referencia: refAuto,
-        }, { transaction: t });
-
-        faturasPagasCount++;
+    // 3. (Opcional) Abater Dívida Antiga Inicial, se houver
+    let dividaAntiga = parseFloat(aluno.saldoDevedorInicial || 0);
+    if (dividaAntiga > 0) {
+      if (dinheiroDisponivel >= dividaAntiga) {
+        dinheiroDisponivel -= dividaAntiga;
+        aluno.saldoDevedorInicial = 0;
+      } else {
+        aluno.saldoDevedorInicial = dividaAntiga - dinheiroDisponivel;
+        dinheiroDisponivel = 0;
       }
     }
 
-    // 6. Atualiza o saldo do aluno no banco com o que sobrou
-    aluno.saldo_credito = novoSaldo;
+    // 4. Se ainda há dinheiro, buscar as faturas pendentes
+    if (dinheiroDisponivel > 0) {
+      let saldoAtual = parseFloat(aluno.saldo_credito || 0);
+      dinheiroDisponivel += saldoAtual; // Junta o dinheiro de hoje com o do mês passado
+
+      const faturasPendentes = await Pagamento.findAll({
+        where: {
+          alunoId: aluno.id,
+          status: { [Op.ne]: "pago" }
+        },
+        order: [["createdAt", "ASC"]],
+        transaction: t,
+        // O aluno tem de vir no Include para o PDF funcionar perfeitamente!
+        include: [{ model: Aluno, as: "aluno" }] 
+      });
+
+      // 5. Auto-Liquidação e Geração de PDFs
+      for (const fatura of faturasPendentes) {
+        const valorCobrado = parseFloat(fatura.valor_atual);
+
+        if (dinheiroDisponivel >= valorCobrado) {
+          dinheiroDisponivel -= valorCobrado; // Desconta da carteira
+          
+          const refAuto = `${referencia}-AUTO-${faturasPagasCount + 1}`;
+
+          // --- SOLUÇÃO DO PROBLEMA 1: GERAR O PDF PARA ESTA FATURA ESPECÍFICA ---
+          const urlRelativaPdf = await gerarReciboOficial(
+            { 
+              ...fatura.dataValues, 
+              valor_pago: valorCobrado, 
+              referencia: refAuto 
+            },
+            fatura.aluno // Passamos os dados do aluno para o recibo
+          );
+
+          // Atualizar o banco com a url do PDF
+          await fatura.update({
+            status: "pago",
+            valor_pago: valorCobrado,
+            data_confirmacao: new Date(),
+            referencia: refAuto,
+            talao_url: urlRelativaPdf // <--- O recibo fica gravado!
+          }, { transaction: t });
+
+          // Adicionamos à lista para devolver ao Front-end
+          recibosGerados.push(urlRelativaPdf);
+          faturasPagasCount++;
+        }
+      }
+    }
+
+    // 6. Atualiza o saldo final do aluno
+    aluno.saldo_credito = dinheiroDisponivel;
     await aluno.save({ transaction: t });
 
     await t.commit();
 
-    // 7. Preparar a mensagem de sucesso inteligente
-    let mensagemFinal = `Crédito de ${valor} MT adicionado! Novo saldo guardado: ${novoSaldo} MT.`;
-    
+    // 7. Preparar a mensagem de sucesso
+    let mensagemFinal = `Crédito adicionado! Novo saldo guardado: ${dinheiroDisponivel} MT.`;
     if (faturasPagasCount > 0) {
-      mensagemFinal = `Crédito adicionado! O sistema usou o dinheiro para liquidar automaticamente ${faturasPagasCount} fatura(s) atrasada/pendente. Saldo restante na conta: ${novoSaldo} MT.`;
+      mensagemFinal = `Sucesso! O sistema auto-liquidou ${faturasPagasCount} fatura(s). Troco guardado: ${dinheiroDisponivel} MT.`;
     }
 
-    res.status(200).json({ mensagem: mensagemFinal });
+    // --- SOLUÇÃO DO PROBLEMA 2: Enviar a lista de recibos para o Front-end ---
+    res.status(200).json({ 
+      mensagem: mensagemFinal,
+      recibos: recibosGerados // <--- Devolvemos os PDFs gerados!
+    });
 
   } catch (error) {
     if (t && !t.finished) await t.rollback();
