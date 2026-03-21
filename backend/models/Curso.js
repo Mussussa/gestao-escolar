@@ -19,7 +19,7 @@ static associate(models) {
       allowNull: false,
     },
     nome: { type: DataTypes.STRING, allowNull: false },
-    duracao_anos: { type: DataTypes.INTEGER, defaultValue: 3 },
+    duracao_anos: { type: DataTypes.INTEGER, defaultValue: 3 },// 3 de tres anos e o resto é de 3 meses(curta duracao - propina 1000 matriculaRoutes)
     codigo: { type: DataTypes.STRING, unique: true },
     regime: { 
     type: DataTypes.ENUM('Normal', 'Semi-presencial'), 

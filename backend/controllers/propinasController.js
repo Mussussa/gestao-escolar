@@ -187,12 +187,12 @@ exports.listarPagamentosMural = async (req, res) => {
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
-      attributes: ["id", "nome" , "numero_matricula"],
+      attributes: ["id", "nome" , "numero_matricula" , "saldo_credito"],
       include: [
         {
           model: Curso,
           as: "curso",
-          attributes: ["nome"],
+          attributes: ["nome" , "duracao_anos"],
         },
         {
           model: Pagamento,
@@ -210,6 +210,8 @@ exports.listarPagamentosMural = async (req, res) => {
     let listaFormatada = alunos.map((aluno) => {
       const ultimoPagamento = aluno.pagamentos[0] || null;
 
+      const valorExato = aluno.curso?.duracao_anos === 3 ? 2500 : 1000;
+
       return {
         id_aluno: aluno.id,
         nome: aluno.nome,
@@ -218,6 +220,7 @@ exports.listarPagamentosMural = async (req, res) => {
         pagamento: ultimoPagamento,
         mesReferencia: mesParaFiltrar, // Informamos ao front qual mês está sendo exibido
         situacao: ultimoPagamento ? ultimoPagamento.status : "sem_registro",
+        valorEsperado: valorExato,
       };
     });
 
@@ -392,10 +395,9 @@ exports.gerarFaturaAluno = async (req, res) => {
 };
 
 
-// 5. Registar Adiantamento e Auto-Liquidação
-// 5. Registar Adiantamento e Auto-Liquidação (Com Geração de Recibos)
+// 5. Registar Adiantamento (Mês a Mês, Apenas Ano Corrente, Valores Exatos)
 exports.registrarAdiantamento = async (req, res) => {
-  // Validação dos dados (com os 18 caracteres obrigatórios)
+  // Validação Inicial do Joi
   const schema = Joi.object({
     alunoId: Joi.string().uuid().required(),
     valor: Joi.number().positive().required(),
@@ -411,108 +413,106 @@ exports.registrarAdiantamento = async (req, res) => {
   const t = await sequelize.transaction();
 
   try {
-    // 1. Verificar se a referência base já foi usada
-    const refExiste = await Pagamento.findOne({ 
-      where: { referencia: { [Op.like]: `${referencia}%` } } 
-    });
-    
+    // 1. UNIQUE CHECK: O talão não pode ser repetido
+    const refExiste = await Pagamento.findOne({ where: { referencia } });
     if (refExiste) {
       await t.rollback();
       return res.status(400).json({ erro: "Esta referência bancária já foi utilizada no sistema." });
     }
 
-    // 2. Encontrar o Aluno
-    const aluno = await Aluno.findByPk(alunoId, { transaction: t });
+    // 2. BUSCAR ALUNO E CURSO (Para saber o preço correto)
+    const aluno = await Aluno.findByPk(alunoId, { 
+      include: [{ model: Curso, as: "curso" }],
+      transaction: t 
+    });
+
     if (!aluno) {
       await t.rollback();
       return res.status(404).json({ erro: "Aluno não encontrado." });
     }
 
-    let dinheiroDisponivel = parseFloat(valor);
-    let faturasPagasCount = 0;
+    if (!aluno.curso) {
+      await t.rollback();
+      return res.status(400).json({ erro: "Este aluno não tem um curso associado." });
+    }
+
+    // --- PERIGO 2 RESOLVIDO: TRAVA DE PREÇO EXATO ---
+    const valorEsperado = aluno.curso.duracao_anos === 3 ? 2500.0 : 1000.0;
     
-    // --- NOVIDADE: Array para guardar todos os recibos gerados ---
-    let recibosGerados = []; 
-
-    // 3. (Opcional) Abater Dívida Antiga Inicial, se houver
-    let dividaAntiga = parseFloat(aluno.saldoDevedorInicial || 0);
-    if (dividaAntiga > 0) {
-      if (dinheiroDisponivel >= dividaAntiga) {
-        dinheiroDisponivel -= dividaAntiga;
-        aluno.saldoDevedorInicial = 0;
-      } else {
-        aluno.saldoDevedorInicial = dividaAntiga - dinheiroDisponivel;
-        dinheiroDisponivel = 0;
-      }
-    }
-
-    // 4. Se ainda há dinheiro, buscar as faturas pendentes
-    if (dinheiroDisponivel > 0) {
-      let saldoAtual = parseFloat(aluno.saldo_credito || 0);
-      dinheiroDisponivel += saldoAtual; // Junta o dinheiro de hoje com o do mês passado
-
-      const faturasPendentes = await Pagamento.findAll({
-        where: {
-          alunoId: aluno.id,
-          status: { [Op.ne]: "pago" }
-        },
-        order: [["createdAt", "ASC"]],
-        transaction: t,
-        // O aluno tem de vir no Include para o PDF funcionar perfeitamente!
-        include: [{ model: Aluno, as: "aluno" }] 
+    if (parseFloat(valor) !== valorEsperado) {
+      await t.rollback();
+      return res.status(400).json({ 
+        erro: `Valor inválido! O curso de ${aluno.curso.nome} exige o valor exato de ${valorEsperado} MT.` 
       });
-
-      // 5. Auto-Liquidação e Geração de PDFs
-      for (const fatura of faturasPendentes) {
-        const valorCobrado = parseFloat(fatura.valor_atual);
-
-        if (dinheiroDisponivel >= valorCobrado) {
-          dinheiroDisponivel -= valorCobrado; // Desconta da carteira
-          
-          const refAuto = `${referencia}`;
-
-          // --- SOLUÇÃO DO PROBLEMA 1: GERAR O PDF PARA ESTA FATURA ESPECÍFICA ---
-          const urlRelativaPdf = await gerarReciboOficial(
-            { 
-              ...fatura.dataValues, 
-              valor_pago: valorCobrado, 
-              referencia: refAuto 
-            },
-            fatura.aluno // Passamos os dados do aluno para o recibo
-          );
-
-          // Atualizar o banco com a url do PDF
-          await fatura.update({
-            status: "pago",
-            valor_pago: valorCobrado,
-            data_confirmacao: new Date(),
-            referencia: refAuto,
-            talao_url: urlRelativaPdf // <--- O recibo fica gravado!
-          }, { transaction: t });
-
-          // Adicionamos à lista para devolver ao Front-end
-          recibosGerados.push(urlRelativaPdf);
-          faturasPagasCount++;
-        }
-      }
     }
 
-    // 6. Atualiza o saldo final do aluno
-    aluno.saldo_credito = dinheiroDisponivel;
-    await aluno.save({ transaction: t });
+    // --- PERIGO 1 RESOLVIDO: BLOQUEAR SE HOUVER DÍVIDAS ---
+    // A pessoa não pode fazer adiantamento se tem meses para trás por pagar
+    const dividaPendente = await Pagamento.findOne({
+      where: { alunoId: aluno.id, status: { [Op.ne]: "pago" } },
+      transaction: t
+    });
+
+    if (dividaPendente) {
+      await t.rollback();
+      return res.status(400).json({ 
+        erro: `O aluno tem o mês de ${dividaPendente.mes} pendente. Por favor, quite as dívidas antigas antes de fazer um adiantamento.` 
+      });
+    }
+
+    // --- PERIGO 3 RESOLVIDO: LIMITE DE UM ANO E CONTROLE DE FÉRIAS ---
+    const anoAtual = new Date().getFullYear();
+    const mesesLectivos = ["Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro"];
+    
+    // Buscar todas as faturas que o aluno já pagou este ano
+    const faturasEsteAno = await Pagamento.findAll({
+      where: { alunoId: aluno.id, ano: anoAtual, status: "pago" },
+      transaction: t
+    });
+
+    // Descobrir qual foi o último mês pago na grelha de meses letivos
+    let ultimoIndicePago = -1;
+    faturasEsteAno.forEach(f => {
+       const idx = mesesLectivos.indexOf(f.mes);
+       if (idx > ultimoIndicePago) ultimoIndicePago = idx;
+    });
+
+    // Se o último índice pago for o último mês do array (Novembro)
+    if (ultimoIndicePago === mesesLectivos.length - 1) {
+       await t.rollback();
+       return res.status(400).json({ erro: "Todas as propinas deste ano letivo já estão pagas!" });
+    }
+
+    // Pega o próximo mês letivo disponível
+    const proximoMes = mesesLectivos[ultimoIndicePago + 1];
+
+    // 6. CRIAR A NOVA FATURA DE ADIANTAMENTO JÁ PAGA
+    const novaFatura = await Pagamento.create({
+      alunoId: aluno.id,
+      mes: proximoMes,
+      ano: anoAtual,
+      valor_original: valorEsperado,
+      valor_atual: valorEsperado,
+      valor_pago: valorEsperado,
+      status: "pago",
+      tipo_mes: "lectivo",
+      data_vencimento: new Date(anoAtual, new Date().getMonth(), 5), // Data figurativa
+      data_confirmacao: new Date(),
+      referencia: referencia
+    }, { transaction: t });
+
+    // 7. GERAR O PDF DO RECIBO ESPECÍFICO DESTE MÊS ADIANTADO
+    novaFatura.aluno = aluno; // Injetamos o aluno para o PDF saber o nome dele
+    const urlRelativaPdf = await gerarReciboOficial(novaFatura.dataValues, aluno);
+
+    // 8. SALVAR O LINK DO PDF
+    await novaFatura.update({ talao_url: urlRelativaPdf }, { transaction: t });
 
     await t.commit();
 
-    // 7. Preparar a mensagem de sucesso
-    let mensagemFinal = `Crédito adicionado! Novo saldo guardado: ${dinheiroDisponivel} MT.`;
-    if (faturasPagasCount > 0) {
-      mensagemFinal = `Sucesso! O sistema auto-liquidou ${faturasPagasCount} fatura(s). Troco guardado: ${dinheiroDisponivel} MT.`;
-    }
-
-    // --- SOLUÇÃO DO PROBLEMA 2: Enviar a lista de recibos para o Front-end ---
     res.status(200).json({ 
-      mensagem: mensagemFinal,
-      recibos: recibosGerados // <--- Devolvemos os PDFs gerados!
+      mensagem: `Adiantamento efetuado! O recibo de ${proximoMes}/${anoAtual} foi gerado com sucesso.`,
+      recibo: urlRelativaPdf 
     });
 
   } catch (error) {

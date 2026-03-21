@@ -85,7 +85,7 @@ const PainelPropinas = () => {
     if (referenciaManual.length < 18) {
       return mostrarMensagem(
         "Preencha a referência completa (18 caracteres).",
-        "erro"
+        "erro",
       );
     }
 
@@ -103,7 +103,7 @@ const PainelPropinas = () => {
   };
 
   // --- NOVA FUNÇÃO: REGISTAR ADIANTAMENTO ---
-// --- NOVA FUNÇÃO: REGISTAR ADIANTAMENTO ---
+  // --- NOVA FUNÇÃO: REGISTAR ADIANTAMENTO ---
   const handleRegistrarAdiantamento = async (e) => {
     e.preventDefault();
 
@@ -115,7 +115,10 @@ const PainelPropinas = () => {
     // 2. NOVA VALIDAÇÃO: Referência deve ter 18 caracteres
     const refLimpa = modalAdiantamento.referencia.trim();
     if (refLimpa.length !== 18) {
-      return mostrarMensagem("A referência deve ter exatamente 18 caracteres.", "erro");
+      return mostrarMensagem(
+        "A referência deve ter exatamente 18 caracteres.",
+        "erro",
+      );
     }
 
     try {
@@ -124,17 +127,23 @@ const PainelPropinas = () => {
         valor: modalAdiantamento.valor,
         referencia: refLimpa,
       });
-      
+
       mostrarMensagem(res.data.mensagem || "Crédito adicionado!", "sucesso");
-      setModalAdiantamento({ exibir: false, alunoId: null, nome: "", valor: "", referencia: "" });
+      setModalAdiantamento({
+        exibir: false,
+        alunoId: null,
+        nome: "",
+        valor: "",
+        referencia: "",
+      });
       carregarDados(); // Recarrega a tabela para atualizar a situação
     } catch (err) {
       // 3. NOVA CAPTURA DE ERROS (Apanha erros vindos do Backend)
-      const msgErro = 
-        err.response?.data?.erro || 
-        err.response?.data?.mensagem || 
+      const msgErro =
+        err.response?.data?.erro ||
+        err.response?.data?.mensagem ||
         "Erro crítico ao tentar registrar o adiantamento.";
-      
+
       mostrarMensagem(msgErro, "erro");
     }
   };
@@ -220,10 +229,10 @@ const PainelPropinas = () => {
   return (
     <div className="painel-propinas">
       {/* Notificação Toast */}
-{/* Notificação Toast - Agora com zIndex garantido para não ser ofuscado pelo Modal */}
+      {/* Notificação Toast - Agora com zIndex garantido para não ser ofuscado pelo Modal */}
       {aviso.exibir && (
-        <div 
-          className={`toast-alerta ${aviso.tipo}`} 
+        <div
+          className={`toast-alerta ${aviso.tipo}`}
           style={{ zIndex: 999999 }} // <--- ESTE É O SEGREDO! Força a notificação a vir para a frente de tudo
         >
           <div className="toast-icon">
@@ -242,48 +251,126 @@ const PainelPropinas = () => {
       {modalAdiantamento.exibir && (
         <div style={estilosModal.overlay}>
           <div style={estilosModal.content}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px' }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                marginBottom: "15px",
+              }}
+            >
               <FaWallet size={24} color="#8e44ad" />
-              <h2 style={{ margin: 0, color: '#2c3e50' }}>Adicionar Saldo / Adiantamento</h2>
+              <h2 style={{ margin: 0, color: "#2c3e50" }}>
+                Adicionar Saldo / Adiantamento
+              </h2>
             </div>
-            
-            <p style={{ marginBottom: '20px', color: '#7f8c8d' }}>
-              Aluno: <strong style={{ color: '#2c3e50' }}>{modalAdiantamento.nome}</strong>
+
+            {/* O TEXTO INFORMATIVO MUDOU PARA FICAR MAIS INTELIGENTE */}
+            <p
+              style={{
+                marginBottom: "20px",
+                color: "#7f8c8d",
+                fontSize: "14px",
+              }}
+            >
+              Aluno:{" "}
+              <strong style={{ color: "#2c3e50" }}>
+                {modalAdiantamento.nome}
+              </strong>
+              <br />
+              <span style={{ color: "#27ae60", fontWeight: "bold" }}>
+                O sistema irá auto-liquidar o próximo mês letivo pendente.
+              </span>
             </p>
 
             <form onSubmit={handleRegistrarAdiantamento}>
-              <div style={{ marginBottom: '15px', textAlign: 'left' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '14px' }}>Valor do Adiantamento (MT):</label>
-                <input 
-                  type="number" 
-                  required 
-                  min="1"
-                  placeholder="Ex: 5000"
-                  style={estilosModal.input}
-                  value={modalAdiantamento.valor} 
-                  onChange={(e) => setModalAdiantamento({...modalAdiantamento, valor: e.target.value})} 
+              <div style={{ marginBottom: "15px", textAlign: "left" }}>
+                <label
+                  style={{
+                    display: "block",
+                    marginBottom: "5px",
+                    fontWeight: "bold",
+                    fontSize: "14px",
+                  }}
+                >
+                  Valor a Pagar (MT):
+                </label>
+                <input
+                  type="number"
+                  required
+                  readOnly // <-- ADICIONADO AQUI! A secretária não pode apagar ou mudar o valor!
+                  style={{
+                    ...estilosModal.input,
+                    backgroundColor: "#f1f2f6",
+                    color: "#2c3e50",
+                    fontWeight: "bold",
+                    cursor: "not-allowed",
+                  }}
+                  value={modalAdiantamento.valor}
+                  onChange={(e) =>
+                    setModalAdiantamento({
+                      ...modalAdiantamento,
+                      valor: e.target.value,
+                    })
+                  }
                 />
+                <small style={{ color: "#7f8c8d", fontSize: "11px" }}>
+                  * Valor fixo calculado com base na duração do curso.
+                </small>
               </div>
-              <div style={{ marginBottom: '20px', textAlign: 'left' }}>
-                <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', fontSize: '14px' }}>Referência / N° do Talão:</label>
-                <input 
-                  type="text" 
-                  required 
+              <div style={{ marginBottom: "20px", textAlign: "left" }}>
+                <label
+                  style={{
+                    display: "block",
+                    marginBottom: "5px",
+                    fontWeight: "bold",
+                    fontSize: "14px",
+                  }}
+                >
+                  Referência / N° do Talão:
+                </label>
+                <input
+                  type="text"
+                  required
                   maxLength={18} // <--- ADICIONADO AQUI
                   placeholder="Ex: 12345678.1234.123456"
                   style={estilosModal.input}
-                  value={modalAdiantamento.referencia} 
-                  onChange={(e) => setModalAdiantamento({...modalAdiantamento, referencia: e.target.value})} 
+                  value={modalAdiantamento.referencia}
+                  onChange={(e) =>
+                    setModalAdiantamento({
+                      ...modalAdiantamento,
+                      referencia: e.target.value,
+                    })
+                  }
                 />
-                <small style={{ color: modalAdiantamento.referencia.length === 18 ? 'green' : '#e74c3c', fontSize: '12px' }}>
+                <small
+                  style={{
+                    color:
+                      modalAdiantamento.referencia.length === 18
+                        ? "green"
+                        : "#e74c3c",
+                    fontSize: "12px",
+                  }}
+                >
                   {modalAdiantamento.referencia.length}/18 caracteres
                 </small>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button 
-                  type="button" 
-                  style={estilosModal.btnCancelar} 
-                  onClick={() => setModalAdiantamento({...modalAdiantamento, exibir: false})}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: "10px",
+                }}
+              >
+                <button
+                  type="button"
+                  style={estilosModal.btnCancelar}
+                  onClick={() =>
+                    setModalAdiantamento({
+                      ...modalAdiantamento,
+                      exibir: false,
+                    })
+                  }
                 >
                   Cancelar
                 </button>
@@ -342,10 +429,22 @@ const PainelPropinas = () => {
               >
                 <option value="">Todos os Meses</option>
                 {[
-                  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-                  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+                  "Janeiro",
+                  "Fevereiro",
+                  "Março",
+                  "Abril",
+                  "Maio",
+                  "Junho",
+                  "Julho",
+                  "Agosto",
+                  "Setembro",
+                  "Outubro",
+                  "Novembro",
+                  "Dezembro",
                 ].map((m) => (
-                  <option key={m} value={m}>{m}</option>
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
                 ))}
               </select>
             </div>
@@ -372,7 +471,9 @@ const PainelPropinas = () => {
       {/* Cards Estatísticos */}
       <div className="propinas-grid">
         <div className="card-financeiro card-matriculados">
-          <div className="card-icon"><FaUserGraduate /></div>
+          <div className="card-icon">
+            <FaUserGraduate />
+          </div>
           <div className="card-content">
             <span className="card-label">Matriculados</span>
             <h3 className="card-value">{estatisticas.totalMatriculados}</h3>
@@ -380,7 +481,9 @@ const PainelPropinas = () => {
         </div>
 
         <div className="card-financeiro card-pagos">
-          <div className="card-icon"><FaCheckCircle /></div>
+          <div className="card-icon">
+            <FaCheckCircle />
+          </div>
           <div className="card-content">
             <span className="card-label">Pagos</span>
             <h3 className="card-value">{estatisticas.pagaram}</h3>
@@ -388,7 +491,9 @@ const PainelPropinas = () => {
         </div>
 
         <div className="card-financeiro card-atrasos">
-          <div className="card-icon"><FaExclamationTriangle /></div>
+          <div className="card-icon">
+            <FaExclamationTriangle />
+          </div>
           <div className="card-content">
             <span className="card-label">Atrasos</span>
             <h3 className="card-value">{estatisticas.emAtraso}</h3>
@@ -396,7 +501,9 @@ const PainelPropinas = () => {
         </div>
 
         <div className="card-financeiro card-taxa">
-          <div className="card-icon"><FaChartLine /></div>
+          <div className="card-icon">
+            <FaChartLine />
+          </div>
           <div className="card-content">
             <span className="card-label">Taxa de Cobrança</span>
             <h3 className="card-value">{estatisticas.taxaPagamento}%</h3>
@@ -410,27 +517,43 @@ const PainelPropinas = () => {
           <button className="btn-imprimir" onClick={() => window.print()}>
             🖨️ Gerar PDF / Imprimir Lista
           </button>
-          <button className="btn-excel" onClick={exportarExcel} style={{ backgroundColor: "#27ae60", color: "white" }}>
+          <button
+            className="btn-excel"
+            onClick={exportarExcel}
+            style={{ backgroundColor: "#27ae60", color: "white" }}
+          >
             📊 Exportar Excel
           </button>
         </div>
 
         <div className="cabecalho-oficial no-screen">
-          <h2>Instituto Politécnico de Emprego e Gestão de Negócios - Hinstec</h2>
+          <h2>
+            Instituto Politécnico de Emprego e Gestão de Negócios - Hinstec
+          </h2>
           <h3>Relatório Financeiro de Propinas</h3>
           <h5>UBUNTO - SISTEMA DE GESTÃO ESCOLAR</h5>
           <p>Data de Emissão: {new Date().toLocaleDateString()}</p>
           <hr />
         </div>
-        
+
         <table className="tabela-propinas">
           <thead>
             <tr>
-              <th><FaUserGraduate /> Aluno / Curso</th>
-              <th><FaCalendarAlt /> Referência</th>
-              <th><FaMoneyCheckAlt /> Valor</th>
-              <th><FaFilter /> Situação</th>
-              <th><FaBuilding /> Ações</th>
+              <th>
+                <FaUserGraduate /> Aluno / Curso
+              </th>
+              <th>
+                <FaCalendarAlt /> Referência
+              </th>
+              <th>
+                <FaMoneyCheckAlt /> Valor
+              </th>
+              <th>
+                <FaFilter /> Situação
+              </th>
+              <th>
+                <FaBuilding /> Ações
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -438,13 +561,16 @@ const PainelPropinas = () => {
               listaMural.map((item) => (
                 <tr
                   key={item.id_aluno}
-                  className={item.situacao === "sem_registro" ? "linha-sem-fatura" : ""}
+                  className={
+                    item.situacao === "sem_registro" ? "linha-sem-fatura" : ""
+                  }
                 >
                   <td>
                     <div className="aluno-info">
                       <strong className="aluno-nome">{item.nome}</strong>
                       <small className="aluno-curso">
-                        CURSO: {item.curso || "Sem curso"} , ID: {item.numero_matricula || "Sem ID"}
+                        CURSO: {item.curso || "Sem curso"} , ID:{" "}
+                        {item.numero_matricula || "Sem ID"}
                       </small>
                     </div>
                   </td>
@@ -453,14 +579,23 @@ const PainelPropinas = () => {
                     <>
                       <td>
                         <div className="referencia-info">
-                          <span className="referencia-mes">{item.pagamento.mes}</span>
-                          <span className="referencia-ano">/{item.pagamento.ano}</span>
+                          <span className="referencia-mes">
+                            {item.pagamento.mes}
+                          </span>
+                          <span className="referencia-ano">
+                            /{item.pagamento.ano}
+                          </span>
                         </div>
                       </td>
                       <td>
-                        <div className={`valor-info ${item.pagamento.nivel_multa > 0 ? "com-multa" : ""}`}>
+                        <div
+                          className={`valor-info ${item.pagamento.nivel_multa > 0 ? "com-multa" : ""}`}
+                        >
                           <span className="valor-numero">
-                            {Number(item.pagamento.valor_atual).toLocaleString()} MT
+                            {Number(
+                              item.pagamento.valor_atual,
+                            ).toLocaleString()}{" "}
+                            MT
                           </span>
                           {item.pagamento.nivel_multa > 0 && (
                             <small className="valor-multa">+ multa</small>
@@ -468,9 +603,13 @@ const PainelPropinas = () => {
                         </div>
                       </td>
                       <td>
-                        <span className={`badge-status ${item.pagamento.status}`}>
+                        <span
+                          className={`badge-status ${item.pagamento.status}`}
+                        >
                           {item.pagamento.status === "atrasado" ? (
-                            <><FaExclamationTriangle /> ATRASADO</>
+                            <>
+                              <FaExclamationTriangle /> ATRASADO
+                            </>
                           ) : (
                             item.pagamento.status.toUpperCase()
                           )}
@@ -478,7 +617,14 @@ const PainelPropinas = () => {
                       </td>
                       <td>
                         {/* --- ENVOLVENDO AS AÇÕES NUMA DIV FLEX PARA CABER DOIS BOTÕES --- */}
-                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', alignItems: 'center' }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            justifyContent: "center",
+                            alignItems: "center",
+                          }}
+                        >
                           {item.pagamento.status !== "pago" ? (
                             editandoId === item.pagamento.id ? (
                               <div className="validacao-manual-container">
@@ -486,35 +632,82 @@ const PainelPropinas = () => {
                                   {celulas.map((valor, i) => (
                                     <React.Fragment key={i}>
                                       <input
-                                        ref={(el) => (inputsRef.current[i] = el)}
+                                        ref={(el) =>
+                                          (inputsRef.current[i] = el)
+                                        }
                                         className="input-referencia-celula"
                                         value={valor}
                                         onChange={(e) => handleCellChange(e, i)}
                                         onKeyDown={(e) => handleKeyDown(e, i)}
-                                        maxLength={1} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+                                        maxLength={1}
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        autoComplete="off"
                                       />
-                                      {(i === 7 || i === 11) && <span className="separador">.</span>}
+                                      {(i === 7 || i === 11) && (
+                                        <span className="separador">.</span>
+                                      )}
                                     </React.Fragment>
                                   ))}
                                 </div>
                                 <div className="botoes-confirmacao-mini">
-                                  <button className="btn-v-ok" onClick={() => confirmarComReferencia(item.pagamento.id)}><FaCheck /></button>
-                                  <button className="btn-v-cancel" onClick={() => setEditandoId(null)}><FaPlusCircle style={{ transform: "rotate(45deg)" }} /></button>
+                                  <button
+                                    className="btn-v-ok"
+                                    onClick={() =>
+                                      confirmarComReferencia(item.pagamento.id)
+                                    }
+                                  >
+                                    <FaCheck />
+                                  </button>
+                                  <button
+                                    className="btn-v-cancel"
+                                    onClick={() => setEditandoId(null)}
+                                  >
+                                    <FaPlusCircle
+                                      style={{ transform: "rotate(45deg)" }}
+                                    />
+                                  </button>
                                 </div>
                               </div>
                             ) : (
-                              <button onClick={() => setEditandoId(item.pagamento.id)} className="btn-aprovar">
+                              <button
+                                onClick={() => setEditandoId(item.pagamento.id)}
+                                className="btn-aprovar"
+                              >
                                 <FaCheck /> Validar Pagamento
                               </button>
                             )
                           ) : (
-                            <span className="texto-pago"><FaCheckCircle /> Confirmado</span>
+                            <span className="texto-pago">
+                              <FaCheckCircle /> Confirmado
+                            </span>
                           )}
 
                           {/* BOTAO DE ADIANTAMENTO - SEMPRE VISÍVEL COMO OPÇÃO EXTRA */}
-                          <button 
-                            onClick={() => setModalAdiantamento({ exibir: true, alunoId: item.id_aluno, nome: item.nome, valor: "", referencia: "" })}
-                            style={{ backgroundColor: '#8e44ad', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 'bold' }}
+                          <button
+                            onClick={() =>
+                              setModalAdiantamento({
+                                exibir: true,
+                                alunoId: item.id_aluno,
+                                nome: item.nome,
+                                valor: item.valorEsperado, // <-- A MÁGICA ACONTECE AQUI! Preenche sozinho
+                                referencia: "",
+                              })
+                            }
+                            style={{
+                              backgroundColor: "#8e44ad",
+                              color: "white",
+                              border: "none",
+                              padding: "6px 12px",
+                              borderRadius: "4px",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              fontSize: "12px",
+                              fontWeight: "bold",
+                            }}
                             title="Adicionar Crédito / Adiantamento"
                           >
                             <FaWallet /> Adiantar
@@ -526,29 +719,66 @@ const PainelPropinas = () => {
                     <>
                       <td>
                         <div className="referencia-info pendente">
-                          <span className="referencia-mes">{item.mesReferencia}</span>
-                          <span className="referencia-ano">/{new Date().getFullYear()}</span>
+                          <span className="referencia-mes">
+                            {item.mesReferencia}
+                          </span>
+                          <span className="referencia-ano">
+                            /{new Date().getFullYear()}
+                          </span>
                         </div>
                       </td>
                       <td>
                         <div className="valor-info vazio">
                           <span className="valor-numero">---</span>
-                          <small className="aviso-gerar">Fatura não gerada</small>
+                          <small className="aviso-gerar">
+                            Fatura não gerada
+                          </small>
                         </div>
                       </td>
                       <td>
-                        <span className="badge-status sem-registro"><FaFileInvoiceDollar /> SEM FATURA</span>
+                        <span className="badge-status sem-registro">
+                          <FaFileInvoiceDollar /> SEM FATURA
+                        </span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                          <button onClick={() => handleGerarFatura(item.id_aluno)} className="btn-gerar">
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <button
+                            onClick={() => handleGerarFatura(item.id_aluno)}
+                            className="btn-gerar"
+                          >
                             <FaPlusCircle /> Gerar Fatura
                           </button>
-                          
+
                           {/* BOTAO DE ADIANTAMENTO AQUI TAMBÉM */}
-                          <button 
-                            onClick={() => setModalAdiantamento({ exibir: true, alunoId: item.id_aluno, nome: item.nome, valor: "", referencia: "" })}
-                            style={{ backgroundColor: '#8e44ad', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 'bold' }}
+                          <button
+                            onClick={() =>
+                              setModalAdiantamento({
+                                exibir: true,
+                                alunoId: item.id_aluno,
+                                nome: item.nome,
+                                valor: item.valorEsperado, // <-- A MÁGICA ACONTECE AQUI! Preenche sozinho
+                                referencia: "",
+                              })
+                            }
+                            style={{
+                              backgroundColor: "#8e44ad",
+                              color: "white",
+                              border: "none",
+                              padding: "6px 12px",
+                              borderRadius: "4px",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              fontSize: "12px",
+                              fontWeight: "bold",
+                            }}
                             title="Adicionar Crédito / Adiantamento"
                           >
                             <FaWallet /> Adiantar
@@ -579,31 +809,56 @@ const PainelPropinas = () => {
 // --- ESTILOS INLINE DO MODAL DE ADIANTAMENTO ---
 const estilosModal = {
   overlay: {
-    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    display: 'flex', justifyContent: 'center', alignItems: 'center',
-    zIndex: 9999, backdropFilter: 'blur(3px)'
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 9999,
+    backdropFilter: "blur(3px)",
   },
   content: {
-    backgroundColor: '#fff', padding: '30px', borderRadius: '12px',
-    width: '90%', maxWidth: '400px', boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-    textAlign: 'center'
+    backgroundColor: "#fff",
+    padding: "30px",
+    borderRadius: "12px",
+    width: "90%",
+    maxWidth: "400px",
+    boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
+    textAlign: "center",
   },
   input: {
-    width: '100%', padding: '10px 15px', borderRadius: '6px',
-    border: '1px solid #ccc', outline: 'none', fontSize: '15px',
-    boxSizing: 'border-box'
+    width: "100%",
+    padding: "10px 15px",
+    borderRadius: "6px",
+    border: "1px solid #ccc",
+    outline: "none",
+    fontSize: "15px",
+    boxSizing: "border-box",
   },
   btnConfirmar: {
-    backgroundColor: '#8e44ad', color: '#fff', border: 'none',
-    padding: '10px 20px', borderRadius: '6px', cursor: 'pointer',
-    fontWeight: 'bold', transition: '0.2s'
+    backgroundColor: "#8e44ad",
+    color: "#fff",
+    border: "none",
+    padding: "10px 20px",
+    borderRadius: "6px",
+    cursor: "pointer",
+    fontWeight: "bold",
+    transition: "0.2s",
   },
   btnCancelar: {
-    backgroundColor: '#e74c3c', color: '#fff', border: 'none',
-    padding: '10px 20px', borderRadius: '6px', cursor: 'pointer',
-    fontWeight: 'bold', transition: '0.2s'
-  }
+    backgroundColor: "#e74c3c",
+    color: "#fff",
+    border: "none",
+    padding: "10px 20px",
+    borderRadius: "6px",
+    cursor: "pointer",
+    fontWeight: "bold",
+    transition: "0.2s",
+  },
 };
 
 export default PainelPropinas;
