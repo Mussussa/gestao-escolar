@@ -218,7 +218,7 @@ const handleSubmit = async (e) => {
                 <FaUserCircle /> Contacto *
               </label>
               <input
-                type="text"
+                type="tel"
                 name="contacto"
                 required
                 onChange={handleChange}
@@ -233,7 +233,7 @@ const handleSubmit = async (e) => {
               </label>
               <select
                 name="cursoId"
-                required
+                
                 onChange={handleChange}
                 value={formData.cursoId}
               >
