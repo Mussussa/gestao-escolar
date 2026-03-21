@@ -34,7 +34,7 @@ app.use('/comprovativos', express.static(path.join(__dirname, 'uploads/comprovat
 // --- SINCRONIZAÇÃO COM O BANCO ---
 async function syncDB() {
   try {
-    await sequelize.sync({ force: true, alter: true });
+    await sequelize.sync({ force: false, alter: true });
     console.log("✅ Tabelas sincronizadas no banco local!");
   } catch (error) {
     console.error("❌ Erro ao sincronizar tabelas:", error);
