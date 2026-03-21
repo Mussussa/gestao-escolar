@@ -4,11 +4,9 @@ import "../styler/dashboard.css";
 
 const HistoricoAcademico = () => {
   const [dados, setDados] = useState({ notas: [], faltas: [] });
-  // Estado inicial definido como "4"
   const [vocacional, setVocacional] = useState("4");
   const [loading, setLoading] = useState(false);
 
-  // Lista de opções para o Select
   const niveisVocacionais = [
     { valor: "3", label: "CV3 (Nível 3)" },
     { valor: "4", label: "CV4 (Nível 4)" },
@@ -18,7 +16,6 @@ const HistoricoAcademico = () => {
   const carregarHistorico = async () => {
     try {
       setLoading(true);
-      // Busca os dados baseados no nível selecionado
       const [notasRes, faltasRes] = await Promise.all([
         api.get(`/aluno/notas?vocacional=${vocacional}`),
         api.get(`/aluno/faltas?vocacional=${vocacional}`),
@@ -35,7 +32,6 @@ const HistoricoAcademico = () => {
     }
   };
 
-  // Recarrega sempre que o usuário muda o filtro "vocacional"
   useEffect(() => {
     carregarHistorico();
   }, [vocacional]);
@@ -45,8 +41,6 @@ const HistoricoAcademico = () => {
       <header className="dash-header">
         <h1>Histórico Acadêmico</h1>
         
-        {/* --- CORREÇÃO AQUI --- */}
-        {/* Substituído o filtro de 'ano' (que não existia) pelo filtro de 'vocacional' */}
         <div className="filtro-ano">
           <label>Filtrar por Nível: </label>
           <select 
@@ -60,7 +54,6 @@ const HistoricoAcademico = () => {
             ))}
           </select>
         </div>
-        {/* --------------------- */}
       </header>
 
       {loading ? (
@@ -79,7 +72,7 @@ const HistoricoAcademico = () => {
               <table
                 style={{
                   borderCollapse: "collapse",
-                  width: "100%", // Ajustei para 100% para não quebrar o layout
+                  width: "100%",
                   boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
                   margin: "0 5px",
                 }}
@@ -87,7 +80,11 @@ const HistoricoAcademico = () => {
                 <thead>
                   <tr>
                     <th>Disciplina</th>
-                    <th className="text-center">Avaliações</th>
+                    <th className="text-center">Avaliações (%)</th>
+                    {/* ADICIONEI AS COLUNAS AQUI */}
+                    <th className="text-center" style={{ backgroundColor: "#fffbea", color: "#b45309" }}>1ª Reavaliação</th>
+                    <th className="text-center" style={{ backgroundColor: "#fff7ed", color: "#c2410c" }}>2ª Reavaliação</th>
+                    {/* ------------------------- */}
                     <th className="text-center">Média Final</th>
                     <th className="text-center">Situação</th>
                   </tr>
@@ -106,18 +103,30 @@ const HistoricoAcademico = () => {
                           {n.disciplina}
                         </td>
                         <td className="text-center" style={{ color: "#666" }}>
-                          {n.testes}
+                          {n.testes || "-"}
                         </td>
+                        
+                        {/* ADICIONEI OS DADOS DAS REAVALIAÇÕES AQUI */}
+                        <td className="text-center" style={{ fontWeight: "bold", color: "#b45309", backgroundColor: "#fefce8" }}>
+                          {n.reav1 || "-"}
+                        </td>
+                        <td className="text-center" style={{ fontWeight: "bold", color: "#c2410c", backgroundColor: "#fff7ed" }}>
+                          {n.reav2 || "-"}
+                        </td>
+                        {/* ------------------------- */
+                        
+                        }
+
                         <td
                           className="text-center"
                           style={{ fontWeight: "bold", color: "#2c3e50" }}
                         >
-                          {n.mediaFinal}
+                          {n.mediaFinal}%
                         </td>
                         <td className="text-center">
                           <span
                             style={{ fontSize: "10px" }}
-                            className={`badge-status ${n.situacao?.toLowerCase().replace(/\s/g, "-")}`}
+                            className={`badge-status ${n.status?.toLowerCase().replace(/\s/g, "-").replace(/[()ª]/g, '')}`}
                           >
                             {n.status}
                           </span>
@@ -126,8 +135,8 @@ const HistoricoAcademico = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="4" className="vazio">
-                        Nenhuma nota consolidada para o nível CV{vocacional}.
+                      <td colSpan="6" className="vazio" style={{ textAlign: "center", padding: "20px" }}>
+                        Nenhuma nota consolidada para o nível CV {vocacional}.
                       </td>
                     </tr>
                   )}
@@ -168,7 +177,6 @@ const HistoricoAcademico = () => {
                     dados.faltas.map((f, idx) => (
                       <tr key={idx}>
                         <td style={{ fontWeight: "bold", color: "#333" }}>
-                          {/* Verificação para evitar erro se disciplina for null */}
                           {f.disciplina?.nome || f.disciplina}
                         </td>
                         <td>
@@ -199,14 +207,14 @@ const HistoricoAcademico = () => {
                           <span
                             className={`badge ${parseInt(f.percPresenca) < 50 ? "erro" : "sucesso"}`}
                           >
-                            {f.status} ({f.percPresenca})
+                            {f.status} ({f.percPresenca}%)
                           </span>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="4" className="vazio">
+                      <td colSpan="4" className="vazio" style={{ textAlign: "center", padding: "20px" }}>
                         Nenhuma falta registrada para o nível CV{vocacional}.
                       </td>
                     </tr>
