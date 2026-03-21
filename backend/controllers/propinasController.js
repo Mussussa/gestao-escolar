@@ -390,3 +390,98 @@ exports.gerarFaturaAluno = async (req, res) => {
     res.status(500).json({ erro: "Erro interno ao gerar fatura." });
   }
 };
+
+
+// 5. Registar Adiantamento e Auto-Liquidação
+exports.registrarAdiantamento = async (req, res) => {
+  // Validação dos dados que vêm do Frontend
+  const schema = Joi.object({
+    alunoId: Joi.string().uuid().required(),
+    valor: Joi.number().positive().required(),
+    referencia: Joi.string().trim().required()
+  });
+
+  const { error, value } = schema.validate(req.body);
+  if (error) return res.status(400).json({ erro: error.details[0].message });
+
+  const { alunoId, valor, referencia } = value;
+  const t = await sequelize.transaction();
+
+  try {
+    // 1. Verificar se a referência base já foi usada noutro talão avulso
+    const refExiste = await Pagamento.findOne({ 
+      where: { referencia: { [Op.like]: `${referencia}%` } } 
+    });
+    
+    if (refExiste) {
+      await t.rollback();
+      return res.status(400).json({ erro: "Esta referência bancária já foi utilizada no sistema." });
+    }
+
+    // 2. Encontrar o Aluno para atualizar a carteira dele
+    const aluno = await Aluno.findByPk(alunoId, { transaction: t });
+    if (!aluno) {
+      await t.rollback();
+      return res.status(404).json({ erro: "Aluno não encontrado." });
+    }
+
+    // 3. Adicionar o valor novo ao Saldo Atual do aluno
+    let saldoAtual = parseFloat(aluno.saldo_credito || 0);
+    let novoSaldo = saldoAtual + parseFloat(valor);
+
+    // 4. A MAGIA: Buscar todas as faturas não pagas deste aluno (da mais antiga para a mais nova)
+    const faturasPendentes = await Pagamento.findAll({
+      where: {
+        alunoId: aluno.id,
+        status: { [Op.ne]: "pago" }
+      },
+      order: [["createdAt", "ASC"]],
+      transaction: t,
+      include: [{ model: Aluno, as: "aluno" }] // Necessário para gerar o recibo, se quiseres
+    });
+
+    let faturasPagasCount = 0;
+
+    // 5. Auto-Liquidação: O sistema vai pagando as faturas enquanto houver saldo
+    for (const fatura of faturasPendentes) {
+      const valorCobrado = parseFloat(fatura.valor_atual);
+
+      // Se o dinheiro do saldo for suficiente para pagar esta fatura
+      if (novoSaldo >= valorCobrado) {
+        novoSaldo -= valorCobrado; // Desconta da carteira
+        
+        // Como o campo referência é UNIQUE, criamos uma variação para talões que pagam múltiplos meses
+        const refAuto = `${referencia}-AUTO-${faturasPagasCount + 1}`;
+
+        await fatura.update({
+          status: "pago",
+          valor_pago: valorCobrado,
+          data_confirmacao: new Date(),
+          referencia: refAuto,
+        }, { transaction: t });
+
+        faturasPagasCount++;
+      }
+    }
+
+    // 6. Atualiza o saldo do aluno no banco com o que sobrou
+    aluno.saldo_credito = novoSaldo;
+    await aluno.save({ transaction: t });
+
+    await t.commit();
+
+    // 7. Preparar a mensagem de sucesso inteligente
+    let mensagemFinal = `Crédito de ${valor} MT adicionado! Novo saldo guardado: ${novoSaldo} MT.`;
+    
+    if (faturasPagasCount > 0) {
+      mensagemFinal = `Crédito adicionado! O sistema usou o dinheiro para liquidar automaticamente ${faturasPagasCount} fatura(s) atrasada/pendente. Saldo restante na conta: ${novoSaldo} MT.`;
+    }
+
+    res.status(200).json({ mensagem: mensagemFinal });
+
+  } catch (error) {
+    if (t && !t.finished) await t.rollback();
+    console.error("Erro no adiantamento:", error);
+    res.status(500).json({ erro: "Falha interna ao processar o adiantamento de valores." });
+  }
+};

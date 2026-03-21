@@ -61,4 +61,7 @@ router.post('/propinas/gerar-fatura', auth, somenteFinanceiro, propinasControlle
 // 4. Aprovar/Confirmar Pagamento
 router.patch('/propinas/aprovar/:id', auth, somenteFinanceiro, propinasController.aprovarPagamento);
 
+// 5. Registar Adiantamento / Saldo
+router.post('/propinas/adiantamento', auth, somenteFinanceiro, propinasController.registrarAdiantamento);
+
 module.exports = router;
