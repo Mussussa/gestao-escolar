@@ -1,4 +1,4 @@
-const { Pagamento, Aluno, Curso, Turma ,sequelize } = require("../models");
+const { Pagamento, Aluno, Curso, Turma ,Sequelize ,sequelize  } = require("../models");
 const { Op } = Sequelize;
 const { gerarReciboOficial } = require("../utils/geradorPdf");
 const Joi = require("joi");
