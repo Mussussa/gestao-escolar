@@ -23,13 +23,13 @@ exports.inscreverCandidato = async (req, res) => {
     nome: Joi.string().min(3).max(100).required(),
     username: Joi.string().alphanum().min(3).max(30).required(),
     senha: Joi.string().min(6).required(),
-    email: Joi.string().email().required(), // Joi valida o formato
+    email: Joi.string().email().required(),
     ultima_classe: Joi.string().max(20).required(),
     telefone_emergencia: Joi.string().pattern(/^[0-9+ ]+$/).required(),
     contato_nome: Joi.string().max(25).required(),
     tipo_sanguineo: Joi.string().valid("A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-").optional().allow("", null),
-    cursoId: Joi.string().guid({ version: "uuidv4" }).allow("", null),
-    alergias: Joi.string().max(500).allow("", null),
+    cursoId: Joi.string().guid({ version: "uuidv4" }).optional().allow("", null), // Permitir vazio ou nulo
+    alergias: Joi.string().max(500).optional().allow("", null),
     contacto: Joi.string().pattern(/^[0-9+ ]+$/).required(),
   });
 
@@ -42,36 +42,32 @@ exports.inscreverCandidato = async (req, res) => {
     const {
       nome, username, senha, email, ultima_classe,
       telefone_emergencia, contato_nome, tipo_sanguineo,
-      cursoId, alergias, contacto,
+      alergias, contacto
     } = value;
 
+    // --- CORREÇÃO DO UUID VAZIO ---
+    // Se cursoId for uma string vazia ou não existir, forçamos para NULL
+    const cursoIdFinal = (value.cursoId && value.cursoId.trim() !== "") ? value.cursoId.trim() : null;
+
     // --- 1. VERIFICAÇÕES DE DUPLICIDADE ---
-    
-    // A. Verifica Username
     const usuarioExistente = await Usuario.findOne({ where: { username } });
     if (usuarioExistente) {
-      await t.rollback(); // Cancela tudo se falhar
+      await t.rollback();
       return res.status(400).json({ erro: "Este nome de usuário já está em uso." });
     }
 
-    // B. Verifica Email (NOVO TRECHO IMPORTANTE) ⬇️
     const emailExistente = await Usuario.findOne({ where: { email } });
     if (emailExistente) {
       await t.rollback();
       return res.status(400).json({ erro: "Este e-mail já está cadastrado no sistema." });
     }
 
-    // ... Se passou daqui, pode criar ...
-
-    // 2. Hash da Senha (Segurança)
-    // O seu model já tem o hook 'beforeCreate', então não precisa fazer manual aqui se o hook estiver ativo.
-    // Se o hook não estiver ativo, descomente o bcrypt abaixo.
-    
+    // 2. CRIAR USUÁRIO
     const novoUsuario = await Usuario.create(
       {
         username,
         email,
-        senha: senha, // O hook do model vai criptografar
+        senha, // Hook beforeCreate fará o hash
         role: "pendente",
         deve_alterar_senha: false,
       },
@@ -90,7 +86,7 @@ exports.inscreverCandidato = async (req, res) => {
       const extensao = file.originalname.split(".").pop();
       const fileName = `matriculas/matricula-${nomeFormatado}-${dataAtual}-${sufixo}.${extensao}`;
 
-      const { data, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("documentos")
         .upload(fileName, file.buffer, {
           contentType: file.mimetype,
@@ -114,7 +110,7 @@ exports.inscreverCandidato = async (req, res) => {
         telefone_emergencia,
         contato_nome,
         tipo_sanguineo,
-        cursoId: cursoId.trim(), // Como o Joi obriga, aqui é seguro
+        cursoId: cursoIdFinal, // <--- USANDO A VARIÁVEL TRATADA
         usuarioId: novoUsuario.id,
         documento_url: documentoUrlFinal,
         status: "pendente",
@@ -125,7 +121,7 @@ exports.inscreverCandidato = async (req, res) => {
       { transaction: t }
     );
 
-    await t.commit(); // Confirma a gravação no banco
+    await t.commit();
     
     res.status(201).json({
       mensagem: "Inscrição realizada com sucesso!",
@@ -135,8 +131,6 @@ exports.inscreverCandidato = async (req, res) => {
   } catch (error) {
     if (t && !t.finished) await t.rollback();
     console.error("Erro crítico na matrícula:", error);
-    
-    // Dica extra: Logar erro específico para debug
     res.status(500).json({ erro: "Falha ao processar matrícula no servidor." });
   }
 };
