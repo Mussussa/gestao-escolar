@@ -36,7 +36,7 @@ const Home = () => (
         funções novas e vai entrar na versão Final Oficial! Nos dias 23 e
         24/03/2026 estaremos presencialmente na escola para fazermos juntos a
         ativação do teu Perfil Definitivo. Até lá!" <br />
-        <h1>SISTEMA E MANUNTEÇÃO</h1>
+        
             </i>
     </div>
     <div className="card">
