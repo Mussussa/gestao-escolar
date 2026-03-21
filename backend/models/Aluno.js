@@ -62,6 +62,12 @@ module.exports = (sequelize) => {
       },
       progresso: { type: DataTypes.INTEGER, defaultValue: 75 }, // Começa em 75% ao enviar
       pago: { type: DataTypes.BOOLEAN, defaultValue: false },
+          // Adicione este campo no Aluno.init
+    saldo_credito: {
+      type: DataTypes.DECIMAL(10, 2),
+      defaultValue: 0.0,
+      allowNull: false,
+    },
 
       // --- RELAÇÕES ---
       numero_chamada: { type: DataTypes.INTEGER },

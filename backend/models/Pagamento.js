@@ -24,6 +24,7 @@ module.exports = (sequelize, DataTypes) => {
     talao_url: { type: DataTypes.STRING },
     entidade: { type: DataTypes.STRING, defaultValue: "45678" },
     referencia: { type: DataTypes.STRING, unique: true },
+
   });
   Pagamento.associate = (models) => {
     Pagamento.belongsTo(models.Aluno, { foreignKey: "alunoId", as: "aluno" });
