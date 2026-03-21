@@ -469,7 +469,7 @@ exports.registrarAdiantamento = async (req, res) => {
         if (dinheiroDisponivel >= valorCobrado) {
           dinheiroDisponivel -= valorCobrado; // Desconta da carteira
           
-          const refAuto = `${referencia}-AUTO-${faturasPagasCount + 1}`;
+          const refAuto = `${referencia}`;
 
           // --- SOLUÇÃO DO PROBLEMA 1: GERAR O PDF PARA ESTA FATURA ESPECÍFICA ---
           const urlRelativaPdf = await gerarReciboOficial(
