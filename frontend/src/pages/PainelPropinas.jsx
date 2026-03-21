@@ -103,24 +103,39 @@ const PainelPropinas = () => {
   };
 
   // --- NOVA FUNÇÃO: REGISTAR ADIANTAMENTO ---
+// --- NOVA FUNÇÃO: REGISTAR ADIANTAMENTO ---
   const handleRegistrarAdiantamento = async (e) => {
     e.preventDefault();
+
+    // 1. Validar Valor
     if (!modalAdiantamento.valor || modalAdiantamento.valor <= 0) {
       return mostrarMensagem("O valor deve ser maior que zero.", "erro");
+    }
+
+    // 2. NOVA VALIDAÇÃO: Referência deve ter 18 caracteres
+    const refLimpa = modalAdiantamento.referencia.trim();
+    if (refLimpa.length !== 18) {
+      return mostrarMensagem("A referência deve ter exatamente 18 caracteres.", "erro");
     }
 
     try {
       const res = await api.post("/diretor/propinas/adiantamento", {
         alunoId: modalAdiantamento.alunoId,
         valor: modalAdiantamento.valor,
-        referencia: modalAdiantamento.referencia,
+        referencia: refLimpa,
       });
       
       mostrarMensagem(res.data.mensagem || "Crédito adicionado!", "sucesso");
       setModalAdiantamento({ exibir: false, alunoId: null, nome: "", valor: "", referencia: "" });
       carregarDados(); // Recarrega a tabela para atualizar a situação
     } catch (err) {
-      mostrarMensagem(err.response?.data?.erro || "Erro ao registrar adiantamento.", "erro");
+      // 3. NOVA CAPTURA DE ERROS (Apanha erros vindos do Backend)
+      const msgErro = 
+        err.response?.data?.erro || 
+        err.response?.data?.mensagem || 
+        "Erro crítico ao tentar registrar o adiantamento.";
+      
+      mostrarMensagem(msgErro, "erro");
     }
   };
 
@@ -205,8 +220,12 @@ const PainelPropinas = () => {
   return (
     <div className="painel-propinas">
       {/* Notificação Toast */}
+{/* Notificação Toast - Agora com zIndex garantido para não ser ofuscado pelo Modal */}
       {aviso.exibir && (
-        <div className={`toast-alerta ${aviso.tipo}`}>
+        <div 
+          className={`toast-alerta ${aviso.tipo}`} 
+          style={{ zIndex: 999999 }} // <--- ESTE É O SEGREDO! Força a notificação a vir para a frente de tudo
+        >
           <div className="toast-icon">
             {aviso.tipo === "sucesso" ? (
               <FaCheckCircle />
@@ -250,11 +269,15 @@ const PainelPropinas = () => {
                 <input 
                   type="text" 
                   required 
-                  placeholder="Referência do banco"
+                  maxLength={18} // <--- ADICIONADO AQUI
+                  placeholder="Ex: 12345678.1234.123456"
                   style={estilosModal.input}
                   value={modalAdiantamento.referencia} 
                   onChange={(e) => setModalAdiantamento({...modalAdiantamento, referencia: e.target.value})} 
                 />
+                <small style={{ color: modalAdiantamento.referencia.length === 18 ? 'green' : '#e74c3c', fontSize: '12px' }}>
+                  {modalAdiantamento.referencia.length}/18 caracteres
+                </small>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
                 <button 
