@@ -1,11 +1,7 @@
 import { useState, useEffect, useRef, Fragment } from "react";
 import api from "../api/api";
 import "../styler/professor.css";
-
-// Importação do componente de notas (certifique-se que o caminho está certo)
 import PainelNotas from "../components/PainelNotas";
-
-// Importação dos ícones
 import {
   FaArrowLeft,
   FaUserCheck,
@@ -18,37 +14,29 @@ import {
 } from "react-icons/fa";
 
 const PainelProfessor = ({ professorId }) => {
-  // --- ESTADOS DE AUTENTICAÇÃO ---
   const [precisaTrocarSenha, setPrecisaTrocarSenha] = useState(() => {
     const user = JSON.parse(localStorage.getItem("usuario"));
     return user?.deve_alterar_senha === true;
   });
 
-  // --- ESTADOS DE DADOS ---
   const [meuHorario, setMeuHorario] = useState([]);
   const [alunos, setAlunos] = useState([]);
   const [selecao, setSelecao] = useState(null);
   const [abaAtiva, setAbaAtiva] = useState("horario");
   const [loading, setLoading] = useState(false);
-
-  // --- ESTADOS PARA JUSTIFICATIVA RETROATIVA ---
   const [dataFiltro, setDataFiltro] = useState("");
   const [faltasEncontradas, setFaltasEncontradas] = useState([]);
   const [motivos, setMotivos] = useState({});
 
-  // --- CONFIGURAÇÃO DINÂMICA DO HORÁRIO ---
-  const [estruturaVisual, setEstruturaVisual] = useState([
+  // ESTRUTURA FIXA: Apenas os turnos reais. 
+  const [estruturaVisual] = useState([
     { turno: "Manhã", tempos: [1, 2] },
     { turno: "Tarde", tempos: [1, 2] },
     { turno: "Noite", tempos: [1, 2] },
   ]);
 
   const [diasVisiveis, setDiasVisiveis] = useState([
-    "Segunda-feira",
-    "Terça-feira",
-    "Quarta-feira",
-    "Quinta-feira",
-    "Sexta-feira",
+    "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira",
   ]);
 
   useEffect(() => {
@@ -58,33 +46,15 @@ const PainelProfessor = ({ professorId }) => {
         const dados = res.data;
         setMeuHorario(dados);
 
-        // --- LÓGICA INTELIGENTE: Detetar Semi-Presencial ---
-        const temFimDeSemana = dados.some(
-          (aula) =>
-            aula.dia_semana === "Sábado" || aula.dia_semana === "Domingo",
-        );
+        // DETEÇÃO AUTOMÁTICA DE COLUNAS: Se houver aula Sábado/Domingo, mostra a coluna.
+        const temSabado = dados.some(a => a.dia_semana === "Sábado");
+        const temDomingo = dados.some(a => a.dia_semana === "Domingo");
 
-        if (temFimDeSemana) {
-          // 1. Adiciona Sábado e Domingo nas colunas
-          setDiasVisiveis([
-            "Segunda-feira",
-            "Terça-feira",
-            "Quarta-feira",
-            "Quinta-feira",
-            "Sexta-feira",
-            "Sábado",
-            "Domingo",
-          ]);
-
-          // 2. Adiciona o Bloco de Horário Semi-Presencial se ainda não existir
-          setEstruturaVisual((prev) => {
-            if (prev.find((p) => p.turno === "Semi-Presencial")) return prev;
-            return [
-              ...prev,
-              { turno: "Semi-Presencial", tempos: [1, 2] }, // Blocos típicos de sábado
-            ];
-          });
-        }
+        let dias = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
+        if (temSabado) dias.push("Sábado");
+        if (temDomingo) dias.push("Domingo");
+        
+        setDiasVisiveis(dias);
       } catch (err) {
         console.error("Erro ao carregar horários", err);
       }
@@ -92,46 +62,13 @@ const PainelProfessor = ({ professorId }) => {
     if (professorId && !precisaTrocarSenha) carregarHorario();
   }, [professorId, precisaTrocarSenha]);
 
-  // --- LÓGICA DE BUSCA RETROATIVA ---
-  const buscarFaltasRetroativas = async () => {
-    if (!dataFiltro) return alert("Selecione uma data para buscar.");
-    setLoading(true);
-    try {
-      const res = await api.get("/professor/presencas/faltas-por-data", {
-        params: {
-          data: dataFiltro,
-          disciplinaId: selecao.disciplinaId,
-        },
-      });
-      setFaltasEncontradas(res.data);
-    } catch (err) {
-      console.error(err);
-      alert("Erro ao buscar faltas.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleJustificar = async (falta) => {
-    const texto = motivos[falta.id];
-    if (!texto) return alert("Digite o motivo.");
-
-    try {
-      setLoading(true);
-      await api.put(`/professor/presencas/justificar`, {
-        alunoId: falta.alunoId,
-        disciplinaId: selecao.disciplinaId,
-        data: dataFiltro,
-        justificativa: texto,
-      });
-
-      alert("Justificado!");
-      setFaltasEncontradas(faltasEncontradas.filter((f) => f.id !== falta.id));
-    } catch (err) {
-      alert("Erro ao salvar.");
-    } finally {
-      setLoading(false);
-    }
+  // Função de Horários baseada na Missão (PDF CV3)
+  const getHorarioString = (turno, tempo) => {
+    const t = turno.toLowerCase();
+    if (t.includes("manhã")) return tempo === 1 ? "07:55-10:40" : "10:45-13:30";
+    if (t.includes("tarde")) return tempo === 1 ? "13:35-16:20" : "16:25-19:10";
+    if (t.includes("noite")) return tempo === 1 ? "18:30-20:30" : "20:40-22:40";
+    return "";
   };
 
   const abrirDiario = async (aula) => {
@@ -145,9 +82,7 @@ const PainelProfessor = ({ professorId }) => {
         horarioId: aula.id,
       });
       const res = await api.get(`/professor/turma/${aula.turmaId}/alunos`);
-      setAlunos(
-        res.data.map((a) => ({ ...a, status: "P", justificativa: "" })),
-      );
+      setAlunos(res.data.map((a) => ({ ...a, status: "P", justificativa: "" })));
       setAbaAtiva("faltas");
     } catch (err) {
       alert("Erro ao carregar dados da turma.");
@@ -159,105 +94,24 @@ const PainelProfessor = ({ professorId }) => {
   const voltarAoHorario = () => {
     setSelecao(null);
     setAbaAtiva("horario");
-    setFaltasEncontradas([]);
-    setDataFiltro("");
   };
 
-  const salvarChamada = async () => {
-    //setLoading(true);
-
-    // Pegar o ID do usuário logado (Professor) do localStorage
-    const usuarioLogado = JSON.parse(localStorage.getItem("usuario"));
-
-    if (!selecao?.horarioId) {
-      alert("Erro: Horário não identificado.");
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const payload = alunos.map((a) => ({
-        alunoId: a.id,
-        disciplinaId: selecao.disciplinaId,
-
-        // NOVOS CAMPOS OBRIGATÓRIOS
-        horarioId: selecao.horarioId,
-        usuarioId: usuarioLogado.id,
-
-        status: a.status || "P",
-        justificativa: a.status === "FJ" ? a.justificativa : null,
-        data: new Date().toISOString().split("T")[0],
-      }));
-
-      console.log("Enviando Presenças:", payload); // Para Debug
-
-      await api.post("/professor/presencas", { presencas: payload });
-      alert("Chamada salva com sucesso!");
-    } catch (err) {
-      console.error(err.response?.data); // Veja o erro exato no console
-      alert(
-        "Erro ao salvar chamada: " +
-          (err.response?.data?.erro || "Erro desconhecido"),
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getHorarioString = (turno, tempo) => {
-    const t = turno.toLowerCase();
-
-    if (t.includes("manhã")) {
-      return tempo === 1 ? "07:55-10:40" : "10:45-13:30";
-    }
-    if (t.includes("tarde")) {
-      return tempo === 1 ? "13:35-16:20" : "16:25-19:10";
-    }
-    if (t.includes("noite") || t.includes("pós")) {
-      return tempo === 1 ? "18:30-20:30" : "20:40-22:40";
-    }
-    if (t.includes("sábado") || t.includes("semi")) {
-      return tempo === 1 ? "08:00-10:30" : "10:45-13:30";
-    }
-    return "";
-  };
-
-  if (precisaTrocarSenha) {
-    return null; // O App.js deve lidar com o redirecionamento
-  }
+  if (precisaTrocarSenha) return null;
 
   return (
     <div className="professor-dashboard">
       <header className="dash-header">
         <div className="header-main">
-          <h2>
-            <FaChalkboardTeacher /> Painel do Professor
-          </h2>
+          <h2><FaChalkboardTeacher /> Painel do Professor</h2>
         </div>
 
         {selecao && (
           <div className="info-selecao card-animado">
             <div className="selecao-detalhes">
-              <span>
-                <strong>Turma:</strong> {selecao.turmaNome}
-              </span>
-              <span>
-                <strong
-                  style={{
-                    wordWrap: "break-word",
-                    overflowWrap: "break-word",
-                    wordBreak: "break-word",
-                    whiteSpace: "normal",
-                  }}
-                >
-                  Disciplina:
-                </strong>{" "}
-                {selecao.discNome}
-              </span>
+              <span><strong>Turma:</strong> {selecao.turmaNome}</span>
+              <span><strong>Disciplina:</strong> {selecao.discNome}</span>
             </div>
-            <button onClick={voltarAoHorario} className="btn-voltar">
-              <FaArrowLeft /> Voltar
-            </button>
+            <button onClick={voltarAoHorario} className="btn-voltar"><FaArrowLeft /> Voltar</button>
           </div>
         )}
       </header>
@@ -268,9 +122,7 @@ const PainelProfessor = ({ professorId }) => {
             <table className="tabela-horario">
               <thead>
                 <tr>
-                  <th>
-                    <FaClock /> Bloco
-                  </th>
+                  <th><FaClock /> Bloco</th>
                   {diasVisiveis.map((dia) => (
                     <th key={dia}>{dia.replace("-feira", "")}</th>
                   ))}
@@ -280,11 +132,8 @@ const PainelProfessor = ({ professorId }) => {
                 {estruturaVisual.map((bloco) => (
                   <Fragment key={bloco.turno}>
                     <tr className="linha-turno">
-                      <td
-                        colSpan={diasVisiveis.length + 1}
-                        className="turno-divisor"
-                      >
-                        {bloco.turno}
+                      <td colSpan={diasVisiveis.length + 1} className="turno-divisor">
+                        Turno da {bloco.turno}
                       </td>
                     </tr>
                     {bloco.tempos.map((tempo) => (
@@ -295,45 +144,25 @@ const PainelProfessor = ({ professorId }) => {
                           <small>{getHorarioString(bloco.turno, tempo)}</small>
                         </td>
                         {diasVisiveis.map((dia) => {
-                          const aula = meuHorario.find((h) => {
-                            // 1. Verifica se o Dia e o Bloco (Ordem Tempo) coincidem
-                            const matchDiaTempo =
-                              h.dia_semana === dia &&
-                              Number(h.ordem_tempo) === Number(tempo);
-                            if (!matchDiaTempo) return false;
-
-                            // 2. Define se é um dia de fim de semana
-                            const ehFimDeSemana =
-                              dia === "Sábado" || dia === "Domingo";
-
-                            // 3. REGRA DE OURO:
-                            // Se estivermos a renderizar o bloco "Semi-Presencial", só aceitamos Sábado/Domingo
-                            if (bloco.turno === "Semi-Presencial") {
-                              return ehFimDeSemana;
-                            }
-
-                            // Se estivermos a renderizar Manhã, Tarde ou Noite,
-                            // aceitamos se o período bater MAS EXCLUÍMOS se for fim de semana
-                            return h.periodo === bloco.turno && !ehFimDeSemana;
-                          });
+                          // FILTRO DIRETO: Se o dia bater, o tempo bater e o período bater, coloca aqui.
+                          const aula = meuHorario.find((h) => 
+                            h.dia_semana === dia && 
+                            Number(h.ordem_tempo) === Number(tempo) &&
+                            h.periodo === bloco.turno
+                          );
 
                           return (
                             <td
                               key={dia}
-                              className={
-                                aula ? "celula-aula active" : "celula-vazia"
-                              }
+                              className={aula ? "celula-aula active" : "celula-vazia"}
                               onClick={() => aula && abrirDiario(aula)}
-                              style={{ cursor: aula ? "pointer" : "default" }}
                             >
                               {aula ? (
                                 <div className="aula-item">
-                                  <strong>{aula.disciplina.nome}</strong>
-                                  <span>{aula.turma.nome}</span>
+                                  <span className="disciplina-tag">{aula.disciplina.nome}</span>
+                                  <span className="turma-tag">{aula.turma.nome}</span>
                                 </div>
-                              ) : (
-                                "-"
-                              )}
+                              ) : "-"}
                             </td>
                           );
                         })}
@@ -346,6 +175,7 @@ const PainelProfessor = ({ professorId }) => {
           </div>
         </div>
       ) : (
+
         /* ... CONTEÚDO DO DIÁRIO (MANTIDO IGUAL) ... */
         <div className="diario-content card-base">
           <nav className="abas-diario">
