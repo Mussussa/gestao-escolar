@@ -624,7 +624,8 @@ exports.getPautaCompleta = async (req, res) => {
         percPresenca: ((totalPresencas / aulasPlanejadas) * 100).toFixed(0),
         notas: (aluno.notas || []).map(n => ({
           configuracaoId: n.configuracaoId,
-          valor: parseFloat(n.valor) // Garante que o valor vá como número
+          valor: parseFloat(n.valor), // Garante que o valor vá como número
+          tipo: n.tipo // 👇 ADICIONADO AQUI: Agora o frontend sabe que tipo de nota é!
         }))
       };
     });
