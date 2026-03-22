@@ -1,0 +1,183 @@
+/* --- LAYOUT GERAL --- */
+.painel-container {
+  padding: 20px;
+  background-color: #f8fafc;
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: #334155;
+}
+
+.loading-mensagem {
+  padding: 40px;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* --- HEADER --- */
+.painel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.titulos h1 {
+  font-size: 1.5rem;
+  margin: 0;
+  color: #1e293b;
+}
+
+.titulos p {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 5px 0 0 0;
+}
+
+/* --- BOTÕES --- */
+button {
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  font-weight: bold;
+  transition: all 0.2s;
+}
+
+.btn-primario { background-color: #2563eb; color: white; }
+.btn-primario:hover { background-color: #1d4ed8; }
+
+.btn-cancelar { background-color: #ef4444; color: white; }
+.btn-secundario { background-color: #e2e8f0; color: #334155; }
+.btn-sucesso { background-color: #16a34a; color: white; }
+.btn-excel { background-color: #059669; color: white; }
+
+/* --- CAIXA DE CONFIGURAÇÕES --- */
+.configuracao-card {
+  background-color: white;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+  margin-bottom: 30px;
+  border-top: 4px solid #3b82f6;
+}
+
+.pesos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 15px;
+}
+
+.peso-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background-color: #f8fafc;
+  padding: 10px;
+  border-radius: 6px;
+}
+
+.input-texto { flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
+.input-numero { width: 60px; padding: 8px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; }
+.percent-icon { color: #64748b; }
+.btn-remover { background: transparent; color: #ef4444; padding: 0 5px; font-size: 1.2rem; }
+
+.acoes-configuracao {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+/* --- TABELA RESPONSIVA (O SEGREDO ESTÁ AQUI) --- */
+.table-wrapper {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+  overflow-x: auto; /* Permite arrastar no telemóvel */
+  border: 1px solid #e2e8f0;
+  max-width: 100%;
+}
+
+.tabela-notas {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 800px; /* Impede a tabela de esmagar em ecrãs pequenos */
+  font-size: 0.85rem;
+}
+
+.tabela-notas th, .tabela-notas td {
+  border: 1px solid #e2e8f0;
+  padding: 12px;
+}
+
+/* --- CABEÇALHOS DA TABELA --- */
+.tr-header { background-color: #1e293b; color: white; text-align: center; }
+.th-aluno { text-align: left; }
+.th-teste span { font-weight: normal; color: #93c5fd; font-size: 0.75rem; }
+.th-mf { background-color: #1e3a8a; }
+.th-resultado { background-color: #0f172a; }
+
+.tr-subheader { background-color: #334155; color: white; text-align: center; font-size: 0.75rem; }
+.th-r1 { color: #fde047; }
+.th-r2 { color: #fdba74; }
+
+/* --- COLUNA FIXA NO SCROLL (NOME DO ALUNO) --- */
+.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2; /* Fica acima das notas ao fazer scroll lateral */
+  box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+}
+
+.tr-header .sticky-col { z-index: 3; background-color: #1e293b; } /* Cabeçalho fixo */
+
+.td-aluno.bg-normal { background-color: white; }
+.td-aluno.bg-perigo { background-color: #fef2f2; }
+
+/* --- CORPO DA TABELA --- */
+.linha-normal:hover { background-color: #eff6ff; }
+.linha-perigo { background-color: #fef2f2; }
+
+.aluno-nome { font-weight: bold; color: #334155; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.aluno-freq { font-size: 0.7rem; margin-top: 4px; font-weight: bold; }
+.text-green { color: #16a34a; }
+.text-red { color: #dc2626; }
+
+/* --- INPUTS E NOTAS --- */
+.td-nota { text-align: center; }
+.input-tabela {
+  width: 50px;
+  padding: 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  text-align: center;
+  outline: none;
+}
+.input-tabela:focus { border-color: #3b82f6; }
+
+.bg-r1 { background-color: #fefce8; }
+.input-r1 { border-color: #facc15; color: #a16207; }
+
+.bg-r2 { background-color: #fff7ed; }
+.input-r2 { border-color: #fb923c; color: #c2410c; }
+
+.traco { color: #cbd5e1; }
+
+.td-mf { background-color: #eff6ff; color: #1e3a8a; font-weight: 900; text-align: center; }
+.td-resultado { text-align: center; }
+
+/* --- BADGES (RESULTADO FINAL) --- */
+.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.badge-sucesso { background-color: #dcfce7; color: #166534; }
+.badge-falha { background-color: #fee2e2; color: #991b1b; }
