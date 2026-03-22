@@ -1,6 +1,8 @@
-import { useState, useEffect, useRef, Fragment } from "react";
+import { useState, useEffect, Fragment } from "react";
 import api from "../api/api";
 import "../styler/professor.css";
+
+// Componentes e Ícones
 import PainelNotas from "../components/PainelNotas";
 import {
   FaArrowLeft,
@@ -14,7 +16,8 @@ import {
 } from "react-icons/fa";
 
 const PainelProfessor = ({ professorId }) => {
-  const [precisaTrocarSenha, setPrecisaTrocarSenha] = useState(() => {
+  // --- ESTADOS DE SESSÃO E UI ---
+  const [precisaTrocarSenha] = useState(() => {
     const user = JSON.parse(localStorage.getItem("usuario"));
     return user?.deve_alterar_senha === true;
   });
@@ -24,11 +27,13 @@ const PainelProfessor = ({ professorId }) => {
   const [selecao, setSelecao] = useState(null);
   const [abaAtiva, setAbaAtiva] = useState("horario");
   const [loading, setLoading] = useState(false);
+
+  // --- ESTADOS DE CHAMADA E JUSTIFICATIVAS ---
   const [dataFiltro, setDataFiltro] = useState("");
   const [faltasEncontradas, setFaltasEncontradas] = useState([]);
   const [motivos, setMotivos] = useState({});
 
-  // ESTRUTURA FIXA: Apenas os turnos reais. 
+  // --- CONFIGURAÇÃO DA GRADE (Missão: 2 Blocos por Turno) ---
   const [estruturaVisual] = useState([
     { turno: "Manhã", tempos: [1, 2] },
     { turno: "Tarde", tempos: [1, 2] },
@@ -36,7 +41,7 @@ const PainelProfessor = ({ professorId }) => {
   ]);
 
   const [diasVisiveis, setDiasVisiveis] = useState([
-    "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira",
+    "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"
   ]);
 
   useEffect(() => {
@@ -46,14 +51,13 @@ const PainelProfessor = ({ professorId }) => {
         const dados = res.data;
         setMeuHorario(dados);
 
-        // DETEÇÃO AUTOMÁTICA DE COLUNAS: Se houver aula Sábado/Domingo, mostra a coluna.
-        const temSabado = dados.some(a => a.dia_semana === "Sábado");
-        const temDomingo = dados.some(a => a.dia_semana === "Domingo");
+        // DETEÇÃO INTELIGENTE DE COLUNAS: Adiciona Sábado/Domingo apenas se houver dados
+        const temSabado = dados.some(a => h.dia_semana === "Sábado");
+        const temDomingo = dados.some(a => h.dia_semana === "Domingo");
 
         let dias = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira"];
         if (temSabado) dias.push("Sábado");
         if (temDomingo) dias.push("Domingo");
-        
         setDiasVisiveis(dias);
       } catch (err) {
         console.error("Erro ao carregar horários", err);
@@ -62,7 +66,7 @@ const PainelProfessor = ({ professorId }) => {
     if (professorId && !precisaTrocarSenha) carregarHorario();
   }, [professorId, precisaTrocarSenha]);
 
-  // Função de Horários baseada na Missão (PDF CV3)
+  // Horários baseados no PDF Institucional (CV3)
   const getHorarioString = (turno, tempo) => {
     const t = turno.toLowerCase();
     if (t.includes("manhã")) return tempo === 1 ? "07:55-10:40" : "10:45-13:30";
@@ -71,6 +75,7 @@ const PainelProfessor = ({ professorId }) => {
     return "";
   };
 
+  // --- ACÇÕES DO DIÁRIO ---
   const abrirDiario = async (aula) => {
     setLoading(true);
     try {
@@ -86,6 +91,27 @@ const PainelProfessor = ({ professorId }) => {
       setAbaAtiva("faltas");
     } catch (err) {
       alert("Erro ao carregar dados da turma.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const salvarChamada = async () => {
+    const usuarioLogado = JSON.parse(localStorage.getItem("usuario"));
+    setLoading(true);
+    try {
+      const payload = alunos.map((a) => ({
+        alunoId: a.id,
+        disciplinaId: selecao.disciplinaId,
+        horarioId: selecao.horarioId,
+        usuarioId: usuarioLogado.id,
+        status: a.status || "P",
+        data: new Date().toISOString().split("T")[0],
+      }));
+      await api.post("/professor/presencas", { presencas: payload });
+      alert("Chamada registada com sucesso!");
+    } catch (err) {
+      alert("Erro ao salvar: " + (err.response?.data?.erro || "Erro técnico"));
     } finally {
       setLoading(false);
     }
@@ -111,7 +137,7 @@ const PainelProfessor = ({ professorId }) => {
               <span><strong>Turma:</strong> {selecao.turmaNome}</span>
               <span><strong>Disciplina:</strong> {selecao.discNome}</span>
             </div>
-            <button onClick={voltarAoHorario} className="btn-voltar"><FaArrowLeft /> Voltar</button>
+            <button onClick={voltarAoHorario} className="btn-voltar"><FaArrowLeft /> Voltar ao Horário</button>
           </div>
         )}
       </header>
@@ -133,7 +159,7 @@ const PainelProfessor = ({ professorId }) => {
                   <Fragment key={bloco.turno}>
                     <tr className="linha-turno">
                       <td colSpan={diasVisiveis.length + 1} className="turno-divisor">
-                        Turno da {bloco.turno}
+                        Aulas do Turno da {bloco.turno}
                       </td>
                     </tr>
                     {bloco.tempos.map((tempo) => (
@@ -144,7 +170,7 @@ const PainelProfessor = ({ professorId }) => {
                           <small>{getHorarioString(bloco.turno, tempo)}</small>
                         </td>
                         {diasVisiveis.map((dia) => {
-                          // FILTRO DIRETO: Se o dia bater, o tempo bater e o período bater, coloca aqui.
+                          // FILTRO DIRETO: Mapeia a aula para o turno e dia corretos
                           const aula = meuHorario.find((h) => 
                             h.dia_semana === dia && 
                             Number(h.ordem_tempo) === Number(tempo) &&
@@ -175,188 +201,53 @@ const PainelProfessor = ({ professorId }) => {
           </div>
         </div>
       ) : (
-
-        /* ... CONTEÚDO DO DIÁRIO (MANTIDO IGUAL) ... */
         <div className="diario-content card-base">
           <nav className="abas-diario">
-            <button
-              className={abaAtiva === "faltas" ? "active" : ""}
-              onClick={() => setAbaAtiva("faltas")}
-            >
+            <button className={abaAtiva === "faltas" ? "active" : ""} onClick={() => setAbaAtiva("faltas")}>
               <FaUserCheck /> Chamada
             </button>
-            <button
-              className={abaAtiva === "notas" ? "active" : ""}
-              onClick={() => setAbaAtiva("notas")}
-            >
-              <FaGraduationCap /> Pauta de Notas
-            </button>
-            <button
-              className={abaAtiva === "retroativo" ? "active" : ""}
-              onClick={() => setAbaAtiva("retroativo")}
-            >
-              <FaHistory /> Justificar Antigas
+            <button className={abaAtiva === "notas" ? "active" : ""} onClick={() => setAbaAtiva("notas")}>
+              <FaGraduationCap /> Notas
             </button>
           </nav>
 
           {abaAtiva === "faltas" && (
             <div className="chamada-section">
-              <div className="table-responsive">
-                <table className="tabela-alunos">
-                  <thead>
-                    <tr>
-                      <th>Nº</th>
-                      <th>Nome</th>
-                      <th>Presença</th>
+              <table className="tabela-alunos">
+                <thead>
+                  <tr>
+                    <th>Nº</th>
+                    <th>Nome do Estudante</th>
+                    <th>Presença</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {alunos.map((aluno, idx) => (
+                    <tr key={aluno.id}>
+                      <td>{idx + 1}</td>
+                      <td>{aluno.nome}</td>
+                      <td>
+                        <div className="status-selector">
+                          <button className={aluno.status === "P" ? "btn-p active" : "btn-p"} onClick={() => {
+                            const n = [...alunos]; n[idx].status = "P"; setAlunos(n);
+                          }}>P</button>
+                          <button className={aluno.status === "F" ? "btn-f active" : "btn-f"} onClick={() => {
+                            const n = [...alunos]; n[idx].status = "F"; setAlunos(n);
+                          }}>F</button>
+                        </div>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {alunos.map((aluno, idx) => (
-                      <tr key={aluno.id}>
-                        <td>{idx + 1}</td>
-                        <td>{aluno.nome}</td>
-                        <td>
-                          <div className="status-selector">
-                            <button
-                              className={
-                                aluno.status === "P" ? "btn-p active" : "btn-p"
-                              }
-                              onClick={() => {
-                                const n = [...alunos];
-                                n[idx].status = "P";
-                                setAlunos(n);
-                              }}
-                            >
-                              P
-                            </button>
-                            <button
-                              className={
-                                aluno.status === "F" ? "btn-f active" : "btn-f"
-                              }
-                              onClick={() => {
-                                const n = [...alunos];
-                                n[idx].status = "F";
-                                setAlunos(n);
-                              }}
-                            >
-                              F
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <button
-                onClick={salvarChamada}
-                className="btn-save-all"
-                disabled={loading}
-              >
-                <FaCheckCircle /> {loading ? "Salvando..." : "Salvar Chamada"}
+                  ))}
+                </tbody>
+              </table>
+              <button onClick={salvarChamada} className="btn-save-all" disabled={loading}>
+                <FaCheckCircle /> {loading ? "A processar..." : "Gravar Chamada de Hoje"}
               </button>
             </div>
           )}
 
           {abaAtiva === "notas" && (
-            <div className="notas-section">
-              <PainelNotas
-                turmaId={selecao.turmaId}
-                disciplinaId={selecao.disciplinaId}
-              />
-            </div>
-          )}
-
-          {abaAtiva === "retroativo" && (
-            <div className="retroativo-section">
-              <div
-                className="busca-retroativa"
-                style={{
-                  marginBottom: "20px",
-                  display: "flex",
-                  gap: "10px",
-                  alignItems: "flex-end",
-                }}
-              >
-                <div className="input-group" style={{ textAlign: "left" }}>
-                  <label>Data da Falta:</label>
-                  <input
-                    type="date"
-                    value={dataFiltro}
-                    onChange={(e) => setDataFiltro(e.target.value)}
-                    style={{
-                      padding: "8px",
-                      borderRadius: "5px",
-                      border: "1px solid #ccc",
-                    }}
-                  />
-                </div>
-                <button
-                  className="btn-save-all"
-                  onClick={buscarFaltasRetroativas}
-                  disabled={loading}
-                  style={{ marginTop: 0 }}
-                >
-                  <FaSearch /> {loading ? "Buscando..." : "Ver Faltas"}
-                </button>
-              </div>
-
-              <div className="table-responsive">
-                <table className="tabela-alunos">
-                  <thead>
-                    <tr>
-                      <th>Nome do Aluno</th>
-                      <th>Status Atual</th>
-                      <th>Justificativa (Motivo)</th>
-                      <th>Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {faltasEncontradas.length > 0 ? (
-                      faltasEncontradas.map((falta) => (
-                        <tr key={falta.id}>
-                          <td>{falta.aluno?.nome}</td>
-                          <td>
-                            <span style={{ color: "red", fontWeight: "bold" }}>
-                              FALTA
-                            </span>
-                          </td>
-                          <td>
-                            <input
-                              type="text"
-                              placeholder="Ex: Atestado Médico"
-                              value={motivos[falta.id] || ""}
-                              onChange={(e) =>
-                                setMotivos({
-                                  ...motivos,
-                                  [falta.id]: e.target.value,
-                                })
-                              }
-                              style={{ width: "100%", padding: "5px" }}
-                            />
-                          </td>
-                          <td>
-                            <button
-                              onClick={() => handleJustificar(falta)}
-                              className="btn-p active"
-                              style={{ padding: "5px 15px" }}
-                            >
-                              Gravar
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan="4">
-                          Nenhuma falta pendente encontrada para esta data.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <PainelNotas turmaId={selecao.turmaId} disciplinaId={selecao.disciplinaId} />
           )}
         </div>
       )}
