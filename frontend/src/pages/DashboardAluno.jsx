@@ -12,8 +12,9 @@ const DashboardAluno = () => {
   const [loading, setLoading] = useState(true);
 
   // Estados para controlar a exibição da grade
-  const [diasVisiveis, setDiasVisiveis] = useState(['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']);
+  const [diasVisiveis, setDiasVisiveis] = useState(['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira']);
   const [ehSemiPresencial, setEhSemiPresencial] = useState(false);
+  const [turnoEstudante, setTurnoEstudante] = useState("Manhã");
 
   useEffect(() => {
     let montado = true;
@@ -21,7 +22,7 @@ const DashboardAluno = () => {
       try {
         setLoading(true);
         const [perfilRes, avisosRes] = await Promise.all([
-          api.get('/aluno/dashboard'),
+          api.get('/aluno/dashboard'), // Assume que retorna dados da Turma e Horários
           api.get('/aluno/avisos')
         ]);
 
@@ -32,14 +33,14 @@ const DashboardAluno = () => {
             avisos: avisosRes.data
           });
 
+          // Define o turno para os cálculos de horário
+          const turno = perfil?.turma?.turno || "Manhã";
+          setTurnoEstudante(turno);
+
           // --- LÓGICA DE DETEÇÃO DE REGIME ---
           const regime = perfil?.turma?.curso?.regime?.toLowerCase() || "";
-          const horarios = perfil?.turma?.horarios || [];
           
-          // Verifica se é semi pelo nome do curso ou se tem aula ao sábado
-          const temAulaSabado = horarios.some(h => h.dia_semana === "Sábado" || h.dia_semana === "Domingo");
-          
-          if (regime.includes("semi") || temAulaSabado) {
+          if (regime.includes("semi") || regime.includes("sábado")) {
             setEhSemiPresencial(true);
             setDiasVisiveis(['Sábado', 'Domingo']);
           } else {
@@ -57,32 +58,29 @@ const DashboardAluno = () => {
     return () => { montado = false; };
   }, []); 
 
-  // Calcula quantos tempos (linhas) a tabela deve ter
-  const temposDinamicos = (() => {
-    const horarios = dados.perfil?.turma?.horarios || [];
-    if (horarios.length === 0) return [1, 2, 3, 4, 5];
+  // --- MISSÃO: PADRONIZAR PARA EXATAMENTE 2 TEMPOS ---
+  const temposPadrao = [1, 2];
+
+  // Função para mostrar horário exato conforme o PDF e o Turno
+  const getHorarioLabel = (tempo) => {
+    const turno = turnoEstudante.toLowerCase();
     
-    // Se for semi, geralmente são 4 blocos
-    if (ehSemiPresencial) return [1, 2, 3, 4];
-
-    const max = Math.max(...horarios.map(h => h.ordem_tempo), 5);
-    return Array.from({ length: max }, (_, i) => i + 1);
-  })();
-
-  const obterAula = (dia, tempo) => {
-    // Normaliza para comparar "Segunda" com "Segunda-feira" se necessário
-    return dados.perfil?.turma?.horarios?.find(
-      h => h.dia_semana.includes(dia.split('-')[0]) && Number(h.ordem_tempo) === Number(tempo)
-    );
+    if (turno.includes("manhã")) {
+      return tempo === 1 ? "07:55 - 10:40" : "10:45 - 13:30";
+    } 
+    if (turno.includes("tarde")) {
+      return tempo === 1 ? "13:35 - 16:20" : "16:25 - 19:10";
+    }
+    if (turno.includes("noite") || turno.includes("pós")) {
+      return tempo === 1 ? "18:30 - 20:30" : "20:40 - 22:40";
+    }
+    return tempo === 1 ? "07:55 - 10:40" : "10:45 - 13:30";
   };
 
-  // Função auxiliar para mostrar horário bonito no Semi-Presencial
-  const getHorarioLabel = (tempo) => {
-    if (ehSemiPresencial) {
-      const h = ["08:00-10:00", "10:15-12:15", "13:00-15:00", "15:15-17:15"];
-      return h[tempo - 1];
-    }
-    return null; 
+  const obterAula = (dia, tempo) => {
+    return dados.perfil?.turma?.horarios?.find(
+      h => h.dia_semana.trim() === dia.trim() && Number(h.ordem_tempo) === Number(tempo)
+    );
   };
 
   if (loading) return <div className="loader">Carregando painel acadêmico...</div>;
@@ -92,66 +90,62 @@ const DashboardAluno = () => {
       <header className="dash-header">
         <div>
           <h1>Bem-vindo, {dados.perfil?.nome}</h1>
-
           <p className="sub-info">
-            <strong>Número de matricula:</strong> {dados.perfil?.numero_matricula} | 
-            <strong>Curso:</strong> {dados.perfil?.turma?.curso?.nome} | 
-            <strong> Turma:</strong> {dados.perfil?.turma?.nome} |
-            <strong> Regime:</strong> {dados.perfil?.turma?.curso?.regime || "Laboral"}
+            <strong>Matrícula:</strong> {dados.perfil?.numero_matricula} | 
+            <strong> Curso:</strong> {dados.perfil?.turma?.curso?.nome} | 
+            <strong> Turno:</strong> {turnoEstudante}
           </p>
         </div>
         <button className="btn-historico" onClick={() => navigate('/status-matricula')}>
-          <i className="fas fa-history"></i> Ver informações pessoal completa
+           Ver perfil completo
         </button>
       </header>
 
-      <div className="dash-grid">
-        <section className="dash-card avisos" style={{ gridColumn: "1 / -1" }}>
-          <h3><i className="fas fa-bell"></i> Mural de Avisos</h3>
-          <div className="avisos-lista">
-            {dados.avisos.length > 0 ? (
-              dados.avisos.map(aviso => (
-                <div key={aviso.id} className={`aviso-card ${aviso.tipo?.toLowerCase()}`}>
-                  <h4>{aviso.titulo}</h4>
-                  <p>{aviso.conteudo}</p>
-                </div>
-              ))
-            ) : (
-              <p className="vazio">Nenhum aviso no momento.</p>
-            )}
-          </div>
-        </section>
-      </div>
+      {/* Mural de Avisos */}
+      <section className="dash-card avisos">
+        <h3><i className="fas fa-bell"></i> Mural de Avisos</h3>
+        <div className="avisos-lista">
+          {dados.avisos.length > 0 ? (
+            dados.avisos.map(aviso => (
+              <div key={aviso.id} className={`aviso-card ${aviso.prioridade?.toLowerCase()}`}>
+                <h4>{aviso.titulo}</h4>
+                <p>{aviso.conteudo}</p>
+              </div>
+            ))
+          ) : (
+            <p className="vazio">Nenhum aviso para o seu curso ou turma.</p>
+          )}
+        </div>
+      </section>
 
+      {/* Grade de Horários Padronizada */}
       <section className="dash-card horario-semanal">
-        <h3><i className="fas fa-calendar-alt"></i> Grade de Horários</h3>
+        <h3><i className="fas fa-calendar-alt"></i> Horário de Aulas (2 Blocos Diários)</h3>
         <div className="table-responsive">
           <table className="horario-table">
             <thead>
               <tr>
-                <th style={{width: '100px'}}>Tempo</th>
-                {diasVisiveis.map(dia => <th key={dia}>{dia.split('-')[0]}</th>)}
+                <th>Horário</th>
+                {diasVisiveis.map(dia => <th key={dia}>{dia.replace('-feira', '')}</th>)}
               </tr>
             </thead>
             <tbody>
-              {temposDinamicos.map(tempo => (
+              {temposPadrao.map(tempo => (
                 <tr key={`tempo-${tempo}`}>
-                  <td className="tempo-num">
-                    {tempo}º
-                    {ehSemiPresencial && (
-                      <div style={{fontSize: '0.7em', fontWeight: 'normal', color: '#666', marginTop:'2px'}}>
-                        {getHorarioLabel(tempo)}
-                      </div>
-                    )}
+                  <td className="tempo-col">
+                    <div className="tempo-meta">
+                      <strong>Bloco {tempo}</strong>
+                      <span>{getHorarioLabel(tempo)}</span>
+                    </div>
                   </td>
                   {diasVisiveis.map(dia => {
                     const aula = obterAula(dia, tempo);
                     return (
-                      <td key={`${dia}-${tempo}`} className={aula ? 'tem-aula' : 'vazio'}>
+                      <td key={`${dia}-${tempo}`} className={aula ? 'celula-aula' : 'celula-livre'}>
                         {aula ? (
-                          <div className="info-aula">
-                            <span className="materia">{aula.disciplina?.nome}</span>
-                            <span className="horario">{aula.hora_inicio?.slice(0, 5)}</span>
+                          <div className="aula-wrapper">
+                            <span className="disciplina">{aula.disciplina?.nome}</span>
+                            <span className="professor"><i className="fas fa-chalkboard-teacher"></i> {aula.professor?.nome}</span>
                           </div>
                         ) : '-'}
                       </td>
