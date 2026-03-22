@@ -81,7 +81,7 @@ const PainelProfessor = ({ professorId }) => {
             if (prev.find((p) => p.turno === "Semi-Presencial")) return prev;
             return [
               ...prev,
-              { turno: "Semi-Presencial", tempos: [1, 2, 3, 4] }, // Blocos típicos de sábado
+              { turno: "Semi-Presencial", tempos: [1, 2] }, // Blocos típicos de sábado
             ];
           });
         }
@@ -296,17 +296,25 @@ const PainelProfessor = ({ professorId }) => {
                         </td>
                         {diasVisiveis.map((dia) => {
                           const aula = meuHorario.find((h) => {
+                            // 1. Verifica se o Dia e o Bloco (Ordem Tempo) coincidem
                             const matchDiaTempo =
-                              h.dia_semana === dia && h.ordem_tempo === tempo;
+                              h.dia_semana === dia &&
+                              Number(h.ordem_tempo) === Number(tempo);
                             if (!matchDiaTempo) return false;
 
-                            // Se for bloco Sábado/Domingo, aceita qualquer turno (é semi-presencial)
-                            if (bloco.turno === "Sábado/Domingo") {
-                              return dia === "Sábado" || dia === "Domingo";
+                            // 2. Define se é um dia de fim de semana
+                            const ehFimDeSemana =
+                              dia === "Sábado" || dia === "Domingo";
+
+                            // 3. REGRA DE OURO:
+                            // Se estivermos a renderizar o bloco "Semi-Presencial", só aceitamos Sábado/Domingo
+                            if (bloco.turno === "Semi-Presencial") {
+                              return ehFimDeSemana;
                             }
 
-                            // Se for Manhã/Tarde/Noite, o período da aula deve coincidir com o bloco
-                            return h.periodo === bloco.turno;
+                            // Se estivermos a renderizar Manhã, Tarde ou Noite,
+                            // aceitamos se o período bater MAS EXCLUÍMOS se for fim de semana
+                            return h.periodo === bloco.turno && !ehFimDeSemana;
                           });
 
                           return (
@@ -316,15 +324,12 @@ const PainelProfessor = ({ professorId }) => {
                                 aula ? "celula-aula active" : "celula-vazia"
                               }
                               onClick={() => aula && abrirDiario(aula)}
+                              style={{ cursor: aula ? "pointer" : "default" }}
                             >
                               {aula ? (
                                 <div className="aula-item">
-                                  <span className="disciplina-tag">
-                                    {aula.disciplina.nome}
-                                  </span>
-                                  <span className="turma-tag">
-                                    {aula.turma.nome}
-                                  </span>
+                                  <strong>{aula.disciplina.nome}</strong>
+                                  <span>{aula.turma.nome}</span>
                                 </div>
                               ) : (
                                 "-"
