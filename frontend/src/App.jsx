@@ -156,12 +156,12 @@ function App() {
             <NavLink to="/" className="nav-link">
               <FaHome style={iconStyle} /> Início
             </NavLink>
-            {/* <NavLink to="/inscricao" className="nav-link">
+            <NavLink to="/inscricao" className="nav-link">
               <FaUserPlus style={iconStyle} /> Inscrição
             </NavLink>
             <NavLink to="/login" className="nav-link">
               <FaLock style={iconStyle} /> Login
-            </NavLink> */}
+            </NavLink>
           </nav>
         )}
 

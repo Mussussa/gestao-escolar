@@ -23,10 +23,19 @@ module.exports = (sequelize) => {
       alunoId: { type: DataTypes.UUID, allowNull: false },
       configuracaoId: { type: DataTypes.UUID, allowNull: false },
       disciplinaId: { type: DataTypes.UUID, allowNull: false },
+      
+      // 👇👇👇 AQUI ESTAVA A FALTAR A COLUNA "tipo" 👇👇👇
+      tipo: { 
+        type: DataTypes.STRING, 
+        allowNull: false,
+        defaultValue: "TESTE" 
+      },
+      // 👆👆👆 ========================================== 👆👆👆
+
       observacao: { 
-      type: DataTypes.STRING, 
-      allowNull: true // Pode ser vazio para notas normais
-    }
+        type: DataTypes.STRING, 
+        allowNull: true // Pode ser vazio para notas normais
+      }
     },
     
     { 
@@ -37,7 +46,7 @@ module.exports = (sequelize) => {
         {
           unique: true,
           fields: ['alunoId', 'disciplinaId', 'configuracaoId' , 'tipo'],
-          name: 'nota_unica_aluno_disciplina_config' // Nome para o índice no banco
+          name: 'nota_unica_aluno_disciplina_config_tipo' // Nome para o índice no banco
         }
       ]
     }

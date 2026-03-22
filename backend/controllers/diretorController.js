@@ -211,25 +211,27 @@ exports.criarTurma = async (req, res) => {
 exports.deletarProfessor = async (req, res) => {
   try {
     const { id } = req.params;
-
-    // 1. Buscar o professor para saber o nome do arquivo PDF (campo bi)
     const professor = await Professor.findByPk(id);
 
     if (!professor) {
       return res.status(404).json({ erro: "Professor não encontrado." });
     }
 
-    // 2. Apagar o arquivo PDF da pasta se ele existir
-    if (professor.bi) {
-      const caminhoArquivo = path.join(__dirname, '..', 'uploads', 'professor', professor.bi);
-      if (fs.existsSync(caminhoArquivo)) {
-        fs.unlinkSync(caminhoArquivo); // Remove o arquivo físico
+    // --- AJUSTE: Apagar do Supabase Storage ---
+    if (professor.bi && professor.bi.includes("supabase.co")) {
+      // Extrair o caminho do arquivo da URL pública
+      // Ex: de https://.../documentos/professores/bi-joao.pdf extrai professores/bi-joao.pdf
+      const urlPartes = professor.bi.split("documentos/");
+      const caminhoNoStorage = urlPartes[1];
+
+      if (caminhoNoStorage) {
+        await supabase.storage
+          .from("documentos")
+          .remove([caminhoNoStorage]);
       }
     }
 
-    // 3. Deletar do Banco de Dados
     await professor.destroy();
-
     res.json({ mensagem: `Professor ${professor.nome} removido com sucesso!` });
   } catch (e) {
     res.status(400).json({ erro: "Erro ao deletar: " + e.message });
@@ -410,7 +412,9 @@ exports.salvarHorario = async (req, res) => {
         'Segunda-feira', 'Terça-feira', 'Quarta-feira', 
         'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'
       ).required(),
-      ordem_tempo: Joi.number().integer().min(1).max(10).required(),
+      ordem_tempo: Joi.number().integer().min(1).max(2).required().messages({
+        "number.max": "O sistema só permite 2 blocos de aula por dia."
+      }),
       periodo: Joi.string().valid("Manhã", "Tarde", "Noite").required()
     });
 

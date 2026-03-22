@@ -38,9 +38,9 @@ const PainelProfessor = ({ professorId }) => {
 
   // --- CONFIGURAÇÃO DINÂMICA DO HORÁRIO ---
   const [estruturaVisual, setEstruturaVisual] = useState([
-    { turno: "Manhã", tempos: [1, 2, 3, 4, 5, 6] },
-    { turno: "Tarde", tempos: [1, 2, 3, 4, 5, 6] },
-    { turno: "Noite", tempos: [1, 2, 3, 4 , 5 , 6] },
+    { turno: "Manhã", tempos: [1, 2] },
+    { turno: "Tarde", tempos: [1, 2] },
+    { turno: "Noite", tempos: [1, 2] },
   ]);
 
   const [diasVisiveis, setDiasVisiveis] = useState([
@@ -74,7 +74,7 @@ const PainelProfessor = ({ professorId }) => {
             if (prev.find((p) => p.turno === "Semi-Presencial")) return prev;
             return [
               ...prev,
-              { turno: "Semi-Presencial", tempos: [1, 2, 3, 4] }, // Blocos típicos de sábado
+              { turno: "Semi-Presencial", tempos: [1, 2] }, // Blocos típicos de sábado
             ];
           });
         }
@@ -194,19 +194,22 @@ const salvarChamada = async () => {
     }
   };
 
-  const getHorarioString = (turno, tempo) => {
-    const h = {
-      Manhã: [
-        "07:00-07:45", "07:45-08:30", "08:30-09:15", "09:15-10:00", "10:15-11:00", "11:00-11:45",
-      ],
-      Tarde: [
-        "12:30-13:15", "13:15-14:00", "14:00-14:45", "14:45-15:30", "15:45-16:30", "16:30-17:15",
-      ],
-      Noite: ["18:00-18:45", "18:45-19:30", "19:30-20:15", "20:15-21:00"],
-      // Adicionado horário Semi-Presencial
-      "Semi-Presencial": ["08:00-10:00", "10:15-12:15", "13:00-15:00", "15:15-17:15"],
-    };
-    return h[turno]?.[tempo - 1] || "";
+const getHorarioString = (turno, tempo) => {
+    const t = turno.toLowerCase();
+    
+    if (t.includes("manhã")) {
+      return tempo === 1 ? "07:55-10:40" : "10:45-13:30";
+    }
+    if (t.includes("tarde")) {
+      return tempo === 1 ? "13:35-16:20" : "16:25-19:10";
+    }
+    if (t.includes("noite") || t.includes("pós")) {
+      return tempo === 1 ? "18:30-20:30" : "20:40-22:40";
+    }
+    if (t.includes("sábado") || t.includes("semi")) {
+      return tempo === 1 ? "08:00-10:30" : "10:45-13:30";
+    }
+    return "";
   };
 
   if (precisaTrocarSenha) {

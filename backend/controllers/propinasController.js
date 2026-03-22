@@ -1,4 +1,4 @@
-const { Pagamento, Aluno, Curso, Turma ,Sequelize } = require("../models");
+const { Pagamento, Aluno, Curso, Turma ,Sequelize ,sequelize  } = require("../models");
 const { Op } = Sequelize;
 const { gerarReciboOficial } = require("../utils/geradorPdf");
 const Joi = require("joi");
@@ -187,12 +187,12 @@ exports.listarPagamentosMural = async (req, res) => {
 
     const alunos = await Aluno.findAll({
       where: filtroAluno,
-      attributes: ["id", "nome" , "numero_matricula"],
+      attributes: ["id", "nome" , "numero_matricula" , "saldo_credito"],
       include: [
         {
           model: Curso,
           as: "curso",
-          attributes: ["nome"],
+          attributes: ["nome" , "duracao_anos"],
         },
         {
           model: Pagamento,
@@ -210,6 +210,8 @@ exports.listarPagamentosMural = async (req, res) => {
     let listaFormatada = alunos.map((aluno) => {
       const ultimoPagamento = aluno.pagamentos[0] || null;
 
+      const valorExato = aluno.curso?.duracao_anos === 3 ? 2500 : 1000;
+
       return {
         id_aluno: aluno.id,
         nome: aluno.nome,
@@ -218,6 +220,7 @@ exports.listarPagamentosMural = async (req, res) => {
         pagamento: ultimoPagamento,
         mesReferencia: mesParaFiltrar, // Informamos ao front qual mês está sendo exibido
         situacao: ultimoPagamento ? ultimoPagamento.status : "sem_registro",
+        valorEsperado: valorExato,
       };
     });
 
@@ -388,5 +391,133 @@ exports.gerarFaturaAluno = async (req, res) => {
   } catch (error) {
     console.error("Erro ao gerar fatura:", error);
     res.status(500).json({ erro: "Erro interno ao gerar fatura." });
+  }
+};
+
+
+// 5. Registar Adiantamento (Mês a Mês, Apenas Ano Corrente, Valores Exatos)
+exports.registrarAdiantamento = async (req, res) => {
+  // Validação Inicial do Joi
+  const schema = Joi.object({
+    alunoId: Joi.string().uuid().required(),
+    valor: Joi.number().positive().required(),
+    referencia: Joi.string().trim().length(18).required().messages({
+      "string.length": "A referência deve ter exatamente 18 caracteres."
+    })
+  });
+
+  const { error, value } = schema.validate(req.body);
+  if (error) return res.status(400).json({ erro: error.details[0].message });
+
+  const { alunoId, valor, referencia } = value;
+  const t = await sequelize.transaction();
+
+  try {
+    // 1. UNIQUE CHECK: O talão não pode ser repetido
+    const refExiste = await Pagamento.findOne({ where: { referencia } });
+    if (refExiste) {
+      await t.rollback();
+      return res.status(400).json({ erro: "Esta referência bancária já foi utilizada no sistema." });
+    }
+
+    // 2. BUSCAR ALUNO E CURSO (Para saber o preço correto)
+    const aluno = await Aluno.findByPk(alunoId, { 
+      include: [{ model: Curso, as: "curso" }],
+      transaction: t 
+    });
+
+    if (!aluno) {
+      await t.rollback();
+      return res.status(404).json({ erro: "Aluno não encontrado." });
+    }
+
+    if (!aluno.curso) {
+      await t.rollback();
+      return res.status(400).json({ erro: "Este aluno não tem um curso associado." });
+    }
+
+    // --- PERIGO 2 RESOLVIDO: TRAVA DE PREÇO EXATO ---
+    const valorEsperado = aluno.curso.duracao_anos === 3 ? 2500.0 : 1000.0;
+    
+    if (parseFloat(valor) !== valorEsperado) {
+      await t.rollback();
+      return res.status(400).json({ 
+        erro: `Valor inválido! O curso de ${aluno.curso.nome} exige o valor exato de ${valorEsperado} MT.` 
+      });
+    }
+
+    // --- PERIGO 1 RESOLVIDO: BLOQUEAR SE HOUVER DÍVIDAS ---
+    // A pessoa não pode fazer adiantamento se tem meses para trás por pagar
+    const dividaPendente = await Pagamento.findOne({
+      where: { alunoId: aluno.id, status: { [Op.ne]: "pago" } },
+      transaction: t
+    });
+
+    if (dividaPendente) {
+      await t.rollback();
+      return res.status(400).json({ 
+        erro: `O aluno tem o mês de ${dividaPendente.mes} pendente. Por favor, quite as dívidas antigas antes de fazer um adiantamento.` 
+      });
+    }
+
+    // --- PERIGO 3 RESOLVIDO: LIMITE DE UM ANO E CONTROLE DE FÉRIAS ---
+    const anoAtual = new Date().getFullYear();
+    const mesesLectivos = ["Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro"];
+    
+    // Buscar todas as faturas que o aluno já pagou este ano
+    const faturasEsteAno = await Pagamento.findAll({
+      where: { alunoId: aluno.id, ano: anoAtual, status: "pago" },
+      transaction: t
+    });
+
+    // Descobrir qual foi o último mês pago na grelha de meses letivos
+    let ultimoIndicePago = -1;
+    faturasEsteAno.forEach(f => {
+       const idx = mesesLectivos.indexOf(f.mes);
+       if (idx > ultimoIndicePago) ultimoIndicePago = idx;
+    });
+
+    // Se o último índice pago for o último mês do array (Novembro)
+    if (ultimoIndicePago === mesesLectivos.length - 1) {
+       await t.rollback();
+       return res.status(400).json({ erro: "Todas as propinas deste ano letivo já estão pagas!" });
+    }
+
+    // Pega o próximo mês letivo disponível
+    const proximoMes = mesesLectivos[ultimoIndicePago + 1];
+
+    // 6. CRIAR A NOVA FATURA DE ADIANTAMENTO JÁ PAGA
+    const novaFatura = await Pagamento.create({
+      alunoId: aluno.id,
+      mes: proximoMes,
+      ano: anoAtual,
+      valor_original: valorEsperado,
+      valor_atual: valorEsperado,
+      valor_pago: valorEsperado,
+      status: "pago",
+      tipo_mes: "lectivo",
+      data_vencimento: new Date(anoAtual, new Date().getMonth(), 5), // Data figurativa
+      data_confirmacao: new Date(),
+      referencia: referencia
+    }, { transaction: t });
+
+    // 7. GERAR O PDF DO RECIBO ESPECÍFICO DESTE MÊS ADIANTADO
+    novaFatura.aluno = aluno; // Injetamos o aluno para o PDF saber o nome dele
+    const urlRelativaPdf = await gerarReciboOficial(novaFatura.dataValues, aluno);
+
+    // 8. SALVAR O LINK DO PDF
+    await novaFatura.update({ talao_url: urlRelativaPdf }, { transaction: t });
+
+    await t.commit();
+
+    res.status(200).json({ 
+      mensagem: `Adiantamento efetuado! O recibo de ${proximoMes}/${anoAtual} foi gerado com sucesso.`,
+      recibo: urlRelativaPdf 
+    });
+
+  } catch (error) {
+    if (t && !t.finished) await t.rollback();
+    console.error("Erro no adiantamento:", error);
+    res.status(500).json({ erro: "Falha interna ao processar o adiantamento de valores." });
   }
 };

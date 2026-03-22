@@ -65,30 +65,44 @@ exports.salvarNotas = async (req, res) => {
       return res.status(400).json({ erro: "Formato de dados inválido." });
     }
 
-    const promessas = notas.map(nota => {
+    const promessas = notas.map(async (nota) => {
       // TRAVA DE SEGURANÇA: Garante que o valor esteja entre 0 e 100
-      // Math.max(0, ...) garante que não seja negativo
-      // Math.min(..., 100) garante que não passe de 100
       const valorProtegido = Math.min(Math.max(parseFloat(nota.valor) || 0, 0), 100);
+      const tipoAvaliacao = nota.tipo || "TESTE";
 
-      return Nota.upsert({
+      // 1. SUBSTITUIÇÃO DO UPSERT: Primeiro procuramos se a nota já existe
+      const notaExistente = await Nota.findOne({
+        where: {
+          alunoId: nota.alunoId,
+          disciplinaId: nota.disciplinaId,
+          configuracaoId: nota.configuracaoId,
+          tipo: tipoAvaliacao
+        }
+      });
+
+      // 2. Se a nota já existir, atualizamos apenas o valor
+      if (notaExistente) {
+        return notaExistente.update({
+          valor: valorProtegido
+        });
+      } 
+      
+      // 3. Se a nota não existir, criamos uma nova
+      return Nota.create({
         alunoId: nota.alunoId,
         disciplinaId: nota.disciplinaId,
         configuracaoId: nota.configuracaoId,
-        valor: valorProtegido, // Salva o valor já validado
-        tipo: nota.tipo || "TESTE"
+        valor: valorProtegido,
+        tipo: tipoAvaliacao
       });
     });
 
+    // Espera que todas as verificações/atualizações terminem
     await Promise.all(promessas);
 
     res.json({ mensagem: "Notas sincronizadas com sucesso!" });
   } catch (e) {
     console.error("Erro ao salvar notas:", e);
-    // Se o erro for o de Unique Constraint que vimos antes, mandamos uma mensagem amigável
-    if (e.name === 'SequelizeUniqueConstraintError') {
-      return res.status(400).json({ erro: "Já existe uma nota registrada para este aluno nesta avaliação." });
-    }
     res.status(500).json({ erro: "Erro interno ao salvar notas." });
   }
 };

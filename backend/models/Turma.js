@@ -18,7 +18,7 @@ module.exports = (sequelize) => {
       primaryKey: true,
       allowNull: false
     },
-    nome: { type: DataTypes.STRING, allowNull: false },
+    nome: { type: DataTypes.STRING, allowNull: false }, // Removi o unique daqui
     turno: {
       type: DataTypes.ENUM('Manhã', 'Tarde', 'Noite'),
       allowNull: true,
@@ -29,7 +29,7 @@ module.exports = (sequelize) => {
       allowNull: true,
       defaultValue: new Date().getFullYear()
     },
-    vagas:{ type: DataTypes.INTEGER, allowNull: true, defaultValue: 30 },
+    vagas: { type: DataTypes.INTEGER, allowNull: true, defaultValue: 30 },
     cursoId: { type: DataTypes.UUID, allowNull: true },
     professorId: { type: DataTypes.UUID, allowNull: true },
     configuracaoId: { type: DataTypes.UUID, allowNull: true },
@@ -37,7 +37,15 @@ module.exports = (sequelize) => {
   }, {
     sequelize,
     modelName: 'Turma',
-    tableName: 'Turmas'
+    tableName: 'Turmas',
+    // --- ESTA É A MELHOR PROTEÇÃO CONTRA DUPLICAÇÃO ---
+    indexes: [
+      {
+        unique: true,
+        fields: ['nome', 'cursoId', 'ano_lectivo'],
+        name: 'turma_unica_por_curso_ano'
+      }
+    ]
   });
 
   return Turma;
