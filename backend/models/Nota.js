@@ -46,7 +46,7 @@ module.exports = (sequelize) => {
         {
           unique: true,
           fields: ['alunoId', 'disciplinaId', 'configuracaoId' , 'tipo'],
-          name: 'nota_unica_aluno_disciplina_config' // Nome para o índice no banco
+          name: 'nota_unica_aluno_disciplina_config_tipo' // Nome para o índice no banco
         }
       ]
     }
