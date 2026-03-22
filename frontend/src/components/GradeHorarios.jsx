@@ -201,7 +201,7 @@ const GradeHorarios = ({ turmas, professores }) => {
             </div>
             
             <label>Disciplina do Curso:</label>
-            <select value={dadosSlot.disciplinaId} onChange={(e) => setDadosSlot({ ...dadosSlot, disciplinaId: e.target.value })}>
+            <select value={dadosSlot.disciplinaId} required onChange={(e) => setDadosSlot({ ...dadosSlot, disciplinaId: e.target.value })}>
               <option value="">Selecione a Disciplina...</option>
               {disciplinasDoCurso.map((d) => (
                 <option key={d.id} value={d.id}>{d.nome} (Uso: {getAulasAlocadas(d.id)}/{d.carga_horaria}h)</option>
@@ -209,7 +209,7 @@ const GradeHorarios = ({ turmas, professores }) => {
             </select>
 
             <label>Professor Responsável:</label>
-            <select value={dadosSlot.professorId} onChange={(e) => setDadosSlot({ ...dadosSlot, professorId: e.target.value })}>
+            <select value={dadosSlot.professorId} required onChange={(e) => setDadosSlot({ ...dadosSlot, professorId: e.target.value })}>
               <option value="">Selecione o Professor...</option>
               {professores?.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
             </select>

@@ -74,7 +74,7 @@ const PainelProfessor = ({ professorId }) => {
             if (prev.find((p) => p.turno === "Semi-Presencial")) return prev;
             return [
               ...prev,
-              { turno: "Semi-Presencial", tempos: [1, 2, 3, 4] }, // Blocos típicos de sábado
+              { turno: "Semi-Presencial", tempos: [1, 2] }, // Blocos típicos de sábado
             ];
           });
         }
