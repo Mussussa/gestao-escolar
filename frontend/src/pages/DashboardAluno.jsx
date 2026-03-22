@@ -134,7 +134,7 @@ const DashboardAluno = () => {
                 <tr key={`tempo-${tempo}`}>
                   <td className="tempo-col">
                     <div className="tempo-meta">
-                      <strong>Bloco {tempo}</strong>
+                      <strong>Bloco {tempo}</strong> <br />
                       <span>{getHorarioLabel(tempo)}</span>
                     </div>
                   </td>

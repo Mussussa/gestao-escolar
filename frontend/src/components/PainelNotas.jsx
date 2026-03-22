@@ -117,7 +117,7 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
     }
   };
 
-const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
+  const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
     if (valor === "") return;
     let notaNum = parseFloat(valor);
     if (isNaN(notaNum) || notaNum > 100 || notaNum < 0) {
@@ -127,9 +127,17 @@ const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
 
     try {
       const payload = {
-        notas: [{ alunoId, disciplinaId, configuracaoId: configId, valor: notaNum, tipo }]
+        notas: [
+          {
+            alunoId,
+            disciplinaId,
+            configuracaoId: configId,
+            valor: notaNum,
+            tipo,
+          },
+        ],
       };
-      
+
       await api.post("/professor/notas", payload);
       carregarDados(); // A forma mais segura de atualizar a tela com reavaliações é recarregar os dados do backend
     } catch (err) {
@@ -232,33 +240,62 @@ const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
       )}
 
       <div className="bg-white rounded-xl shadow-lg overflow-x-auto border border-gray-200">
-        <table className="w-full text-sm text-left">
+        <table
+          className="w-full text-sm text-left"
+          style={{ borderCollapse: "collapse" }}
+        >
           <thead>
             <tr className="bg-gray-800 text-white">
-              <th className="p-4">Estudante / Frequência</th>
+              <th
+                rowSpan="2"
+                className="p-4 border-r border-gray-700 align-middle"
+              >
+                Estudante / Frequência
+              </th>
+
+              {/* Cabeçalho dos Testes */}
               {configuracoes.map((c) => (
                 <th
-                  key={c.id}
-                  className="p-4 text-center border-l border-gray-700"
+                  key={`header-${c.id}`}
+                  colSpan="3"
+                  className="p-2 text-center border-r border-gray-700"
                 >
-                  {c.nome} <br />
-                  <span className="text-[10px] text-blue-300">{c.peso}%</span>
+                  {c.nome} <span className="text-blue-300">({c.peso}%)</span>
                 </th>
               ))}
-              <th className="p-4 bg-blue-900 text-center border-l border-gray-700">
+
+              <th
+                rowSpan="2"
+                className="p-4 bg-blue-900 text-center border-l border-gray-700 align-middle"
+              >
                 Média Final (%)
               </th>
-              <th className="p-4 bg-yellow-600 text-center text-white border-l border-gray-700">
-                1ª Reav.
-              </th>
-              <th className="p-4 bg-orange-700 text-center text-white border-l border-gray-700">
-                2ª Reav.
-              </th>
-              <th className="p-4 bg-gray-900 text-center border-l border-gray-700">
+              <th
+                rowSpan="2"
+                className="p-4 bg-gray-900 text-center border-l border-gray-700 align-middle"
+              >
                 Resultado
               </th>
             </tr>
+
+            {/* Sub-cabeçalho com as colunas Nota, R1, R2 de CADA teste */}
+            <tr className="bg-gray-700 text-white text-xs">
+              {configuracoes.map((c) => (
+                <React.Fragment key={`subheader-${c.id}`}>
+                  <th className="p-2 text-center border-r border-gray-600">
+                    Nota
+                  </th>
+                  <th className="p-2 text-center text-yellow-300 border-r border-gray-600">
+                    R1
+                  </th>
+                  <th className="p-2 text-center text-orange-300 border-r border-gray-600">
+                    R2
+                  </th>
+                </React.Fragment>
+              ))}
+            </tr>
           </thead>
+
           <tbody>
             {alunos.map((aluno) => {
               const freqBaixa = Number(aluno.percPresenca) < 80;
@@ -267,64 +304,88 @@ const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
                   key={aluno.id}
                   className={`border-b hover:bg-blue-50 ${freqBaixa ? "bg-red-50" : ""}`}
                 >
-                  <td className="p-4">
+                  <td className="p-4 border-r">
                     <div className="font-bold text-gray-700">{aluno.nome}</div>
                     <div
                       className={`text-[10px] font-bold ${freqBaixa ? "text-red-600" : "text-green-600"}`}
                     >
                       Frequência: {aluno.percPresenca || 0}%
                     </div>
-                    
                   </td>
 
-                  {configuracoes.map((conf) => (
-                    <td key={conf.id} className="p-4 text-center border-l">
-                      <input
-                        type="number"
-                        placeholder="0-100"
-                        className="w-16 border rounded p-1.5 text-center"
-                        defaultValue={
-                          aluno.notas?.find((n) => n.configuracaoId === conf.id)
-                            ?.valor || ""
-                        }
-                        onBlur={(e) =>
-                          handleSalvarNota(aluno.id, conf.id, e.target.value)
-                        }
-                      />
-                    </td>
-                  ))}
+                  {/* Loop para renderizar as 3 colunas (Nota, R1, R2) de cada Teste */}
+                  {configuracoes.map((conf) => {
+                    const detalhes = aluno.detalhesTestes?.[conf.id] || {};
+
+                    return (
+                      <React.Fragment key={`inputs-${aluno.id}-${conf.id}`}>
+                        {/* NOTA NORMAL */}
+                        <td className="p-2 text-center border-r">
+                          <input
+                            type="number"
+                            placeholder="-"
+                            className="w-14 border rounded p-1 text-center text-sm"
+                            defaultValue={detalhes.normal ?? ""}
+                            onBlur={(e) =>
+                              handleSalvarNota(
+                                aluno.id,
+                                conf.id,
+                                e.target.value,
+                                "TESTE",
+                              )
+                            }
+                          />
+                        </td>
+
+                        {/* R1 (Só habilita se precisou da R1 ou se já tem nota de R1) */}
+                        <td className="p-2 text-center border-r bg-yellow-50">
+                          {detalhes.precisaR1 || detalhes.r1 !== null ? (
+                            <input
+                              type="number"
+                              placeholder="R1"
+                              className="w-14 border border-yellow-400 rounded p-1 text-center text-sm text-yellow-800"
+                              defaultValue={detalhes.r1 ?? ""}
+                              onBlur={(e) =>
+                                handleSalvarNota(
+                                  aluno.id,
+                                  conf.id,
+                                  e.target.value,
+                                  "REAVALIACAO_1",
+                                )
+                              }
+                            />
+                          ) : (
+                            <span className="text-gray-300">-</span>
+                          )}
+                        </td>
+
+                        {/* R2 (Só habilita se falhou na R1 ou se já tem nota de R2) */}
+                        <td className="p-2 text-center border-r bg-orange-50">
+                          {detalhes.precisaR2 || detalhes.r2 !== null ? (
+                            <input
+                              type="number"
+                              placeholder="R2"
+                              className="w-14 border border-orange-400 rounded p-1 text-center text-sm text-orange-800"
+                              defaultValue={detalhes.r2 ?? ""}
+                              onBlur={(e) =>
+                                handleSalvarNota(
+                                  aluno.id,
+                                  conf.id,
+                                  e.target.value,
+                                  "REAVALIACAO_2",
+                                )
+                              }
+                            />
+                          ) : (
+                            <span className="text-gray-300">-</span>
+                          )}
+                        </td>
+                      </React.Fragment>
+                    );
+                  })}
 
                   <td className="p-4 text-center font-black bg-blue-50 text-blue-900 border-l">
                     {aluno.mf ? `${aluno.mf}%` : "0%"}
-                  </td>
-                  {/* --- 1ª REAVALIAÇÃO --- */}
-                  <td className="p-4 text-center border-l bg-yellow-50">
-                    {aluno.precisaReavaliacao ? (
-                      <input
-                        type="number"
-                        placeholder="Nota"
-                        className="w-16 border border-yellow-400 rounded p-1.5 text-center"
-                        defaultValue={aluno.notas?.find(n => n.tipo === "REAVALIACAO_1")?.valor || ""}
-                        onBlur={(e) => handleSalvarNota(aluno.id, configuracoes[0]?.id, e.target.value, "REAVALIACAO_1")}
-                      />
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
-                  </td>
-
-                  {/* --- 2ª REAVALIAÇÃO --- */}
-                  <td className="p-4 text-center border-l bg-orange-50">
-                    {(aluno.precisaReavaliacao && aluno.notas?.find(n => n.tipo === "REAVALIACAO_1")?.valor < 80) ? (
-                      <input
-                        type="number"
-                        placeholder="Nota"
-                        className="w-16 border border-orange-400 rounded p-1.5 text-center"
-                        defaultValue={aluno.notas?.find(n => n.tipo === "REAVALIACAO_2")?.valor || ""}
-                        onBlur={(e) => handleSalvarNota(aluno.id, configuracoes[0]?.id, e.target.value, "REAVALIACAO_2")}
-                      />
-                    ) : (
-                      <span className="text-gray-400">-</span>
-                    )}
                   </td>
 
                   <td
