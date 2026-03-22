@@ -23,10 +23,19 @@ module.exports = (sequelize) => {
       alunoId: { type: DataTypes.UUID, allowNull: false },
       configuracaoId: { type: DataTypes.UUID, allowNull: false },
       disciplinaId: { type: DataTypes.UUID, allowNull: false },
+      
+      // 👇👇👇 AQUI ESTAVA A FALTAR A COLUNA "tipo" 👇👇👇
+      tipo: { 
+        type: DataTypes.STRING, 
+        allowNull: false,
+        defaultValue: "TESTE" 
+      },
+      // 👆👆👆 ========================================== 👆👆👆
+
       observacao: { 
-      type: DataTypes.STRING, 
-      allowNull: true // Pode ser vazio para notas normais
-    }
+        type: DataTypes.STRING, 
+        allowNull: true // Pode ser vazio para notas normais
+      }
     },
     
     { 
