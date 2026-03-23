@@ -89,7 +89,8 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
   const salvarConfiguracao = async () => {
     if (!disciplinaId) return alert("ID da disciplina não encontrado.");
     const soma = tempConfig.reduce((acc, curr) => acc + Number(curr.peso), 0);
-    if (soma !== 100) return alert("A soma dos pesos deve ser exatamente 100%!");
+    if (soma !== 100)
+      return alert("A soma dos pesos deve ser exatamente 100%!");
 
     try {
       const payload = {
@@ -135,7 +136,8 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
     }
   };
 
-  if (carregando) return <div className="loading-mensagem">Carregando Pauta...</div>;
+  if (carregando)
+    return <div className="loading-mensagem">Carregando Pauta...</div>;
 
   return (
     <div className="painel-container">
@@ -180,7 +182,9 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                 />
                 <span className="percent-icon">%</span>
                 <button
-                  onClick={() => setTempConfig(tempConfig.filter((_, i) => i !== index))}
+                  onClick={() =>
+                    setTempConfig(tempConfig.filter((_, i) => i !== index))
+                  }
                   className="btn-remover"
                 >
                   ✕
@@ -189,7 +193,12 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
             ))}
           </div>
           <div className="acoes-configuracao">
-            <button onClick={() => setTempConfig([...tempConfig, { nome: "", peso: 0 }])} className="btn-secundario">
+            <button
+              onClick={() =>
+                setTempConfig([...tempConfig, { nome: "", peso: 0 }])
+              }
+              className="btn-secundario"
+            >
               + Adicionar Teste
             </button>
             <button onClick={salvarConfiguracao} className="btn-sucesso">
@@ -207,16 +216,27 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
         <table className="tabela-notas">
           <thead>
             <tr className="tr-header">
-              <th rowSpan="2" className="sticky-col th-aluno">Estudante / Frequência</th>
+              <th rowSpan="2" className="sticky-col th-aluno">
+                Estudante / Frequência
+              </th>
 
               {configuracoes.map((c) => (
-                <th key={`header-${c.id}`} colSpan="3" className="th-teste">
+                <th
+                  key={`header-${c.id}`}
+                  colSpan="3"
+                  className="th-teste"
+                  style={{ color: "black" }}
+                >
                   {c.nome} <span>({c.peso}%)</span>
                 </th>
               ))}
 
-              <th rowSpan="2" className="th-mf">Média Final (%)</th>
-              <th rowSpan="2" className="th-resultado">Resultado</th>
+              <th rowSpan="2" className="th-mf">
+                Média Final (%)
+              </th>
+              <th rowSpan="2" className="th-resultado">
+                Resultado
+              </th>
             </tr>
 
             <tr className="tr-subheader">
@@ -234,10 +254,19 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
             {alunos.map((aluno) => {
               const freqBaixa = Number(aluno.percPresenca) < 80;
               return (
-                <tr key={aluno.id} className={freqBaixa ? "linha-perigo" : "linha-normal"}>
-                  <td className={`sticky-col td-aluno ${freqBaixa ? "bg-perigo" : "bg-normal"}`}>
-                    <div className="aluno-nome" title={aluno.nome}>{aluno.nome}</div>
-                    <div className={`aluno-freq ${freqBaixa ? "text-red" : "text-green"}`}>
+                <tr
+                  key={aluno.id}
+                  className={freqBaixa ? "linha-perigo" : "linha-normal"}
+                >
+                  <td
+                    className={`sticky-col td-aluno ${freqBaixa ? "bg-perigo" : "bg-normal"}`}
+                  >
+                    <div className="aluno-nome" title={aluno.nome}>
+                      {aluno.nome}
+                    </div>
+                    <div
+                      className={`aluno-freq ${freqBaixa ? "text-red" : "text-green"}`}
+                    >
                       Frequência: {aluno.percPresenca || 0}%
                     </div>
                   </td>
@@ -253,7 +282,14 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                             placeholder="-"
                             className="input-tabela"
                             defaultValue={detalhes.normal ?? ""}
-                            onBlur={(e) => handleSalvarNota(aluno.id, conf.id, e.target.value, "TESTE")}
+                            onBlur={(e) =>
+                              handleSalvarNota(
+                                aluno.id,
+                                conf.id,
+                                e.target.value,
+                                "TESTE",
+                              )
+                            }
                           />
                         </td>
 
@@ -264,7 +300,14 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                               placeholder="R1"
                               className="input-tabela input-r1"
                               defaultValue={detalhes.r1 ?? ""}
-                              onBlur={(e) => handleSalvarNota(aluno.id, conf.id, e.target.value, "REAVALIACAO_1")}
+                              onBlur={(e) =>
+                                handleSalvarNota(
+                                  aluno.id,
+                                  conf.id,
+                                  e.target.value,
+                                  "REAVALIACAO_1",
+                                )
+                              }
                             />
                           ) : (
                             <span className="traco">-</span>
@@ -278,7 +321,14 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                               placeholder="R2"
                               className="input-tabela input-r2"
                               defaultValue={detalhes.r2 ?? ""}
-                              onBlur={(e) => handleSalvarNota(aluno.id, conf.id, e.target.value, "REAVALIACAO_2")}
+                              onBlur={(e) =>
+                                handleSalvarNota(
+                                  aluno.id,
+                                  conf.id,
+                                  e.target.value,
+                                  "REAVALIACAO_2",
+                                )
+                              }
                             />
                           ) : (
                             <span className="traco">-</span>
@@ -289,11 +339,13 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
                   })}
 
                   <td className="td-mf">
-                    {aluno.mf ? `${aluno.mf}%` : "0%"}
+                    {aluno.mf === "-" ? "-" : `${aluno.mf}%`}
                   </td>
 
                   <td className="td-resultado">
-                    <span className={`badge ${aluno.statusFinal?.includes("Alcançou") ? "badge-sucesso" : "badge-falha"}`}>
+                    <span
+                      className={`badge ${aluno.statusFinal?.includes("Alcançou") ? "badge-sucesso" : "badge-falha"}`}
+                    >
                       {aluno.statusFinal || "Pendente"}
                     </span>
                   </td>

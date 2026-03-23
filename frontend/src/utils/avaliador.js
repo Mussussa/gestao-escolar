@@ -1,3 +1,4 @@
+// utils/avaliador.js
 export const calcularStatusAluno = (
   notas = [], 
   configuracoes = [], 
@@ -41,7 +42,7 @@ export const calcularStatusAluno = (
     let precisaR1 = false;
     let precisaR2 = false;
 
-    // Lógica de Reprovação por Teste
+    // Lógica de Reprovação por Teste (Só passa se conseguir 80% ou mais na nota normal, r1 ou r2)
     if (normalVal !== null && normalVal < 80) {
       if (r1Val === null) {
         precisaR1 = true;
@@ -56,6 +57,7 @@ export const calcularStatusAluno = (
       }
     }
 
+    // A soma ponderada continua a ser calculada em pano de fundo
     somaPonderada += (melhorNota * (Number(conf.peso) / 100));
 
     detalhesTestes[conf.id] = {
@@ -72,26 +74,31 @@ export const calcularStatusAluno = (
 
   // Definir Status Final Global
   if (reprovadoPorFaltas) {
-    situacao = "Excluído (Faltas)";
+    situacao = "Não alcançou (Faltas)";
     statusFinal = `Não alcançou (Faltas ${100 - percPresenca.toFixed(0)}%)`;
   } else if (testesPendentes > 0) {
     situacao = "Pendente";
-    statusFinal = `Pendente (${mf.toFixed(0)}%)`;
+    statusFinal = "Pendente"; // Removido o MF parcial, só mostra Pendente
   } else if (falhouDefinitivo) {
     situacao = "Permanente";
     statusFinal = "Permanente (Reprovou R2)";
   } else if (situacao === "Não alcançou") {
-    statusFinal = `Não alcançou (Falta Reavaliação)`;
+    statusFinal = "Não alcançou (Falta Reavaliação)";
   } else {
     situacao = "Alcançou";
-    statusFinal = `Alcançou (${mf.toFixed(0)}%)`;
+    statusFinal = `Alcançou`; // Opcional: Pode manter "Alcançou (XX%)" ou só "Alcançou"
   }
 
+  // 👇 A MUDANÇA PRINCIPAL AQUI:
+  // Se a situação final for Alcançou, envia a MF. 
+  // Caso contrário, envia null ou 0, para a tabela não mostrar nada.
+  const mfParaExibir = (situacao === "Alcançou") ? mf.toFixed(0) : "-";
+
   return { 
-    mf: mf.toFixed(0), 
+    mf: mfParaExibir, 
     situacao, 
     statusFinal, 
     percPresenca: percPresenca.toFixed(0),
-    detalhesTestes // Passamos isto para o UI renderizar corretamente as caixas
+    detalhesTestes 
   };
 };
