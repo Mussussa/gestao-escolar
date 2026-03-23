@@ -21,6 +21,7 @@
   margin-bottom: 20px;
   flex-wrap: wrap;
   gap: 15px;
+  color: #0f172a;
 }
 
 .titulos h1 {
@@ -165,7 +166,7 @@ button {
 .bg-r2 { background-color: #fff7ed; }
 .input-r2 { border-color: #fb923c; color: #c2410c; }
 
-.traco { color: #cbd5e1; }
+.traco { color: #738fb1; }
 
 .td-mf { background-color: #eff6ff; color: #1e3a8a; font-weight: 900; text-align: center; }
 .td-resultado { text-align: center; }
