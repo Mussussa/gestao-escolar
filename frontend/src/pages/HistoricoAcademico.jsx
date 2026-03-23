@@ -4,7 +4,7 @@ import "../styler/dashboard.css";
 
 const HistoricoAcademico = () => {
   const [dados, setDados] = useState({ notas: [], faltas: [] });
-  const [vocacional, setVocacional] = useState("4");
+  const [vocacional, setVocacional] = useState("3");
   const [loading, setLoading] = useState(false);
 
   const niveisVocacionais = [
