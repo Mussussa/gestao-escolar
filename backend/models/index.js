@@ -16,7 +16,8 @@ const models = {
   Aviso: require('./Aviso')(sequelize, DataTypes),
   Pagamento: require('./Pagamento')(sequelize, DataTypes), // <--- Agora vai funcionar!
   ConfiguracaoAvaliacao:  require('./ConfiguracaoAvaliacao')(sequelize , DataTypes),
-  LogFaturamento: require('./LogFaturamento')(sequelize, DataTypes)
+  LogFaturamento: require('./LogFaturamento')(sequelize, DataTypes),
+  LogFaturamento: require('./ResultadoFinal')(sequelize, DataTypes)
 }; 
 
 // 2. O LOOP QUE ATIVA AS RELAÇÕES

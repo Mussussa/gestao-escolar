@@ -1,4 +1,4 @@
-const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Op} = require("../models");
+const { Horario, Turma, Aluno, Nota, Presenca, Disciplina , Usuario , ConfiguracaoAvaliacao ,Curso , Op , ResultadoFinal} = require("../models");
 
 const { calcularResultadoFinal } = require("../utils/regrasAvaliacao");
 const Joi = require("joi");
@@ -103,7 +103,7 @@ exports.salvarNotas = async (req, res) => {
     // --- PARTE 2: GUARDAR O RESULTADO FINAL NA NOVA TABELA ---
     if (resultadoFinal) {
       // Importamos a nova tabela dinamicamente (caso não esteja no topo do ficheiro)
-      const { ResultadoFinal } = require("../models"); 
+      
 
       const resultadoExistente = await ResultadoFinal.findOne({
         where: {
