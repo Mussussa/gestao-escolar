@@ -109,13 +109,33 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
     }
   };
 
-  const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
+const handleSalvarNota = async (alunoId, configId, valor, tipo = "TESTE") => {
     if (valor === "") return;
     let notaNum = parseFloat(valor);
     if (isNaN(notaNum) || notaNum > 100 || notaNum < 0) {
       alert("A nota deve estar entre 0 e 100%");
       return;
     }
+
+    // 1. Procurar o aluno atual e simular as novas notas
+    const alunoAtual = alunos.find((a) => a.id === alunoId);
+    let notasSimuladas = [...(alunoAtual.notas || [])];
+    
+    // Atualizar ou inserir a nova nota na simulação
+    const indexNota = notasSimuladas.findIndex(n => n.configuracaoId === configId && n.tipo === tipo);
+    if (indexNota >= 0) {
+      notasSimuladas[indexNota].valor = notaNum;
+    } else {
+      notasSimuladas.push({ configuracaoId: configId, valor: notaNum, tipo });
+    }
+
+    // 2. Recalcular o resultado final na hora com o avaliador.js
+    const calculoNovo = calcularStatusAluno(
+      notasSimuladas,
+      configuracoes,
+      alunoAtual.totalPresencas || 0,
+      alunoAtual.aulas_planejadas || 30
+    );
 
     try {
       const payload = {
@@ -128,7 +148,16 @@ const PainelNotas = ({ turmaId, disciplinaId }) => {
             tipo,
           },
         ],
+        // 3. Adicionar o Resultado Final no payload para o Backend guardar
+        resultadoFinal: {
+          alunoId,
+          disciplinaId,
+          mediaFinal: calculoNovo.mf === "-" ? null : Number(calculoNovo.mf),
+          situacao: calculoNovo.situacao,
+          statusFinal: calculoNovo.statusFinal
+        }
       };
+
       await api.post("/professor/notas", payload);
       carregarDados();
     } catch (err) {

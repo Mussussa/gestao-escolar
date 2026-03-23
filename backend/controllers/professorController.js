@@ -57,20 +57,23 @@ exports.getAlunosPorTurma = async (req, res) => {
   }
 };
 
+// ATENÇÃO: Se não tiver o 'ResultadoFinal' importado no topo do ficheiro, 
+// o require("../models") dentro do bloco abaixo resolve isso.
+
 exports.salvarNotas = async (req, res) => {
   try {
-    const { notas } = req.body; 
+    // 1. Recebemos as notas e o resultado final vindos do Frontend
+    const { notas, resultadoFinal } = req.body; 
 
     if (!Array.isArray(notas)) {
       return res.status(400).json({ erro: "Formato de dados inválido." });
     }
 
-    const promessas = notas.map(async (nota) => {
-      // TRAVA DE SEGURANÇA: Garante que o valor esteja entre 0 e 100
+    // --- PARTE 1: GUARDAR AS NOTAS (Exatamente como você já tinha) ---
+    const promessasNotas = notas.map(async (nota) => {
       const valorProtegido = Math.min(Math.max(parseFloat(nota.valor) || 0, 0), 100);
       const tipoAvaliacao = nota.tipo || "TESTE";
 
-      // 1. SUBSTITUIÇÃO DO UPSERT: Primeiro procuramos se a nota já existe
       const notaExistente = await Nota.findOne({
         where: {
           alunoId: nota.alunoId,
@@ -80,14 +83,10 @@ exports.salvarNotas = async (req, res) => {
         }
       });
 
-      // 2. Se a nota já existir, atualizamos apenas o valor
       if (notaExistente) {
-        return notaExistente.update({
-          valor: valorProtegido
-        });
+        return notaExistente.update({ valor: valorProtegido });
       } 
       
-      // 3. Se a nota não existir, criamos uma nova
       return Nota.create({
         alunoId: nota.alunoId,
         disciplinaId: nota.disciplinaId,
@@ -97,13 +96,46 @@ exports.salvarNotas = async (req, res) => {
       });
     });
 
-    // Espera que todas as verificações/atualizações terminem
-    await Promise.all(promessas);
+    // Espera que todas as notas sejam guardadas primeiro
+    await Promise.all(promessasNotas);
 
-    res.json({ mensagem: "Notas sincronizadas com sucesso!" });
+
+    // --- PARTE 2: GUARDAR O RESULTADO FINAL NA NOVA TABELA ---
+    if (resultadoFinal) {
+      // Importamos a nova tabela dinamicamente (caso não esteja no topo do ficheiro)
+      const { ResultadoFinal } = require("../models"); 
+
+      const resultadoExistente = await ResultadoFinal.findOne({
+        where: {
+          alunoId: resultadoFinal.alunoId,
+          disciplinaId: resultadoFinal.disciplinaId
+        }
+      });
+
+      if (resultadoExistente) {
+        // Se o aluno já tiver um registo lá, atualizamos a média e o status
+        await resultadoExistente.update({
+          mediaFinal: resultadoFinal.mediaFinal,
+          situacao: resultadoFinal.situacao,
+          statusFinal: resultadoFinal.statusFinal
+        });
+      } else {
+        // Se for a primeira vez que tem nota na disciplina, criamos o registo
+        await ResultadoFinal.create({
+          alunoId: resultadoFinal.alunoId,
+          disciplinaId: resultadoFinal.disciplinaId,
+          mediaFinal: resultadoFinal.mediaFinal,
+          situacao: resultadoFinal.situacao,
+          statusFinal: resultadoFinal.statusFinal
+        });
+      }
+    }
+
+    res.json({ mensagem: "Notas e Resultado Final guardados com sucesso!" });
+
   } catch (e) {
     console.error("Erro ao salvar notas:", e);
-    res.status(500).json({ erro: "Erro interno ao salvar notas." });
+    res.status(500).json({ erro: "Erro interno ao salvar notas e resultado." });
   }
 };
 

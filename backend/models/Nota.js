@@ -31,12 +31,13 @@ module.exports = (sequelize) => {
         defaultValue: "TESTE" 
       },
       // 👆👆👆 ========================================== 👆👆👆
-
+      
       observacao: { 
         type: DataTypes.STRING, 
         allowNull: true // Pode ser vazio para notas normais
       }
     },
+    
     
     { 
       sequelize, 
