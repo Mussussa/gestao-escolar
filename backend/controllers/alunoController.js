@@ -10,6 +10,7 @@ const {
   Aviso,
   Pagamento,
   ConfiguracaoAvaliacao,
+  ResultadoFinal,
   Sequelize,
 } = require("../models");
 
@@ -104,8 +105,8 @@ const calcularMediaFinal = (notas, exame, rec) => {
 
 exports.obterNotasAlunoConsolidado = async (req, res) => {
   try {
-    const { vocacional } = req.query; // Filtro: CV3, CV4 ou CV5
-    const usuarioId = req.usuarioId; // ID do token
+    const { vocacional } = req.query; 
+    const usuarioId = req.usuarioId; 
 
     // 1. Buscar ID do Aluno
     const aluno = await Aluno.findOne({ where: { usuarioId } });
@@ -127,13 +128,13 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
           },
         ],
       }),
-      // Pegamos também a tabela nova para ter a MF e o Status oficiais
+      // AQUI ESTAVA A DAR ERRO PORQUE ResultadoFinal NÃO ESTAVA IMPORTADO NO TOPO
       ResultadoFinal.findAll({
         where: { alunoId: aluno.id },
       })
     ]);
 
-    // 3. Agrupar Notas por Disciplina e por Teste (Para o aluno saber o que é o quê)
+    // 3. Agrupar Notas por Disciplina e por Teste 
     const disciplinasMap = {};
 
     notas.forEach((n) => {
@@ -144,13 +145,12 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
         disciplinasMap[dId] = {
           id: dId,
           nome: n.disciplina.nome,
-          avaliacoes: {} // Agrupar por ID da configuração (Teste 1, Teste 2, etc.)
+          avaliacoes: {} 
         };
       }
 
       const configId = n.configuracaoId;
       
-      // Cria o bloco para esse teste específico, se ainda não existir
       if (!disciplinasMap[dId].avaliacoes[configId]) {
         disciplinasMap[dId].avaliacoes[configId] = {
           nome: n.ConfiguracaoAvaliacao?.nome || "Avaliação",
@@ -160,7 +160,6 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
         };
       }
 
-      // Preenche a nota no lugar certo (Teste Normal, R1 ou R2)
       const tipo = n.tipo || "TESTE";
       if (tipo === "TESTE") {
         disciplinasMap[dId].avaliacoes[configId].normal = `${n.valor}%`;
@@ -171,12 +170,10 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
       }
     });
 
-    // 4. Formatar os dados para o Frontend ler direitinho
+    // 4. Formatar os dados para o Frontend
     const pautaConsolidada = Object.values(disciplinasMap).map(d => {
-      // Buscar a Média e o Status Oficial daquele aluno para aquela disciplina
       const resultadoOficial = resultadosFinais.find(r => r.disciplinaId === d.id);
 
-      // Aqui montamos as strings que o frontend vai mostrar, ex: "Teste 1: 50% | Teste 2: 70%"
       const testesStr = Object.values(d.avaliacoes).map(a => `${a.nome}: ${a.normal}`).join("  |  ");
       const r1Str = Object.values(d.avaliacoes).map(a => `${a.nome}: ${a.r1}`).join("  |  ");
       const r2Str = Object.values(d.avaliacoes).map(a => `${a.nome}: ${a.r2}`).join("  |  ");
@@ -186,9 +183,7 @@ exports.obterNotasAlunoConsolidado = async (req, res) => {
         testes: testesStr,
         reav1: r1Str,
         reav2: r2Str,
-        // Mostra a média consolidada, ou traço se estiver pendente
         mediaFinal: resultadoOficial?.mediaFinal ? resultadoOficial.mediaFinal : "-",
-        // Status oficial consolidado pelo professor
         status: resultadoOficial?.statusFinal || resultadoOficial?.situacao || "Pendente",
       };
     });
