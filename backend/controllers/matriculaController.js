@@ -10,7 +10,8 @@ const {
   Pagamento,
   Disciplina,
   ConfiguracaoAvaliacao,
-    Presenca, // Para calcular faltas
+    Presenca,
+    Documento, // Para calcular faltas
   sequelize,
 } = require("../models");
 const { Op } = require("sequelize");
@@ -120,6 +121,20 @@ exports.inscreverCandidato = async (req, res) => {
       },
       { transaction: t }
     );
+
+    // 🔥 5. NOVA PARTE: ADICIONAR À TABELA DE DOCUMENTOS 🔥
+    // Se o aluno fez upload de um ficheiro, guardamos também no histórico de documentos dele
+    if (documentoUrlFinal) {
+      await Documento.create(
+        {
+          alunoId: novoAluno.id,
+          tipo_documento: "Documento de Matrícula", // Nome claro para a secretaria saber o que é
+          url_arquivo: documentoUrlFinal,
+          status: "pendente"
+        },
+        { transaction: t }
+      );
+    }
 
     await t.commit();
     

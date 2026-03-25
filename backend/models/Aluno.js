@@ -19,6 +19,10 @@ module.exports = (sequelize) => {
         as: "pagamentos",
       });
       Aluno.belongsTo(models.Curso, { foreignKey: "cursoId", as: "curso" });
+      Aluno.hasMany(models.Documento, { 
+        foreignKey: "alunoId", 
+        as: "documentos" 
+      });
     }
   }
 
