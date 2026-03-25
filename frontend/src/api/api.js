@@ -2,7 +2,8 @@ import axios from 'axios';
 
 const api = axios.create({
   // A tua URL de produção
-  baseURL: 'https://ubuntu-web-solution-hila.onrender.com/api', 
+  // baseURL: 'https://ubuntu-web-solution-hila.onrender.com/api', 
+  baseURL: '/api',
   
   // Isto diz ao navegador para enviar o Cookie com o token automaticamente em todas as requisições
   withCredentials: true 
