@@ -227,7 +227,7 @@ exports.rejeitarMatricula = async (req, res) => {
 exports.buscaGlobal = async (req, res) => {
   try {
     const { q, cursoId } = req.query;
-// Certifique-se de importar o Op
+    // Certifique-se de importar o Op
 
     let whereAluno = {};
     if (q) {
@@ -264,16 +264,16 @@ exports.buscaGlobal = async (req, res) => {
             },
             {
               model: ConfiguracaoAvaliacao,
-              as: "ConfiguracaoAvaliacao",
+              as: "ConfiguracaoAvaliacao", // Atenção aqui à letra maiúscula se foi assim que definiu
               attributes: ["peso", "nome"],
             },
           ],
         },
-        // 2. NOVA INCLUSÃO: Buscamos as Presenças para calcular reprovação por faltas
+        // 2. Buscamos as Presenças
         {
           model: Presenca,
           as: "presencas",
-          required: false, // Traz o aluno mesmo sem presenças registradas
+          required: false, 
           include: [
             {
               model: Disciplina,
@@ -282,6 +282,13 @@ exports.buscaGlobal = async (req, res) => {
             },
           ],
         },
+        // 🔥 NOVA INCLUSÃO: Buscamos a lista de documentos adicionais
+        {
+          model: Documento,
+          as: "documentos",
+          required: false, // required: false garante que traz o aluno mesmo que ele ainda não tenha documentos na nova tabela
+          attributes: ["id", "tipo_documento", "url_arquivo", "status"]
+        }
       ],
       order: [["nome", "ASC"]],
     });
@@ -298,11 +305,9 @@ exports.buscaGlobal = async (req, res) => {
         aluno.presencas.forEach((p) => {
           const dId = p.disciplinaId;
           if (!presencaMap[dId]) {
-            // Se não tiver aulas definidas, usa 30 como padrão
             const total = p.disciplina?.aulas_planejadas || 30;
             presencaMap[dId] = { faltas: 0, totalAulas: total };
           }
-          // Conta apenas faltas injustificadas ("F") para penalizar
           if (p.status === "F") {
             presencaMap[dId].faltas += 1;
           }
@@ -330,7 +335,6 @@ exports.buscaGlobal = async (req, res) => {
           const peso = parseFloat(n.ConfiguracaoAvaliacao?.peso) || 0;
           const nomeAv = n.ConfiguracaoAvaliacao?.nome || "Av";
 
-          // Acumula média ponderada
           disciplinasMap[dId].somaPonderada += valor * (peso / 100);
           
           disciplinasMap[dId].notasLançadas.push({
@@ -343,49 +347,51 @@ exports.buscaGlobal = async (req, res) => {
 
       // --- D. Formatar o histórico final (Cruzando Nota + Presença) ---
       const desempenhoAcademico = Object.values(disciplinasMap).map((disp) => {
-        // 1. Média Final
         const mf = disp.somaPonderada;
 
-        // 2. Percentagem de Presença
         const dadosP = presencaMap[disp.id] || { faltas: 0, totalAulas: 30 };
         const calcPresenca = ((dadosP.totalAulas - dadosP.faltas) / dadosP.totalAulas) * 100;
-        const percPresenca = Math.max(0, calcPresenca); // Evita negativo
+        const percPresenca = Math.max(0, calcPresenca); 
 
-        // 3. Regra de Situação (Vocacional)
         let situacao = "";
         let cor = "";
 
         if (percPresenca < 50) {
           situacao = "Reprovado (Faltas)";
           cor = "red";
-        } else if (mf >= 80) {
+        } else if (mf >= 80) { // Lembrete: A tua nota aqui parece estar em base de 100% ou 20 valores? Ajuste conforme a escala.
           situacao = "Alcançou";
           cor = "green";
         } else {
           situacao = "Não alcançou";
-          cor = "orange"; // ou red, conforme preferência
+          cor = "orange"; 
         }
 
         return {
           disciplinaId: disp.id,
           disciplina: disp.nome,
           mediaFinal: mf.toFixed(0),
-          notas: disp.notasLançadas, // Array de objetos { valor, peso }
-          presenca: percPresenca.toFixed(0) + "%", // Para mostrar na ficha se quiseres
+          notas: disp.notasLançadas, 
+          presenca: percPresenca.toFixed(0) + "%", 
           situacao: situacao,
           cor: cor,
         };
       });
 
+      // --- E. RETORNO DO OBJETO ---
       return {
         id: aluno.id,
         nome: aluno.nome,
         numero_matricula: aluno.numero_matricula || aluno.Numero_matricula,
         curso: aluno.curso?.nome,
-        statusFinanceiro:
-          totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
+        
+        // 🔥 NOVA INCLUSÃO: Documentos
+        documento_url: aluno.documento_url, // O documento base que fica na tabela Aluno
+        documentosExtras: aluno.documentos, // A lista de documentos que vem da nova tabela Documento
+        
+        statusFinanceiro: totalPendentes > 0 ? `Devedor (${totalPendentes} meses)` : "Regular",
         corFinanceira: totalPendentes > 0 ? "red" : "green",
-        desempenhoAcademico, // Array pronto para o Frontend
+        desempenhoAcademico, 
         pagamentos: aluno.pagamentos,
       };
     });
@@ -559,21 +565,27 @@ exports.obterAlunoPorId = async (req, res) => {
 
 // 2. Função para atualizar os dados biométricos e matrícula
 exports.editarDadosAluno = async (req, res) => {
+  // Criar uma transação para garantir que, se falhar algo, reverte tudo
+  const t = await sequelize.transaction();
+
   try {
-    const { numero_matricula, nome, contacto, tipo_sanguineo, alergias, contato_nome, telefone_emergencia } = req.body;
+    const { numero_matricula, nome, contacto, tipo_sanguineo, alergias, contato_nome, telefone_emergencia, tipo_documento } = req.body;
     
     const aluno = await Aluno.findByPk(req.params.id);
-    if (!aluno) return res.status(404).json({ erro: "Aluno não encontrado." });
+    if (!aluno) {
+      await t.rollback();
+      return res.status(404).json({ erro: "Aluno não encontrado." });
+    }
 
-    // Verificação de segurança: a matrícula nova já está a ser usada por OUTRO aluno?
     if (numero_matricula && numero_matricula !== aluno.numero_matricula) {
       const matriculaExistente = await Aluno.findOne({ where: { numero_matricula } });
       if (matriculaExistente) {
-        return res.status(400).json({ erro: "Este número de matrícula já está em uso por outro aluno." });
+        await t.rollback();
+        return res.status(400).json({ erro: "Este número de matrícula já está em uso." });
       }
     }
 
-    // Atualiza os dados
+    // 1. Atualiza os dados de texto do aluno
     await aluno.update({
       numero_matricula: numero_matricula || aluno.numero_matricula,
       nome: nome || aluno.nome,
@@ -582,11 +594,52 @@ exports.editarDadosAluno = async (req, res) => {
       alergias: alergias,
       contato_nome: contato_nome,
       telefone_emergencia: telefone_emergencia
-    });
+    }, { transaction: t });
 
-    res.json({ mensagem: "Dados do aluno atualizados com sucesso!" });
+    // 🔥 2. NOVO: Se a requisição trouxer um ficheiro, fazemos o upload e salvamos
+    if (req.file && tipo_documento) {
+      const file = req.file;
+      
+      // Limpa o nome para salvar no cloud (tira acentos e espaços)
+      const nomeFormatado = String(aluno.nome)
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, "-").toLowerCase();
+        
+      const sufixo = Math.round(Math.random() * 1e4);
+      const extensao = file.originalname.split(".").pop();
+      const fileName = `documentos-extras/${nomeFormatado}-${Date.now()}-${sufixo}.${extensao}`;
+
+      // Envia para o Supabase
+      const { error: uploadError } = await supabase.storage
+        .from("documentos")
+        .upload(fileName, file.buffer, {
+          contentType: file.mimetype,
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Pega o Link Público
+      const { data: publicData } = supabase.storage
+        .from("documentos")
+        .getPublicUrl(fileName);
+
+      // Salva o registo na tabela Documentos, associado a este aluno
+      await Documento.create({
+        alunoId: aluno.id,
+        tipo_documento: tipo_documento,
+        url_arquivo: publicData.publicUrl,
+        status: "aprovado" // Como foi a secretaria que adicionou, assume-se já aprovado
+      }, { transaction: t });
+    }
+
+    // Se tudo correu bem, fazemos o commit
+    await t.commit();
+    res.json({ mensagem: "Dados e documentos do aluno atualizados com sucesso!" });
+
   } catch (error) {
+    if (t && !t.finished) await t.rollback();
     console.error("Erro na edição:", error);
-    res.status(500).json({ erro: "Erro ao atualizar dados." });
+    res.status(500).json({ erro: "Erro ao atualizar dados e ficheiros." });
   }
 };
